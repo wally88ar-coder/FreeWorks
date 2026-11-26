@@ -1,5 +1,30 @@
 # Estado del fork
 
+**25/11 noche (/goal del usuario, tope 26/11 06:15): #125 y #124.** Qué tiene que pasar:
+- #125: con la chapa plegada, aceptar (o deshacer/rehacer) una Brida de arista o un Dobladillo no deja a la vista
+  los croquis del desarrollo oculto (líneas de plegado y textos); al Aplanar se ven las líneas de plegado, como antes.
+- #124: Equidistanciar del croquis con una distancia con la que no queda nada (enorme, o más grande que la figura
+  hacia adentro) no deja error en el informe ni crea nada; avisa en castellano, como con 0 (#117).
+- **#125 hecho:** SheetMetal rearma los croquis del desarrollo VISIBLES cuando lo recalcula (las líneas de plegado
+  nacen con el primer plegado): con la chapa plegada quedaban flotando sobre ella. El enganche que ya había en el
+  recálculo del desarrollo (`sheet_metal.patch_unfold_document`, ahora instalado también por su cuenta al arrancar)
+  aplica la regla de Aplanar: plegada, todo oculto; desplegada, solo las líneas de plegado. **Cambio visible:** al
+  Aplanar ya no se ven el contorno ni los textos "90°" (estaban anotados como límite); con un archivo recién
+  abierto, antes se veía todo. Prueba `prueba_ventana_chapa_lineas_plegado` (falla sin el arreglo) y
+  `mono_chapa` en BIEN. Límite (revisión): si se muestra el desarrollo con el ojo del árbol en vez de Aplanar,
+  SheetMetal puede volver a mostrar sus croquis; Aplanar ida y vuelta lo corrige.
+- **#124 hecho (SW 2018 visto con el mouse el 25/11):** el campo de SW no pasa de ±1.000.000 mm (FreeWorks ya
+  tenía ese tope; '1e9' escrito queda '19' porque Qt no deja la "e") y, si la equidistancia no se puede, SW avisa
+  con un cartel, no crea nada y deja el panel abierto. Causa: con una cadena cerrada se calculaban los DOS lados y
+  el de adentro no existe con una distancia mayor que la figura, aunque se pidiera el de afuera. Ahora: aviso en el
+  panel (sin error en el informe) solo si el lado pedido no existe; si existe, se hace. La revisión encontró que en
+  una cadena ABIERTA (arco hacia el centro) elegía mal el lado con el mouse cerca: arreglado y en la prueba.
+  Prueba `prueba_ventana_croquis_equidistancia_enorme` (falla sin el arreglo) y `campos_otros` en BIEN.
+- **Para que pruebe el usuario con el mouse:** chapa con una brida, Aplanar ida y vuelta, otra Brida de arista con
+  la chapa plegada (no tienen que aparecer líneas sueltas) y Aplanar (solo las líneas de plegado, ¿alcanza sin los
+  "90°"?); en un croquis, Equidistanciar un rectángulo hacia adentro con más de la mitad del lado (aviso) y hacia
+  afuera (anda).
+
 **25/11: DXF de chapa probado en el mundo real** (el usuario lo mandó a cortar con láser a una empresa y anduvo).
 Próximo, para el buzón de libros: planos de plegado como los suyos de SW (vistas de la pieza terminada con la medida
 exterior de cada ala, isométrica y rótulo; sin tabla de pliegues: la secuencia la resuelve el plegador). Planos =

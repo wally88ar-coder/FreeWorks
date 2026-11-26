@@ -139,17 +139,34 @@ def _straight(wire):
     return d
 
 
+class NothingLeft(ValueError):
+    """Con esa distancia, de ese lado no queda nada (#124)."""
+
+
+NOTHING_LEFT = ("Con esa distancia no queda nada para equidistanciar de ese lado: "
+                "use una distancia más chica o equidistancie del otro lado.")
+NOTHING_LEFT_BOTH = ("Con esa distancia no queda nada para equidistanciar de uno de los lados: "
+                     "use una distancia más chica o saque Bidireccional.")
+CANNOT = "FreeCAD no pudo equidistanciar esas entidades."
+
+
 def _offset2d(wire, distance, closed_caps=False):
     """wire.makeOffset2D en el plano del croquis (Z = 0), también para una recta (#63). Cadena
     abierta: el resultado es la cadena corrida (o, con closed_caps, el contorno cerrado con arcos
-    en las puntas)."""
+    en las puntas). None si de ese lado no queda nada (hacia adentro, con una distancia más grande
+    que la figura: OpenCASCADE dice "offset result has no wires", #124)."""
     import Part
 
     d = _straight(wire)
     if d is None:
-        if closed_caps:
-            return wire.makeOffset2D(distance, 2, False, False)
-        return wire.makeOffset2D(distance, 2, False, not wire.isClosed())
+        try:
+            if closed_caps:
+                res = wire.makeOffset2D(distance, 2, False, False)
+            else:
+                res = wire.makeOffset2D(distance, 2, False, not wire.isClosed())
+        except Exception:
+            return None
+        return res if res.Edges else None
     n = V(-d.y, d.x, 0) * distance
     # las puntas de la recta: el menor y el mayor a lo largo de d (el orden de Vertexes no es el
     # de la cadena si una línea se dibujó al revés; revisión del 12/11)
@@ -178,10 +195,17 @@ def offset_shapes(sketch, geo_ids, distance, side=None, reverse=False, both=Fals
     for wire in _wires(sketch, geo_ids):
         closed = wire.isClosed()
         if both and not closed and caps == "arcs":
-            out.append(_offset2d(wire, distance, closed_caps=True))
+            res = _offset2d(wire, distance, closed_caps=True)
+            if res is None:
+                raise RuntimeError(CANNOT)
+            out.append(res)
             continue
         options = [_offset2d(wire, sign * distance) for sign in (1, -1)]
+        if options == [None, None]:  # ninguno de los dos lados: no es la distancia (cadena rara)
+            raise RuntimeError(CANNOT)
         if both:
+            if None in options:  # Bidireccional: los dos lados tienen que existir
+                raise NothingLeft(NOTHING_LEFT_BOTH)
             out += options
             if not closed and caps == "lines":
                 ends = []
@@ -196,13 +220,37 @@ def offset_shapes(sketch, geo_ids, distance, side=None, reverse=False, both=Fals
             continue
         pick = 0
         if side is not None:
-            vertex = Part.Vertex(V(side.x, side.y, 0))
-            dist = [res.distToShape(vertex)[0] if res.Edges else 1e99 for res in options]
-            pick = 0 if dist[0] <= dist[1] else 1
+            pick = _side(wire, options, V(side.x, side.y, 0), abs(distance))
         if reverse:
             pick = 1 - pick
+        if options[pick] is None:
+            raise NothingLeft(NOTHING_LEFT)
         out.append(options[pick])
     return out
+
+
+def _side(wire, options, point, distance):
+    """Cuál de los dos resultados (+ / - distancia) queda del lado de point (SW: donde está el mouse)."""
+    import Part
+
+    vertex = Part.Vertex(point)
+    if None not in options:
+        dist = [res.distToShape(vertex)[0] if res.Edges else 1e99 for res in options]
+        return 0 if dist[0] <= dist[1] else 1
+    # un lado no existe (#124): en una cadena cerrada es el de adentro; se elige según si el mouse está
+    # adentro de la figura, para que no se equidistancie del lado que el usuario no pidió
+    ok = 0 if options[0] is not None else 1
+    if wire.isClosed():
+        try:  # sobre la línea cuenta como afuera (el lado que sí existe; revisión del 25/11)
+            inside = wire.distToShape(vertex)[0] > TOL and Part.Face(wire).isInside(point, TOL, True)
+        except Exception:
+            inside = False
+        grows = options[ok].BoundBox.DiagonalLength > wire.BoundBox.DiagonalLength
+        return ok if inside != grows else 1 - ok
+    # cadena abierta: el mouse a t de la cadena queda a |d - t| del lado que existe si está de ese lado, y a d + t si
+    # está del otro (revisión del 25/11: comparar solo con t elegía mal con el mouse cerca de la línea)
+    t = wire.distToShape(vertex)[0]
+    return ok if options[ok].distToShape(vertex)[0] < t + distance * 0.999 else 1 - ok
 
 
 def _geometries(shapes):
@@ -451,6 +499,19 @@ class OffsetPanel(se.EntityPanel):
                 except Exception:
                     pass
         return out
+
+    def _ready(self):
+        problem = super()._ready()
+        if problem:
+            return problem
+        try:  # como SW: si de ese lado no queda nada, avisa y el panel sigue abierto, sin crear nada (#124)
+            offset_shapes(self.sketch, self.geos, self.distance.value(), self.hover,
+                          self.reverse.isChecked(), self.both.isChecked(), self._caps())
+        except NothingLeft as exc:
+            return str(exc)
+        except Exception:
+            pass  # otro problema: lo cuenta Aceptar (_run), como antes
+        return ""
 
     def _run(self):
         OffsetPanel._last = self.distance.value()

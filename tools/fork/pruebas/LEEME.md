@@ -224,6 +224,15 @@ Material abiertos con un panel abierto (error conocido #3; en croquis no aplica)
   igual; también en una chapa de 2 mm vista entera y en el borde curvo de un cilindro. Falla sin el arreglo. Lo de
   atrás de un componente transparente de Editar pieza se sigue enganchando: lo cubre `croquis_esc_linea` (falló
   con la primera versión del arreglo).
+- `prueba_ventana_chapa_lineas_plegado.py` (con ventana, 25/11, #125): con el desarrollo ya hecho y la chapa
+  plegada, Brida de arista y Dobladillo (un paso de deshacer cada uno) no dejan a la vista los croquis del desarrollo;
+  Aplanar muestra solo las líneas de plegado (sin contorno ni textos "90°"); ida y vuelta sin pasos; Ctrl+Z / Ctrl+Y
+  del Dobladillo; cancelar, cambiar el espesor, otro archivo al frente, guardar/cerrar/abrir y recalcular el
+  abierto (sin quedar modificado). Falla sin el arreglo.
+- `prueba_ventana_croquis_equidistancia_enorme.py` (con ventana, 25/11, #124): Equidistanciar con 1.000.000 (tope
+  del campo, como SW) o 15 hacia adentro del rectángulo de 30 x 20: no acepta, aviso en castellano en el panel, nada
+  creado, sin pasos ni errores en el informe; Cancelar no deja nada; 1.000.000 hacia afuera sí (Ctrl+Z / Ctrl+Y).
+  Falla sin el arreglo.
 - Mapa de cobertura de TODO FreeWorks (`swui/`, no solo `swui/fork/`): `correr.py completa
   --cobertura` (lo corre la noche) o `correr.py sin_ventana --cobertura` (rápida + al azar).
 

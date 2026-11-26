@@ -5,6 +5,13 @@ Neueste Version oben. / Newest version first.
 ## Unveröffentlicht / Unreleased
 
 **Fork (wally88ar-coder, español)**
+- **Chapa, líneas de plegado (25/11, #125):** con la chapa plegada y el desarrollo ya hecho, aceptar una Brida de
+  arista o un Dobladillo ya no deja las líneas de plegado y sus textos flotando sobre la chapa. Al Aplanar se ven
+  solo las líneas de plegado, como en SW: ya no se ven el contorno ni los textos "90°" (estaban anotados como
+  límite), y es igual con un archivo recién abierto.
+- **Croquis, Equidistanciar con una distancia grande (25/11, #124):** si hacia el lado pedido no queda nada (hacia
+  adentro, más que la figura), avisa en el panel y no crea nada, como SW 2018 (visto con el mouse); antes salía un
+  error en inglés en el informe, incluso pidiendo el lado de afuera, que ahora se hace.
 - **Croquis, aristas tapadas (24/11, #102):** con un croquis abierto, una arista o un vértice del modelo tapados por
   el sólido (por ejemplo, los de abajo vistos a través de la cara de arriba en isométrica) ya no se resaltan ni se
   enganchan; como en SW 2018 (visto con el mouse). Si en ese lugar pasa una arista visible, se engancha esa. Lo
