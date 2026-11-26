@@ -1,5 +1,20 @@
 # Estado del fork
 
+**26/11, 06:15 (cierre de la noche; escrito a las 04:30, sin trabajo nuevo después): #124 y #125 arreglados,
+pero NO SUBIDOS.**
+- Commits locales en master: `f51a039` (#125) y `aad2be6` (#124). Los dos pasaron el enganche (43/43). El respaldo
+  `D:\FreeWorks-respaldo` los tiene. #124 y #125 siguen abiertas, con comentario.
+- Batería completa (00:13 a 04:19): **158 de 159 en BIEN**. Falló `prueba_ventana_mono_ensamblaje` → **ficha #126**:
+  después de Relación de posición, Ctrl+Z y Ctrl+Y, el Bloque queda 10 mm más abajo. No es intermitente: corrida
+  sola, falla igual. **Ya fallaba antes de esta noche:** con los tres archivos de los arreglos vueltos a GitHub
+  falla igual. Lo destapó un caso al azar nuevo.
+- No es #83, #91 ni #94, así que por la regla de la consigna no se subió nada. **Para decidir el usuario:**
+  1. arreglar #126 primero y después subir todo; o
+  2. marcar `mono_ensamblaje` con `CONOCIDO = "#126"` (la regla del plan de calidad para un error abierto), correr
+     la batería y subir.
+  Hypothesis guardó el caso en su base: la próxima corrida lo repite primero.
+- Sin probar por Claude con el mouse: lo de "Para que pruebe el usuario" de abajo.
+
 **25/11 noche (/goal del usuario, tope 26/11 06:15): #125 y #124.** Qué tiene que pasar:
 - #125: con la chapa plegada, aceptar (o deshacer/rehacer) una Brida de arista o un Dobladillo no deja a la vista
   los croquis del desarrollo oculto (líneas de plegado y textos); al Aplanar se ven las líneas de plegado, como antes.
