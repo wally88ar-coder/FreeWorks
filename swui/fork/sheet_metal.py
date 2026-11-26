@@ -589,6 +589,30 @@ def patch_sketch_names():
     return True
 
 
+def _flat_sketches_visibility(flat):
+    """
+    Después de recalcular un desarrollo, la visibilidad de sus croquis. Plegada (desarrollo oculto): todos
+    ocultos. SheetMetal arma los croquis nuevos visibles (las líneas de plegado y sus textos aparecen con el
+    primer plegado): al aceptar una Brida de arista o un Dobladillo con la chapa plegada quedaban flotando sobre
+    ella (#125). Con el desarrollo a la
+    vista, la misma regla que Aplanar (sheet_panels._sketches_follow): solo las líneas de plegado, así un croquis
+    recién creado por un recálculo (p. ej. los textos "90°" del primer plegado) no aparece (revisión del 25/11).
+    """
+    try:
+        doc = flat.Document
+        for name in getattr(flat, "UnfoldSketches", []) or []:
+            sk = doc.getObject(name)
+            if sk is None:
+                continue
+            want = bool(flat.Visibility) and "_Sketch_Bends" in name
+            if bool(sk.Visibility) != want:
+                sk.Visibility = want
+    except Exception:
+        import traceback
+
+        FreeCAD.Console.PrintLog("[SWUI fork] croquis del desarrollo oculto (#125):\n%s\n" % traceback.format_exc())
+
+
 def _refresh_face(flat):
     """
     Antes de que se recalcule un desarrollo de FreeWorks: la cara fija, buscada de nuevo en la
@@ -630,10 +654,13 @@ def patch_unfold_document():
     def execute(self, fp):
         _refresh_face(fp)
         doc = getattr(fp, "Document", None)
-        if doc is None or FreeCAD.ActiveDocument is doc:
-            return orig(self, fp)
-        with _active(doc):
-            return orig(self, fp)
+        try:
+            if doc is None or FreeCAD.ActiveDocument is doc:
+                return orig(self, fp)
+            with _active(doc):
+                return orig(self, fp)
+        finally:
+            _flat_sketches_visibility(fp)
 
     execute._swui = True
     cls.execute = execute

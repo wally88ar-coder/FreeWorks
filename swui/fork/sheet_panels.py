@@ -1240,14 +1240,17 @@ FLAT_TRANSPARENCY = 60  # el croquis del plegado queda en la cara de abajo: que 
 
 
 def _sketches_follow(flat):
-    """Los croquis del desarrollo se ven solo con el desarrollo (SheetMetal los crea visibles)."""
+    """Los croquis del desarrollo se ven solo con el desarrollo (SheetMetal los crea visibles), y desplegada solo las
+    líneas de plegado, como SW: ni el contorno (es el borde del desarrollo) ni los textos "90°" (anotados como
+    límite). Antes dependía de cómo los había dejado SheetMetal: al abrir un archivo, Aplanar mostraba todo (#125)."""
     doc = flat.Document
     for name in getattr(flat, "UnfoldSketches", []) or []:
         sk = doc.getObject(name)
-        if sk is not None and not flat.Visibility and sk.Visibility:
-            sk.Visibility = False
-        if sk is not None and flat.Visibility and "_Sketch_Bends" in name:
-            sk.Visibility = True  # las líneas de plegado, como SW
+        if sk is None:
+            continue
+        want = bool(flat.Visibility) and "_Sketch_Bends" in name
+        if bool(sk.Visibility) != want:
+            sk.Visibility = want
     try:
         if flat.Visibility and flat.ViewObject.Transparency != FLAT_TRANSPARENCY:
             flat.ViewObject.Transparency = FLAT_TRANSPARENCY
@@ -1693,4 +1696,6 @@ def install():
     sheet_tab.install()
     # croquis del desarrollo en su documento y con nombre estable, también en archivos abiertos
     # (sin pasar por Aplanar/DXF): si SheetMetal no está, no hace nada
-    QtCore.QTimer.singleShot(0, lambda: sm.available() and sm.patch_sketch_names())
+    # el del recálculo del desarrollo, también por su cuenta (si SheetMetal cambiara lo de los nombres, este
+    # seguiría: croquis en su documento y ocultos con la chapa plegada, #125; revisión del 25/11)
+    QtCore.QTimer.singleShot(0, lambda: sm.available() and (sm.patch_sketch_names(), sm.patch_unfold_document()))
