@@ -1,5 +1,22 @@
 # Estado del fork
 
+**27/11 (cierre de la noche): #124, #125 y #126 arreglados, pero NO SUBIDOS.**
+- Commits locales en master, todos con el enganche en BIEN (43/43): `f51a039` (#125), `aad2be6` (#124), `ca20f25`
+  (ESTADO) y `0e60ab9` (#126, terminado a las 00:52). El respaldo `D:\FreeWorks-respaldo` los tiene.
+- Batería completa (00:52 a 04:52): **159 de 160 en BIEN**. Pasaron todas las de ensamblaje, croquis y chapa, la
+  nueva `prueba_ventana_ensamblaje_rehacer_relacion` y `mono_ensamblaje` (la que destapó #126).
+- Falló `prueba_ventana_editar_pieza_botones` (70 min): el Ángulo de salida con una **arista** elegida se comportó
+  distinto en la pieza sola y editando la pieza en un ensamblaje → **ficha #127**. Parece intermitente (dio BIEN en
+  las baterías del 22, 23, 25 y 26/11; el 22/11 falló una vez con otro botón, Eliminar sólido con una cara) y no
+  tiene que ver con lo de esta tanda, pero no es #83, #91 ni #94: por la regla de la consigna no se subió nada.
+  Corrida sola después (04:56 a 06:06, con registro detallado): **BIEN, 380 corridas, 0 diferencias** → es
+  intermitente; la diferencia de la batería no quedó registrada (la batería no guarda el detalle).
+- **Para decidir el usuario:** (1) anotar #127 como intermitente conocida (como #83, #91 y #94) y subir los cuatro
+  commits; o (2) buscarle la causa primero.
+- Sin probar por Claude con el mouse: lo de "Para que pruebe el usuario" de las secciones de abajo (#126: la
+  pregunta de SW al poner una Coincidente que choca, con Ctrl+Z / Ctrl+Y; #125: Aplanar sin los "90°"; #124:
+  Equidistanciar hacia adentro y hacia afuera).
+
 **26/11 noche (/goal del usuario, tope 27/11 07:00): #126.** Qué tiene que pasar: una Relación de posición que
 choca con otra ya puesta (p. ej. la cara de arriba del Bloque coincidente con la de arriba Y con la de abajo de la
 Placa) se trata como "definida en exceso", como en SW: pregunta qué hacer y ninguna relación activa queda sin
