@@ -283,6 +283,7 @@ def create_joint(asm, key, refs, value=None, label=None, rescue=True):
     jo, ua = _assembly_modules()
     jg = ua.getJointGroup(asm)
     jtype = MATES[key][2]
+    held = held_mates(asm) if rescue else ()
     joint = jg.newObject("App::FeaturePython", "Joint")
     jo.Joint(joint, jo.JointTypes.index(jtype))
     if FreeCAD.GuiUp and joint.ViewObject is not None:
@@ -316,7 +317,7 @@ def create_joint(asm, key, refs, value=None, label=None, rescue=True):
         if axis_joint is not None:
             unstick_tangent(asm, joint, axis_joint)
     if rescue:
-        solve_joint(asm, joint)  # si el solver se trabó por el giro de arranque, desde otro (#84)
+        solve_joint(asm, joint, held)  # si el solver se trabó por el giro de arranque, desde otro (#84)
     hide_markers([joint] + companions(joint))
     return joint
 
@@ -832,7 +833,42 @@ def _free_side(asm, joint, extra=()):
     return None
 
 
-def solve_joint(asm, joint):
+def held_mates(asm, joint=None):
+    """
+    Las relaciones activas que hoy se cumplen, sin `joint` ni sus compañeras (#126). Se toma ANTES
+    de crear o cambiar una relación: después, una de estas que no se cumpla es una que la nueva
+    rompió. El resolvedor de FreeCAD a veces cumple la nueva rompiendo una anterior sin avisar; con
+    dos relaciones que se contradicen activas, cada recálculo deja las piezas en otro lugar (Ctrl+Y
+    no volvía a lo mismo). SW lo trata como "definido en exceso".
+    """
+    own = [joint] + companions(joint) if joint is not None else []
+    out = []
+    for j in joints_of(asm):
+        if j in own or j.Suppressed or hasattr(j, "ObjectToGround"):
+            continue
+        try:
+            if joint_satisfied(j):
+                out.append(j)
+        except Exception:
+            pass
+    return out
+
+
+def _all_hold(joint, held):
+    """La relación y las que se cumplían antes (`held_mates`) se cumplen. Una de antes que ya no se
+    puede medir (borrada, referencia perdida) no cuenta."""
+    if not joint_satisfied(joint):
+        return False
+    for j in held:
+        try:
+            if not joint_satisfied(j):
+                return False
+        except Exception:
+            pass
+    return True
+
+
+def solve_joint(asm, joint, held=None):
     """
     Resolver después de crear o cambiar una relación de posición (#84). El solver de FreeCAD 1.1
     busca la posición en pasos chicos desde donde está la pieza y, desde algunos giros de arranque,
@@ -842,19 +878,23 @@ def solve_joint(asm, joint):
     nuevo; si tampoco, se prueban arranques girados 90° y 180° alrededor de los ejes de la
     referencia, del giro más chico al más grande, y queda el primero que resuelve. Si ninguno, todo
     vuelve a donde estaba y devuelve el error del solver. Las piezas fijas no se mueven nunca.
+    `held`: las relaciones que se cumplían antes del cambio (`held_mates`, por defecto las de
+    ahora): "resuelto" rompiendo alguna de ellas no cuenta (#126).
     """
+    if held is None:
+        held = held_mates(asm, joint)
     result = solve(asm)
-    if result == 0 and joint_satisfied(joint):
+    if result == 0 and _all_hold(joint, held):
         return 0
     try:
         # "resuelto" sin cumplirla (caras justo a 90°) también se trata como trabado
-        return _rescue(asm, joint, result if result != 0 else -1)
+        return _rescue(asm, joint, result if result != 0 else -1, held)
     except Exception:
         FreeCAD.Console.PrintLog("[SWUI fork] Resolver desde otro arranque: %s\n" % traceback.format_exc())
-        return result
+        return result if result != 0 else -1  # "resuelto" sin cumplirse no es éxito (revisión de #126)
 
 
-def _rescue(asm, joint, result):
+def _rescue(asm, joint, result, held=()):
     import math
 
     extra = companions(joint)
@@ -893,7 +933,7 @@ def _rescue(asm, joint, result):
         turn = FreeCAD.Placement(FreeCAD.Vector(), rot, origin)
         for p, plc0 in before.items():
             p.Placement = turn.multiply(plc0)
-        if solve(asm) == 0 and joint_satisfied(joint):
+        if solve(asm) == 0 and _all_hold(joint, held):
             return 0
     for p, plc0 in before.items():
         p.Placement = plc0
@@ -1076,6 +1116,7 @@ def apply_overdefined(asm, joint, mode):
     Devuelve las relaciones rotas (con "break"). Si ni rompiendo se puede, queda como "error".
     """
     broken = []
+    held = held_mates(asm, joint)  # antes de probar: las que se cumplen con la nueva apagada (#126)
     if mode == "break":
         set_mate_error(joint, "")
         found = conflicting_mates(asm, joint)
@@ -1086,7 +1127,7 @@ def apply_overdefined(asm, joint, mode):
                 set_mate_error(j, "Rota por la relación «%s»." % joint.Label)
             broken = found
     if mode == "break":
-        if solve_joint(asm, joint) != 0 or not joint_satisfied(joint):
+        if solve_joint(asm, joint, held) != 0 or not joint_satisfied(joint):
             for j in broken:  # no alcanzó: como "definir en exceso" (revisión del 14/11)
                 set_mate_error(j, "")
             broken = []
@@ -1492,11 +1533,12 @@ class MatePanel:
             if not self.editing:
                 self.doc.openTransaction(LABEL)
             start = {o: o.Placement for o in components_of(self.asm)}
+            held = held_mates(self.asm)  # antes de crearla: FreeCAD ya resuelve al crearla (#126)
             self.joint = create_joint(self.asm, key, [(e[0], e[1]) for e in self.entities],
                                       self.value.get(key), label, rescue=False)
             if self.flipped and key in FLIPPABLE:
                 flip_one_part(self.asm, self.joint)
-            if solve_joint(self.asm, self.joint) != 0 or not joint_satisfied(self.joint):
+            if solve_joint(self.asm, self.joint, held) != 0 or not joint_satisfied(self.joint):
                 # nueva o editada, como SW: "Definido en exceso" mientras se elige; al aceptar pregunta qué hacer.
                 # Hasta entonces queda suprimida (si quedara activa, el resolvedor no resuelve
                 # nada y cada recálculo vuelve a fallar, #76)
@@ -1555,8 +1597,16 @@ class MatePanel:
             self._rebuild()
             return
         try:
+            held = held_mates(self.asm, self.joint)
+            start = {o: o.Placement for o in components_of(self.asm)}
             flip_one_part(self.asm, self.joint)
-            solve_joint(self.asm, self.joint)
+            if solve_joint(self.asm, self.joint, held) != 0:
+                # con la otra alineación choca con otra relación: las piezas, donde estaban, y se arma de
+                # nuevo: queda "definida en exceso" como al crearla (revisión de #126)
+                for o, plc in start.items():
+                    o.Placement = plc
+                self._rebuild()
+                return
             with quiet_solver():
                 self.doc.recompute()
         except Exception:
@@ -1579,15 +1629,19 @@ class MatePanel:
         try:
             prop = "Distance" if key == "distance" else "Angle"
             before = getattr(self.joint, prop)
+            held = held_mates(self.asm, self.joint)
+            start = {o: o.Placement for o in components_of(self.asm)}
             with quiet_solver():  # cambiar el valor ya resuelve (lo nativo, #76)
                 setattr(self.joint, prop, value)
             problem = ""
-            if solve_joint(self.asm, self.joint) != 0:
+            if solve_joint(self.asm, self.joint, held) != 0:
                 # como SW: un valor imposible no se aplica; vuelve el anterior (#76)
                 problem = "FreeCAD no puede resolver ese valor; quedó el anterior."
                 with quiet_solver():
                     setattr(self.joint, prop, before)
-                solve_joint(self.asm, self.joint)
+                for o, plc in start.items():  # las piezas, donde estaban (revisión de #126)
+                    o.Placement = plc
+                solve_joint(self.asm, self.joint, held)
                 self.value[key] = float(getattr(before, "Value", before))
                 self._refresh()
             with quiet_solver():

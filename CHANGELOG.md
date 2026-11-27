@@ -5,6 +5,10 @@ Neueste Version oben. / Newest version first.
 ## Unveröffentlicht / Unreleased
 
 **Fork (wally88ar-coder, español)**
+- **Ensamblaje, relación que choca con otra (26/11, #126):** una Relación de posición que solo se podía cumplir
+  rompiendo otra ya puesta se aceptaba sin preguntar: el resolvedor de FreeCAD rompía la anterior sin avisar y, con
+  las dos activas, cada recálculo (o Ctrl+Z y Ctrl+Y) dejaba la pieza en otro lugar. Ahora, como en SW, pregunta
+  "romper otras relaciones" / "definir en exceso" / Cancelar, y ninguna relación activa queda sin cumplirse.
 - **Chapa, líneas de plegado (25/11, #125):** con la chapa plegada y el desarrollo ya hecho, aceptar una Brida de
   arista o un Dobladillo ya no deja las líneas de plegado y sus textos flotando sobre la chapa. Al Aplanar se ven
   solo las líneas de plegado, como en SW: ya no se ven el contorno ni los textos "90°" (estaban anotados como

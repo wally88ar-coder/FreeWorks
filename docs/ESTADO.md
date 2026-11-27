@@ -1,5 +1,26 @@
 # Estado del fork
 
+**26/11 noche (/goal del usuario, tope 27/11 07:00): #126.** Qué tiene que pasar: una Relación de posición que
+choca con otra ya puesta (p. ej. la cara de arriba del Bloque coincidente con la de arriba Y con la de abajo de la
+Placa) se trata como "definida en exceso", como en SW: pregunta qué hacer y ninguna relación activa queda sin
+cumplirse. Y Ctrl+Z / Ctrl+Y después de aceptarla deja todo exactamente como estaba, en el conjunto y en las piezas.
+Causa encontrada: al aceptar, solo se miraba si la relación NUEVA se cumplía; el resolvedor de FreeCAD a veces la
+cumple rompiendo una anterior, sin avisar, y con dos relaciones que se contradicen activas cada recálculo da otra
+posición (por eso Ctrl+Y dejaba el Bloque 10 mm más abajo).
+- **#126 hecho:** `mates_sw.held_mates` anota las relaciones activas que se cumplen ANTES de crear o cambiar una
+  (al crearla, al cambiar su valor, al invertir la alineación, al "romper otras" y al sacarle la supresión), y
+  `solve_joint` solo da por bueno el resultado si siguen cumpliéndose. Si no, es "definida en exceso" y pregunta
+  como SW. Lo mismo en la función que usa la IA (`relacion`: no la deja y dice cuál rompía). Revisión de un agente:
+  sin nada grave; se aplicaron sus 6 puntos (el más importante: si fallaba el arranque alternativo, una relación
+  rota contaba como éxito). Prueba `prueba_ventana_ensamblaje_rehacer_relacion` (falla sin el arreglo en los pasos
+  del mono) y `mono_ensamblaje`, `reglas_ensamblaje`, `reglas_ensamblaje2` y las de relaciones en BIEN.
+- Visto de paso, de antes de #126 y **sin comparar con SW**: una Paralela entre dos caras que ya son paralelas (por
+  otra Coincidente) también pregunta "definida en exceso", porque el resolvedor de FreeCAD falla con relaciones
+  redundantes. Falta ver qué hace SW 2018 con eso (si acepta, sería una ficha).
+- **Para que pruebe el usuario con el mouse:** en un ensamblaje con una pieza apoyada sobre otra, agregar una
+  Coincidente que la ponga del otro lado (debe aparecer la pregunta de SW: romper otras / definir en exceso /
+  Cancelar) y probar Ctrl+Z / Ctrl+Y.
+
 **26/11, 06:15 (cierre de la noche; escrito a las 04:30, sin trabajo nuevo después): #124 y #125 arreglados,
 pero NO SUBIDOS.**
 - Commits locales en master: `f51a039` (#125) y `aad2be6` (#124). Los dos pasaron el enganche (43/43). El respaldo

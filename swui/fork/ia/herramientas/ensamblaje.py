@@ -136,14 +136,18 @@ def relacion(tipo, referencia1, referencia2, valor=None, documento=None):
                                                                        [mates_sw.MATES[k][0] for k in ok]))
     doc.openTransaction("IA: relación %s" % mates_sw.MATES[key][0])
     try:
+        held = mates_sw.held_mates(asm)  # las que hoy se cumplen: la nueva no puede romper ninguna (#126)
         joint = mates_sw.create_joint(asm, key, [(e[0], e[1]) for e in ents], value=valor)
         result = mates_sw.solve(asm)
         doc.recompute()
+        rotas = [j.Label for j in held if not mates_sw.joint_satisfied(j)]
     except Exception as exc:
         doc.abortTransaction()
         doc.recompute()
         raise c.Problema("No se pudo crear la relación: %s" % exc)
     miss = "" if result not in (0, None) else _unmet(doc, asm, key, [referencia1, referencia2], valor)
+    if not miss and result in (0, None) and rotas:
+        miss = "rompe %s" % ", ".join("«%s»" % r for r in rotas)
     if result not in (0, None) or miss:
         doc.abortTransaction()
         doc.recompute()

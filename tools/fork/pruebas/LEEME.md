@@ -233,6 +233,12 @@ Material abiertos con un panel abierto (error conocido #3; en croquis no aplica)
   del campo, como SW) o 15 hacia adentro del rectángulo de 30 x 20: no acepta, aviso en castellano en el panel, nada
   creado, sin pasos ni errores en el informe; Cancelar no deja nada; 1.000.000 hacia afuera sí (Ctrl+Z / Ctrl+Y).
   Falla sin el arreglo.
+- `prueba_ventana_ensamblaje_rehacer_relacion.py` (con ventana, 26/11, #126): una Relación de posición que choca
+  con otra ya puesta tiene que hacer la pregunta de SW (definido en exceso) y nunca quedar una relación activa sin
+  cumplirse. Tres compatibles sin pregunta; la que choca con Cancelar, "definir en exceso" (con Ecuaciones abierto
+  antes) y "romper otras", cada una con Ctrl+Z / Ctrl+Y exactos; cambiar el alto del Bloque, otro archivo al
+  frente, guardar/cerrar/abrir (sin quedar modificado); y los pasos exactos del mono que la encontró. Falla sin el
+  arreglo (en los pasos del mono).
 - Mapa de cobertura de TODO FreeWorks (`swui/`, no solo `swui/fork/`): `correr.py completa
   --cobertura` (lo corre la noche) o `correr.py sin_ventana --cobertura` (rápida + al azar).
 
