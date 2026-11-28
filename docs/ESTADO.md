@@ -1,5 +1,23 @@
 # Estado del fork
 
+**28/11 (cierre de la noche): muescas de plegado en el DXF hechas, commit local `22ced47`, NO SUBIDO** (el usuario
+decide si sube esto y los commits del 27/11).
+- Qué es: casilla "Muescas de plegado" en la pestaña Chapa (apagada de fábrica). Prendida, Exportar DXF (botón,
+  por lotes, configuraciones y la IA) pone en cada punta de cada línea de plegado una V de 2 x 2 en la capa
+  CONTORNO, con la punta sobre la línea, y avisa las puntas que no pueden llevarla (adentro de la chapa, esquina,
+  arco, borde casi a lo largo del plegado). Pedido para la plegadora sin control numérico del usuario.
+- Pruebas: `prueba_muescas_plegado` (rápida) y `prueba_ventana_chapa_muescas_dxf` (con ventana, usa el botón);
+  revisor aparte (sus hallazgos arreglados: el botón solo apagaba, avisos que no llegaban a configuraciones / IA).
+  Probado de verdad: los 11 DXF del buzón de libros salieron con todas las puntas con muesca, 0 avisos.
+- Batería completa (27/11 21:30 a 28/11 00:55): **161 de 162 en BIEN**. Única distinta: `prueba_ventana_capturas`,
+  la cinta de Chapa con el botón nuevo (`tools/fork/pruebas/capturas/nuevas/cinta_03_Chapa.png`). **Falta que el
+  usuario apruebe esa captura.**
+- Corrida de noche (00:58 a 06:43; fuzzing de campos y mapa de cobertura no llegaron a correr): nada de chapa.
+  Fichas nuevas: #128 (mono de configuraciones: nombre al azar repetido, error de la prueba), #129 (Equidistanciar
+  en reglas de croquis, posible intermitente), #130 (azar de soldadas se pasó de tiempo), #131 (mono de ensamblaje
+  se pasó de tiempo, ¿#91?). Las demás de la noche, en BIEN; la captura de Chapa, como arriba.
+- Sin probar por el usuario: la casilla con el mouse en su FreeCAD.
+
 **27/11 (cierre de la noche): #124, #125 y #126 arreglados, pero NO SUBIDOS.**
 - Commits locales en master, todos con el enganche en BIEN (43/43): `f51a039` (#125), `aad2be6` (#124), `ca20f25`
   (ESTADO) y `0e60ab9` (#126, terminado a las 00:52). El respaldo `D:\FreeWorks-respaldo` los tiene.
