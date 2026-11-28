@@ -5,6 +5,11 @@ Neueste Version oben. / Newest version first.
 ## Unveröffentlicht / Unreleased
 
 **Fork (wally88ar-coder, español)**
+- **Chapa, muescas de plegado en el DXF (29/11):** casilla nueva "Muescas de plegado" en la pestaña Chapa
+  (apagada por defecto, queda guardada). Prendida, Exportar DXF (una pieza, lotes del ensamblaje, configuraciones y
+  la IA) pone una V de 2 x 2 mm en cada punta de cada línea de plegado, con la punta sobre la línea, en la capa
+  CONTORNO, para alinear el punzón en una plegadora sin control numérico. Si una línea termina adentro de la
+  chapa, en una esquina o sobre un arco, avisa qué punta quedó sin muesca. Se calculan en el DXF, no en el 3D.
 - **Ensamblaje, relación que choca con otra (26/11, #126):** una Relación de posición que solo se podía cumplir
   rompiendo otra ya puesta se aceptaba sin preguntar: el resolvedor de FreeCAD rompía la anterior sin avisar y, con
   las dos activas, cada recálculo (o Ctrl+Z y Ctrl+Y) dejaba la pieza en otro lugar. Ahora, como en SW, pregunta

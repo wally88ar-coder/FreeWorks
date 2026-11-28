@@ -361,6 +361,98 @@ def extent(entities):
     return (min(xs), min(ys), max(xs), max(ys)) if xs else (0.0, 0.0, 0.0, 0.0)
 
 
+# --- Muescas de plegado (decidido por el usuario el 01/11; hechas el 29/11) ---------------
+# Para plegadoras sin control numérico: el plegador alinea el punzón con dos muescas en V, una en
+# cada punta de la línea de plegado. Se calculan sobre las entidades del DXF (no en el 3D: un corte
+# en la zona del doblez arriesga el desplegado de SheetMetal), así caen siempre en su lugar.
+
+NOTCH_DEPTH = 2.0  # mm: profundidad de la V (de la abertura a la punta)
+NOTCH_WIDTH = 2.0  # mm: abertura de la V en el borde, medida a través de la línea de plegado
+NOTCH_PREF = "BendNotches"  # en PREFS: casilla "Muescas de plegado" (apagada por defecto)
+_NOTCH_TOL = 0.01  # mm: la punta de la línea de plegado tiene que estar sobre el contorno
+
+
+def notches_enabled():
+    """¿Exportar DXF pone las muescas de plegado? (casilla de la pestaña Chapa, apagada por defecto)."""
+    return FreeCAD.ParamGet(PREFS).GetBool(NOTCH_PREF, False)
+
+
+def set_notches(on):
+    FreeCAD.ParamGet(PREFS).SetBool(NOTCH_PREF, bool(on))
+
+
+def bend_notches(entities, depth=NOTCH_DEPTH, width=NOTCH_WIDTH):
+    """
+    Agrega una muesca en V en cada punta de cada línea de plegado que termina sobre una recta del
+    contorno: la V tiene `width` de abertura (a través de la línea de plegado) sobre ese borde y la
+    punta `depth` hacia adentro, justo sobre la línea (centro del doblez). Va en la capa CONTORNO,
+    para que la corte el láser. Devuelve (entidades nuevas, avisos): un aviso por cada punta sin
+    muesca (la línea termina adentro de la chapa, en un arco, en una esquina o casi paralela al
+    borde); esas puntas quedan como estaban.
+    """
+    out = list(entities)
+    avisos = []
+    bends = [e for e in out if e[0] == "LINE" and e[1] == BEND_LAYER]
+    for n, bend in enumerate(bends, 1):
+        ends = ((bend[2], bend[3], bend[4], bend[5]), (bend[4], bend[5], bend[2], bend[3]))
+        for px, py, qx, qy in ends:
+            length = math.hypot(qx - px, qy - py)
+            if length <= 2 * depth:
+                avisos.append("plegado %d: muy corto para muescas" % n)
+                break
+            dx, dy = (qx - px) / length, (qy - py) / length  # hacia adentro, por la línea de plegado
+            where = "punta (%.1f; %.1f) del plegado %d" % (px, py, n)
+            hit = None
+            for i, ent in enumerate(out):
+                if ent[1] != OUTLINE_LAYER:
+                    continue
+                if ent[0] == "LINE":
+                    ax, ay, bx, by = ent[2:6]
+                    seg = math.hypot(bx - ax, by - ay)
+                    if seg <= _NOTCH_TOL:
+                        continue
+                    ux, uy = (bx - ax) / seg, (by - ay) / seg
+                    s = (px - ax) * ux + (py - ay) * uy
+                    if -_NOTCH_TOL <= s <= seg + _NOTCH_TOL and abs((px - ax) * uy - (py - ay) * ux) <= _NOTCH_TOL:
+                        hit = (i, ax, ay, bx, by, ux, uy, s, seg)
+                        break
+                else:
+                    r = math.hypot(px - ent[2], py - ent[3])
+                    if abs(r - ent[4]) > _NOTCH_TOL:
+                        continue
+                    if ent[0] == "ARC":  # solo dentro del tramo del arco (antihorario de a1 a a2)
+                        ang = math.degrees(math.atan2(py - ent[3], px - ent[2])) % 360.0
+                        a1, a2 = ent[5] % 360.0, ent[6] % 360.0
+                        span = (a2 - a1) % 360.0 or 360.0
+                        holgura = math.degrees(_NOTCH_TOL / max(ent[4], 1e-9))
+                        if (ang - a1) % 360.0 > span + holgura and (a1 - ang) % 360.0 > holgura:
+                            continue
+                    hit = (i, None)
+                    break
+            if hit is None:
+                avisos.append("%s: termina adentro de la chapa, sin muesca" % where)
+                continue
+            if hit[1] is None:
+                avisos.append("%s: termina sobre un arco, sin muesca" % where)
+                continue
+            i, ax, ay, bx, by, ux, uy, s, seg = hit
+            sin_a = abs(dx * uy - dy * ux)  # seno del ángulo entre la línea de plegado y el borde
+            if sin_a < 0.25:
+                avisos.append("%s: el borde va casi a lo largo del plegado, sin muesca" % where)
+                continue
+            t = (width / 2.0) / sin_a  # a lo largo del borde, para abrir `width` a través del plegado
+            if s - t < _NOTCH_TOL or s + t > seg - _NOTCH_TOL:
+                avisos.append("%s: muy cerca de una esquina del contorno, sin muesca" % where)
+                continue
+            p1 = (ax + ux * (s - t), ay + uy * (s - t))
+            p2 = (ax + ux * (s + t), ay + uy * (s + t))
+            tip = (px + dx * depth, py + dy * depth)
+            layer = out[i][1]
+            out[i:i + 1] = [("LINE", layer, ax, ay, p1[0], p1[1]), ("LINE", layer, p1[0], p1[1], tip[0], tip[1]),
+                            ("LINE", layer, tip[0], tip[1], p2[0], p2[1]), ("LINE", layer, p2[0], p2[1], bx, by)]
+    return out, avisos
+
+
 # --- Geometría (con FreeCAD) --------------------------------------------------------
 
 
@@ -835,9 +927,20 @@ def sheet_parts(doc):
     return out
 
 
-def write_dxf(body, path):
+LAST_NOTCH_WARNINGS = []  # avisos de las muescas del último write_dxf (puntas que quedaron sin muesca)
+
+
+def write_dxf(body, path, notches=None):
+    """DXF del desarrollo. notches: muescas de plegado (None = la casilla de la pestaña Chapa)."""
     flat = ensure_flat(body, sketches=True)
-    text = dxf_text(flat_entities(flat))
+    ents = flat_entities(flat)
+    del LAST_NOTCH_WARNINGS[:]
+    if notches_enabled() if notches is None else notches:
+        ents, avisos = bend_notches(ents)
+        LAST_NOTCH_WARNINGS.extend(avisos)
+        for aviso in avisos:
+            FreeCAD.Console.PrintWarning("[SWUI fork] Muescas de %s: %s\n" % (body.Label, aviso))
+    text = dxf_text(ents)
     with open(path, "w", encoding="ascii", errors="replace", newline="\r\n") as fh:
         fh.write(text)
     return path

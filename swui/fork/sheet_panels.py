@@ -58,6 +58,7 @@ FLAT_COMMAND = "SWUI_SMFlatten"
 UNFOLD_COMMAND = "SWUI_SMUnfold"
 FOLD_COMMAND = "SWUI_SMFold"
 DXF_COMMAND = "SWUI_SMExportDXF"
+NOTCH_COMMAND = "SWUI_SMBendNotches"  # casilla: muescas de plegado en el DXF (29/11)
 TITLE = "Chapa"
 
 # (texto SW, valor de SheetMetal) - comprobado sin GUI: placa de 50, brida de 30, espesor 2, radio 2
@@ -1396,7 +1397,7 @@ def export_all(doc=None):
             return []
         if not answer:
             skip = set(existing)
-    done, failed = [], []
+    done, failed, notch_warn = [], [], []
     for body, name in jobs:
         if name in skip:
             continue
@@ -1416,6 +1417,7 @@ def export_all(doc=None):
             if flat is not None:
                 _sketches_follow(flat)
             done.append(name)
+            notch_warn += ["%s: %s" % (name, a) for a in sm.LAST_NOTCH_WARNINGS]
         except Exception as exc:
             FreeCAD.Console.PrintError("[SWUI fork] DXF de %s:\n%s\n" % (body.Label, traceback.format_exc()))
             failed.append("%s (%s)" % (sm.part_name(body), exc))
@@ -1433,6 +1435,8 @@ def export_all(doc=None):
         text += "\n\nSin reemplazar (ya existían):\n" + "\n".join(sorted(skip))
     if failed:
         text += "\n\nNo se pudieron exportar:\n" + "\n".join(failed)
+    if notch_warn:
+        text += "\n\nPuntas de plegado sin muesca:\n" + "\n".join(notch_warn)
     FreeCAD.Console.PrintMessage("[SWUI fork] %s\n" % text)
     _info(text)
     return done
@@ -1490,9 +1494,13 @@ def export_dxf():
             doc.recompute()
     FreeCAD.Console.PrintMessage("[SWUI fork] DXF guardado: %s\n" % path)
     try:
-        _mw().statusBar().showMessage("DXF guardado: %s" % path, 15000)
+        _mw().statusBar().showMessage("DXF guardado: %s%s" % (path, " (con muescas)" if sm.notches_enabled() else ""),
+                                      15000)
     except Exception:
         pass
+    if sm.LAST_NOTCH_WARNINGS:
+        _info("DXF guardado, pero algunas puntas de plegado quedaron sin muesca:\n%s"
+              % "\n".join(sm.LAST_NOTCH_WARNINGS))
     return path
 
 
@@ -1655,6 +1663,51 @@ class _Command:
         self.run()
 
 
+class _NotchToggle:
+    """Casilla "Muescas de plegado": Exportar DXF (una pieza, lotes, configuraciones y la IA) pone una V de
+    2 x 2 en cada punta de cada línea de plegado. Queda guardada; apagada por defecto."""
+
+    def GetResources(self):
+        from swui import paths
+
+        return {"MenuText": "Muescas de plegado",
+                "ToolTip": "Exportar DXF con una muesca en V (2 x 2 mm) en cada punta de cada línea de plegado, "
+                           "para alinear el punzón en una plegadora sin control numérico",
+                "Pixmap": paths.icon("fork/sm_dxf") or "", "Checkable": sm.notches_enabled()}
+
+    def IsActive(self):
+        _sync_notch_button()
+        return True
+
+    def Activated(self, _checked=None):
+        # siempre da vuelta lo guardado: la cinta lo corre con runCommand, que para un comando "Checkable" pasa
+        # siempre 0 (revisión del 29/11: con bool(checked) el botón solo la apagaba)
+        on = not sm.notches_enabled()
+        sm.set_notches(on)
+        _sync_notch_button()
+        try:
+            _mw().statusBar().showMessage("Muescas de plegado en el DXF: %s" % ("sí" if on else "no"), 6000)
+        except Exception:
+            pass
+
+
+def _sync_notch_button():
+    """El botón de la cinta se ve hundido cuando la casilla está prendida (la cinta no arma su QAction)."""
+    try:
+        from swui import ribbon
+
+        button = ribbon._buttons.get(NOTCH_COMMAND)
+        if button is None:
+            return
+        on = sm.notches_enabled()
+        if not button.isCheckable():
+            button.setCheckable(True)
+        if button.isChecked() != on:
+            button.setChecked(on)
+    except Exception:
+        pass
+
+
 COMMANDS = {
     BASE_COMMAND: ("Brida base", "Primera operación de una chapa: placa o perfil plegado desde un croquis (como SW)",
                    "fork/sm_base_flange", start_base_flange),
@@ -1686,6 +1739,10 @@ def install():
             FreeCADGui.addCommand(name, _Command(text, tip, icon, run))
         except Exception:
             pass  # ya registrado
+    try:
+        FreeCADGui.addCommand(NOTCH_COMMAND, _NotchToggle())
+    except Exception:
+        pass
     if _choose not in dp.CHOOSERS:
         dp.CHOOSERS.append(_choose)
     if BASE_COMMAND not in pick_plane.FEATURE_COMMANDS:

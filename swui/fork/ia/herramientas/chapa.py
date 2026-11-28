@@ -52,7 +52,7 @@ def dxf(documento=None, cuerpo=None, carpeta=None, reemplazar=False):
     exists = [p for _b, p in plan if os.path.exists(p)]
     if exists and not reemplazar:
         raise c.Problema("Ya existen: %s. Preguntale al usuario si los reemplazo (reemplazar=true)." % exists)
-    done = []
+    done, sin_muesca = [], []
     for body, path in plan:
         bdoc = body.Document
         had_flat = sm.flat_of(body) is not None
@@ -64,6 +64,7 @@ def dxf(documento=None, cuerpo=None, carpeta=None, reemplazar=False):
             bdoc.abortTransaction()
             raise c.Problema("No se pudo exportar el DXF de %s: %s" % (body.Label, exc))
         bdoc.commitTransaction()
+        sin_muesca += ["%s: %s" % (os.path.basename(path), a) for a in sm.LAST_NOTCH_WARNINGS]
         flat = sm.flat_of(body)
         if flat is not None:
             for sk_name in getattr(flat, "UnfoldSketches", []) or []:
@@ -74,8 +75,12 @@ def dxf(documento=None, cuerpo=None, carpeta=None, reemplazar=False):
                 bdoc.removeObject(flat.Name)  # por lotes: la pieza queda como estaba (decisión 31/10)
         done.append(path)
     FreeCAD.Console.PrintMessage("FreeWorks IA: DXF guardado: %s\n" % ", ".join(done))
-    return ToolResult(success=True, output="DXF guardado%s: %s" % ("s" if len(done) > 1 else "", ", ".join(done)),
-                      data={"archivos": done})
+    texto = "DXF guardado%s: %s" % ("s" if len(done) > 1 else "", ", ".join(done))
+    if sm.notches_enabled():
+        texto += " (con muescas de plegado)"
+    if sin_muesca:
+        texto += ". Puntas de plegado sin muesca: " + "; ".join(sin_muesca)
+    return ToolResult(success=True, output=texto, data={"archivos": done, "sin_muesca": sin_muesca})
 
 
 def register(registry):

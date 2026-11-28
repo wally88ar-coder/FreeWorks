@@ -24,6 +24,7 @@ GROUPS = [
         ("SWUI_SMUnfold", "Desdoblar", {"svg": "fork/sm_unfold"}),
         ("SWUI_SMFold", "Doblar", {"svg": "fork/sm_fold"}),
         ("SWUI_SMExportDXF", "Exportar\nDXF", {"svg": "fork/sm_dxf"}),
+        ("SWUI_SMBendNotches", "Muescas de\nplegado", {"svg": "fork/sm_dxf"}),
     ],
 ]
 

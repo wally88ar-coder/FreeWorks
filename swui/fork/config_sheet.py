@@ -222,6 +222,9 @@ def _hook_dims():
 # --- DXF de todas las configuraciones ------------------------------------------------
 
 
+NOTCH_WARNINGS = []  # puntas de plegado sin muesca del último export_configs (las muestra quien exporta)
+
+
 def export_configs(body, folder):
     """Un DXF por configuración en folder; deja activa la que estaba. Devuelve (hechos, fallados)."""
     sm = _sm()
@@ -230,6 +233,7 @@ def export_configs(body, folder):
     doc = body.Document
     was = cf.active(doc)
     done, failed = [], []
+    del NOTCH_WARNINGS[:]
     new = sm.flat_of(body) is None
     try:
         for name in cf.names(doc):
@@ -241,6 +245,7 @@ def export_configs(body, folder):
                 fname = sm.dxf_filename(sm.part_name(body), sm.thickness(body), sm.material_name(body))
                 sm.write_dxf(body, os.path.join(folder, fname))
                 done.append(fname)
+                NOTCH_WARNINGS.extend("%s: %s" % (fname, a) for a in sm.LAST_NOTCH_WARNINGS)
             except Exception as exc:
                 FreeCAD.Console.PrintError("[SWUI fork] DXF de %s:\n%s\n" % (name, traceback.format_exc()))
                 failed.append("%s (%s)" % (name, exc))
@@ -309,6 +314,8 @@ def _hook_export():
         text = "DXF guardados en %s:\n%s" % (folder, "\n".join(done) or "(ninguno)")
         if failed:
             text += "\n\nNo se pudieron exportar:\n" + "\n".join(failed)
+        if NOTCH_WARNINGS:
+            text += "\n\nPuntas de plegado sin muesca:\n" + "\n".join(NOTCH_WARNINGS)
         FreeCAD.Console.PrintMessage("[SWUI fork] %s\n" % text)
         sp._info(text)
         return done
