@@ -299,6 +299,26 @@ D:/Freecad/bin/python.exe tools/fork/pruebas/noche.py --hasta 07:30
 D:/Freecad/bin/python.exe tools/fork/pruebas/noche.py --prueba --sin-ventana   (para ver que anda)
 ```
 
+### Pendiente para la próxima corrida de noche (anotado el 28/11, pedido del usuario)
+
+La noche del 27 al 28/11 (00:58 a 06:43, lanzada después de la batería completa, informe
+`noche/2026-11-28_0058.md`) no alcanzó el tiempo. La próxima vez:
+
+1. **Correr lo que no llegó:** "4b. Fuzzing de campos" (~90 min) y "5. Mapa de cobertura de todo
+   FreeWorks" (~90 min o más). `noche.py` no tiene cómo saltear tandas: o se lanza más temprano
+   (la del 28/11 arrancó a la 01:00 con tope 06:45 y el mono solo se llevó 175 min), o se corren
+   a mano con `correr.py solo_ventana campos` (con `FW_CASOS_CAMPOS=6`) y
+   `correr.py completa --cobertura`.
+2. **Volver a mirar lo que falló esa noche** (cada una con su ficha):
+   - #128 mono de configuraciones: nombre al azar repetido (error de la prueba; arreglarla antes);
+   - #129 Equidistanciar en reglas de croquis (¿intermitente?);
+   - #130 azar de soldadas: se pasó de 900 s en "sigue al esqueleto (tope)";
+   - #131 mono de ensamblaje: se pasó de tiempo (¿lo mismo que #91?).
+3. **Capturas:** `cinta_03_Chapa` cambió por el botón "Muescas de plegado"; hasta que el usuario
+   apruebe la nueva, `prueba_ventana_capturas` va a seguir dando FALLA.
+
+Cuando se hagan, borrar esta sección (y su renglón en `docs/ESTADO.md` > "Falta / ideas pendientes").
+
 Tarea programada de Windows (la registra el usuario, o Claude con su permiso):
 
 ```

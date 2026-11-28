@@ -3612,6 +3612,9 @@ Etapas:
   cinta del addon; sin fecha).
 
 ## Falta / ideas pendientes
+- **Próxima corrida de noche (anotado el 28/11):** correr lo que no llegó (fuzzing de campos y mapa de
+  cobertura), volver a mirar #128 a #131 y la captura de Chapa por aprobar. Detalle en
+  `tools/fork/pruebas/LEEME.md` > "La corrida de noche" > "Pendiente para la próxima corrida de noche".
 - **Clic derecho como SW** (pedido del usuario 15/11, con 4 capturas de su SW 2018: componente en
   el árbol y en la vista del ensamblaje, operación en el árbol y cara en la vista de la pieza).
   **Análisis hecho el 15/11, sin código; esperando decisiones del usuario.** Medido en FreeCAD 1.1.4
