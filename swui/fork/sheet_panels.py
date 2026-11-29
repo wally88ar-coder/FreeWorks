@@ -1706,10 +1706,11 @@ def _sync_notch_button():
         on = sm.notches_enabled()
         if not button.isCheckable():
             button.setCheckable(True)
-        if not button.styleSheet():
+        if NOTCH_ON_STYLE not in button.styleSheet():
             # la cinta no dibuja distinto un botón hundido: sin esto se veía igual prendido que apagado (#132).
-            # El estilo propio del botón gana al de la cinta (mismo celeste que el panel de relaciones).
-            button.setStyleSheet(NOTCH_ON_STYLE)
+            # El estilo propio del botón gana al de la cinta (mismo celeste que el panel de relaciones); se suma
+            # a uno que ya tuviera (revisión del 29/11)
+            button.setStyleSheet((button.styleSheet() + " " + NOTCH_ON_STYLE).strip())
         if button.isChecked() != on:
             button.setChecked(on)
     except Exception:
