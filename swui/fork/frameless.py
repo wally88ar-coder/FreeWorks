@@ -109,11 +109,11 @@ def _refresh_title(*_a):
         return
     try:
         text = current_title()
-    except RuntimeError:  # la ventana ya se cerró
+        if lab.text() != text:
+            lab.setText(text)
+            _relayout_title()
+    except RuntimeError:  # la ventana o la franja ya se cerraron
         return
-    if lab.text() != text:
-        lab.setText(text)
-        _relayout_title()
 
 
 def _relayout_title():

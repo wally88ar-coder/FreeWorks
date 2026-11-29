@@ -100,19 +100,26 @@ def _fix_box(box):
 
 
 ASSEMBLY_PREFS = "User parameter:BaseApp/Preferences/Mod/Assembly"
+SWUI_PREFS = "User parameter:BaseApp/Preferences/Mod/SWUI"
+GROUND_DONE = "GroundFirstPartSet"  # FreeWorks ya puso "Always" una vez: lo que el usuario elija después, queda
 
 
 def ground_first_part():
     """
     Como SW, el primer componente que se inserta queda fijo sin preguntar (decisión del usuario, 28/11, #136):
-    FreeCAD preguntaba en inglés "Ground Part?". Es su propia preferencia, la de "Always" (1); solo se pone si
-    todavía no se eligió nada (0): si alguien eligió "Never" (2) en Preferencias, queda.
+    FreeCAD preguntaba en inglés "Ground Part?". Es su propia preferencia, la de "Always" (1); se pone UNA vez y
+    solo si no había nada elegido (0 = sin elegir o "Ask": no se distinguen). Si después alguien elige otra cosa en
+    Preferencias (también "Ask"), queda (revisión del 29/11).
     """
     import FreeCAD
 
+    own = FreeCAD.ParamGet(SWUI_PREFS)
+    if own.GetBool(GROUND_DONE, False):
+        return
     params = FreeCAD.ParamGet(ASSEMBLY_PREFS)
     if params.GetInt("GroundFirstPart", 0) == 0:
         params.SetInt("GroundFirstPart", 1)
+    own.SetBool(GROUND_DONE, True)
 
 
 def is_new_datum_title(title):

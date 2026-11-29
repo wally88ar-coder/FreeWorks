@@ -64,15 +64,24 @@ def prueba():
     import FreeCADGui
     from swui.fork import es_texts
     prefs = FreeCAD.ParamGet(es_texts.ASSEMBLY_PREFS)
+    propias = FreeCAD.ParamGet(es_texts.SWUI_PREFS)
     antes = prefs.GetInt("GroundFirstPart", 0)
+    hecho_antes = propias.GetBool(es_texts.GROUND_DONE, False)
     try:
         # 3) la preferencia
+        propias.SetBool(es_texts.GROUND_DONE, False)
         prefs.SetInt("GroundFirstPart", 2)
         es_texts.ground_first_part()
         assert prefs.GetInt("GroundFirstPart", 0) == 2, "pisó el 'Never' que eligió alguien en Preferencias"
+        propias.SetBool(es_texts.GROUND_DONE, False)
         prefs.SetInt("GroundFirstPart", 0)
         es_texts.ground_first_part()
         assert prefs.GetInt("GroundFirstPart", 0) == 1, "sin elegir, no quedó en 'Always' (fijar el primero)"
+        # después alguien elige "Ask" (0) en Preferencias: al volver a arrancar, no se le pisa (revisión 29/11)
+        prefs.SetInt("GroundFirstPart", 0)
+        es_texts.ground_first_part()
+        assert prefs.GetInt("GroundFirstPart", 1) == 0, "pisó el 'Ask' que eligió alguien después"
+        prefs.SetInt("GroundFirstPart", 1)
 
         carpeta = tempfile.mkdtemp()
         pdoc = FreeCAD.newDocument("PiezaFija")
@@ -139,6 +148,7 @@ def prueba():
         FreeCAD.closeDocument(pdoc.Name)
     finally:
         prefs.SetInt("GroundFirstPart", antes)
+        propias.SetBool(es_texts.GROUND_DONE, hecho_antes)
     yield 300
 
 

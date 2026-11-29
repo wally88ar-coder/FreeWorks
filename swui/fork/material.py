@@ -378,25 +378,26 @@ def _refresh():
 # --- Piezas -----------------------------------------------------------
 
 
-def _readable(material):
+def _library_copy(material):
     """
-    El mismo material, pero el de la biblioteca (por su UUID) si está: preguntarle algo al material de la
-    propiedad ShapeMaterial de una pieza (p. ej. hasPhysicalProperty) la marca como cambiada en FreeCAD 1.1.4
-    (medido): al guardar, cada Cuerpo con material quedaba "modificado" (#121).
+    El mismo material, pero el de la biblioteca (por su UUID), o None si no está. Preguntarle algo al material de
+    la propiedad ShapeMaterial de una pieza (p. ej. hasPhysicalProperty) la marca como cambiada en FreeCAD 1.1.4
+    (medido): al guardar, cada Cuerpo con material quedaba "modificado" (#121). Leer UUID y Name no la marca.
     """
     try:
-        lib = get_material(material.UUID)
+        return get_material(material.UUID)
     except Exception:
-        lib = None
-    return lib if lib is not None else material
+        return None
 
 
 def _is_default(material):
     try:
         if material is None or material.UUID == DEFAULT_UUID:
             return True
-        material = _readable(material)
-        return material.Name == "Default" or not material.hasPhysicalProperty("Density")
+        lib = _library_copy(material)
+        if lib is None:  # falta en la biblioteca (archivo de otra PC): tiene material; sus datos, en la copia
+            return material.Name == "Default"
+        return lib.Name == "Default" or not lib.hasPhysicalProperty("Density")
     except Exception:
         return True
 
@@ -407,16 +408,24 @@ def material_info(obj):
     "copia" (falta en la biblioteca: se usa la copia guardada en la pieza) o None (sin material).
     """
     current = getattr(obj, "ShapeMaterial", None)
-    if not _is_default(current):
-        try:
-            return info_of(_readable(current)), "material"
-        except Exception:
-            pass
+    has = not _is_default(current)
+    if has:
+        lib = _library_copy(current)
+        if lib is not None:
+            try:
+                return info_of(lib), "material"
+            except Exception:
+                pass
     copy = read_copy(getattr(obj, COPY_PROP, ""))
     if copy and get_material(copy["uuid"]) is None:
         # la copia es para cuando el material FALTA en la biblioteca. Si está y la pieza tiene
         # "Default", el material se sacó (p. ej. con la herramienta nativa): sin material (#21)
         return copy, "copia"
+    if has:  # falta en la biblioteca y sin copia: lo que tenga la pieza (esto sí la marca como cambiada, #121)
+        try:
+            return info_of(current), "material"
+        except Exception:
+            pass
     return None, None
 
 
@@ -665,8 +674,11 @@ def refresh_copies(doc):
         current = getattr(obj, "ShapeMaterial", None)
         if _is_default(current):
             continue
+        lib = _library_copy(current)
+        if lib is None:
+            continue  # falta en la biblioteca: queda la copia que ya tiene (leer el de la pieza la marcaría, #121)
         try:
-            write_copy(obj, info_of(_readable(current)))
+            write_copy(obj, info_of(lib))
         except Exception:
             pass
 

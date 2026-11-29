@@ -81,6 +81,22 @@ def prueba():
         FreeCADGui.getDocument(asm_doc.Name).save()
         bombear(500)
         _limpio(pieza, "%d) guardar el ensamblaje" % vuelta)
+    # 3) el material falta en la biblioteca (archivo de otra PC; revisión del 29/11): tampoco queda modificado.
+    # FreeCAD recuerda un material borrado hasta reiniciar: se simula que la biblioteca no lo encuentra
+    if acero:
+        original = material.get_material
+        uid = acero[0]["uuid"]
+        material.get_material = lambda u, _o=original: None if u == uid else _o(u)
+        try:
+            pieza.recompute()
+            FreeCADGui.getDocument(pieza.Name).save()
+            _limpio(pieza, "3) material que falta en la biblioteca")
+            info, origen = material.material_info(cuerpos[0])
+            traza("  3) material_info: %s %s" % (origen, info and info["name"]))
+            assert origen == "copia" and info["uuid"] == uid, "3) sin el material, no usó la copia: %s" % origen
+            _limpio(pieza, "3) después de leer el material")
+        finally:
+            material.get_material = original
     FreeCADGui.getDocument(pieza.Name).Modified = False
     FreeCADGui.getDocument(asm_doc.Name).Modified = False
     FreeCAD.closeDocument(asm_doc.Name)

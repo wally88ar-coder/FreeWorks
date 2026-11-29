@@ -438,8 +438,14 @@ def restrike():
                 if font.strikeOut() != bool(obj.Suppressed):
                     font.setStrikeOut(bool(obj.Suppressed))
                     item.setFont(0, font)
-    except Exception:
-        _failed("restrike")
+    except Exception:  # un renglón que FreeCAD está rehaciendo: la próxima vuelta (no apaga las carpetas)
+        FreeCAD.Console.PrintLog("[SWUI fork] Tachar relaciones suprimidas:\n%s\n" % traceback.format_exc())
+
+
+def _restrike_later():
+    """Dos vueltas: con un ensamblaje grande FreeCAD puede rearmar sus renglones después de la primera."""
+    QtCore.QTimer.singleShot(300, restrike)
+    QtCore.QTimer.singleShot(1500, restrike)
 
 
 def schedule(delay=0):
@@ -696,10 +702,10 @@ class _DocObserver:
         schedule(300)
 
     def slotUndoDocument(self, doc):
-        QtCore.QTimer.singleShot(300, restrike)  # después de que FreeCAD rearme sus renglones (#134)
+        _restrike_later()  # después de que FreeCAD rearme sus renglones (#134)
 
     def slotRedoDocument(self, doc):
-        QtCore.QTimer.singleShot(300, restrike)
+        _restrike_later()
 
     def slotRelabelDocument(self, doc):
         schedule()
