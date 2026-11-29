@@ -5,7 +5,9 @@ QUE = """Con la ventana (#80): una relación Coincidente entre la cara de arriba
 después un corte en la placa que le cambia la numeración de caras, y se recalcula el ensamblaje
 (un solo recálculo que pasa por la pieza y por el ensamblaje, como al aceptar un corte de
 ensamblaje). Como SW: la relación sigue con su cara sin errores en el informe ("Broken link in"
-salía antes de que FreeWorks la reparara) y el bloque queda apoyado sobre la placa."""
+salía antes de que FreeWorks la reparara) y el bloque queda apoyado sobre la placa.
+Lo mismo con la relación SUPRIMIDA (#131: una definida en exceso que FreeWorks suprime quedaba con la cara
+perdida y FreeCAD avisaba "Broken link" en cada recálculo): se repara igual, sin errores."""
 TIPO = "completa"
 import os  # noqa: E402
 
@@ -42,6 +44,11 @@ def _arriba(comp):
 
 
 def prueba():
+    for suprimida in (False, True):
+        yield from _caso(suprimida)
+
+
+def _caso(suprimida):
     import FreeCADGui
     from reglas_paneles import informe_largo, mensajes_nuevos
     from swui import assembly_drop
@@ -70,6 +77,11 @@ def prueba():
     assert mates_sw.solve(asm) == 0, "no se resolvió la relación"
     doc.recompute()
     doc.commitTransaction()
+    if suprimida:
+        doc.openTransaction("Suprimir")
+        joint.Suppressed = True
+        doc.recompute()
+        doc.commitTransaction()
     yield 500
     # un corte que renumera las caras de la placa (en su archivo), y UN recálculo desde el ensamblaje
     pdoc = placa.LinkedObject.Document
@@ -82,9 +94,13 @@ def prueba():
     doc.recompute()
     bombear(800)
     malos = [m for m in mensajes_nuevos(desde) if "Broken link" in m or "Reference" in m]
-    assert not malos, "el informe muestra errores de la relación (#80): %s" % malos
+    assert not malos, "el informe muestra errores de la relación%s (#80, #131): %s" % (" suprimida" * suprimida, malos)
     ref = joint.Reference1 if joint.Reference1[0] is placa or getattr(joint.Reference1[0], "Name", "") == placa.Name else joint.Reference2
-    assert not any("?" in s for s in ref[1]), "la relación quedó con la cara perdida: %s" % (ref,)
+    assert not any("?" in s for s in ref[1]), "la relación%s quedó con la cara perdida: %s" % (" suprimida" * suprimida, ref)
+    if suprimida:  # suprimida no ubica nada: el resto (bloque apoyado) es de la relación activa
+        for d in list(FreeCAD.listDocuments().values()):
+            FreeCAD.closeDocument(d.Name)
+        return
     fondo = min(v.Point.z for v in __import__("Part").getShape(bloque).Vertexes)
     assert abs(fondo - 10) < 1e-4, "el bloque no quedó apoyado sobre la placa (fondo en z=%.4f)" % fondo
     for d in list(FreeCAD.listDocuments().values()):

@@ -345,7 +345,9 @@ def check(joint, defer_flip=False):
     su firma. Los cambios hechos a mano ya guardaron la suya (_Observer); un nombre distinto del
     guardado es un cambio automático de FreeCAD y se corrige con la geometría guardada.
     """
-    if not is_joint(joint) or getattr(joint, "Suppressed", False):
+    # también las suprimidas (#131): FreeCAD recalcula igual su unión y, con la cara perdida, avisa "Broken link"
+    # en cada recálculo; y al volver a activarla tiene que seguir mirando su cara (como en SW)
+    if not is_joint(joint):
         return False
     data = _read(joint)
     changed = False
