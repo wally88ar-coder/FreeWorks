@@ -1,13 +1,15 @@
 # Estado del fork
 
-**29/11 mediodía: #138 (la franja que seguía con "*" después de guardar), arreglo subido, ficha ABIERTA.**
-- Causa: la franja se ponía al día solo al cambiar de pestaña o de título, y guardar no cambia ninguno de los dos.
-  Ahora escucha la marca de modificado de las pestañas (`frameless._watch_front`).
-- Probado: prueba nueva `prueba_ventana_titulo_modificado` (falla sin el arreglo), las de título, capturas, Editar
-  pieza y primer arranque en BIEN, una sonda con guion arrancando FreeCAD con el Gabinete, y el revisor aparte sin
-  hallazgos.
-- **Sin confirmar con el mouse:** a las 11:51, ocultar el Fondo con el ojito dejó la pestaña con "*" y la franja sin
-  "*". La sonda con guion, en el mismo caso, anduvo bien. No se pudo repetir porque la pantalla quedó negra.
+**29/11 tarde: #138 (la franja de arriba no seguía el "*" de la pestaña) CERRADA, confirmada con el mouse.**
+- Causa 1 (mediodía): la franja se ponía al día solo al cambiar de pestaña o de título, y guardar no cambia ninguno
+  de los dos. Ahora escucha la marca de modificado de las pestañas (`frameless._watch_front`).
+- Causa 2 (tarde, encontrada con el mouse y una sonda): al modificar, el TEXTO ya decía "Gab138 *" pero la franja
+  conservaba el ancho de "Gab138" (75 px de 83) y el " *" quedaba cortado. `_relayout_title` ahora le pide de nuevo
+  el ancho a la caja de la franja antes de acomodarla. La prueba no lo veía porque miraba solo el texto: ahora
+  también comprueba que entre entero (falló sin el arreglo, pasa con él).
+- Probado: `prueba_ventana_titulo_modificado` y `prueba_ventana_titulo_pestana_al_frente` en BIEN; con el mouse en
+  el FreeCAD de prueba con el Gabinete: ojito → "Gab138 *", Ctrl+S → "Gab138", ojito → "Gab138 *", igual que la
+  pestaña.
 - Visto de paso: al abrir solo el Gabinete (copia), las "Chapa desplegada" dan "Invalid shape name ?FaceN" (sin
   investigar).
 
@@ -46,7 +48,8 @@ fichas abiertas.**
   - #123: la franja dice el nombre correcto al cambiar de pestaña y con Editar pieza ("Ensamblaje1 *").
   - #121: el Gabinete real, con Ctrl+S, queda limpio y al cerrarlo no pregunta.
   - **Visto de paso:**
-    - Ficha **#138**: después de Ctrl+S la franja de arriba sigue con "*", aunque la pestaña ya está limpia.
+    - Ficha **#138**: después de Ctrl+S la franja de arriba sigue con "*", aunque la pestaña ya está limpia (cerrada el 29/11 a la
+      tarde, ver arriba).
     - `Buzon_libros` queda con "*" apenas abierto (sin investigar).
     - Al abrirlo salen avisos nativos en inglés de FreeCAD ("Midplane ... deprecated").
 - **#131 (mono de ensamblaje que "se pasaba de tiempo"): no se colgaba.** Hypothesis había encontrado una falla

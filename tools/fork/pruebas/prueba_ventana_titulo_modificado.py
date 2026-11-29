@@ -42,6 +42,12 @@ def _igual(gdoc, que):
     assert texto.endswith(" *") == marca, "%s: la franja dice %r y el documento %s modificado (#138)" % (
         que, texto, "está" if marca else "no está")
     assert texto.replace(" *", "") == gdoc.Document.Label, "%s: la franja dice %r (#138)" % (que, texto)
+    # y que se VEA entero: con el mouse el texto ya decía 'Gab138 *' pero la franja seguía con el ancho de
+    # 'Gab138' y el ' *' quedaba cortado (#138, 29/11)
+    from swui.fork import frameless
+    lab = frameless._state["title"]
+    assert lab.width() >= lab.sizeHint().width(), "%s: la franja mide %d px y %r necesita %d: se ve cortado (#138)" % (
+        que, lab.width(), texto, lab.sizeHint().width())
 
 
 def prueba():

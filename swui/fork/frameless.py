@@ -151,7 +151,14 @@ def _relayout_title():
     if lab is None:
         return
     try:
-        area = lab.parentWidget().parentWidget()
+        # la caja de la franja guarda el ancho que pedía antes del texto nuevo hasta que Qt procesa el aviso de
+        # acomodar: pedírselo de nuevo YA; si no, al agregar ' *' la franja seguía con el ancho viejo y el ' *'
+        # quedaba cortado (#138, visto con el mouse)
+        box = lab.parentWidget()
+        if box.layout() is not None:
+            box.layout().invalidate()
+        box.updateGeometry()
+        area = box.parentWidget()
         _relayout(_mw().menuBar(), area)
     except Exception:
         pass
