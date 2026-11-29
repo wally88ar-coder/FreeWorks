@@ -59,7 +59,8 @@ def front_document():
     pestaña, el activo cambia DESPUÉS del aviso del título (#123: el título mostraba el documento anterior).
     """
     area = _mw().findChild(QtWidgets.QMdiArea)
-    sub = area.activeSubWindow() if area is not None else None
+    # la del frente aunque FreeCAD no tenga el foco (activeSubWindow da None entonces; #138, visto con el mouse)
+    sub = area.currentSubWindow() if area is not None else None
     if sub is None:
         return None
     for name in FreeCAD.listDocuments():
@@ -103,10 +104,39 @@ def _update_title(*_a):
     QtCore.QTimer.singleShot(300, _relayout_title)
 
 
+class _ModifiedFilter(QtCore.QObject):
+    """La marca de modificado de la pestaña cambió (al modificar o guardar): poner la franja al día (#138)."""
+
+    def eventFilter(self, obj, event):
+        try:
+            if event.type() == QtCore.QEvent.ModifiedChange:
+                QtCore.QTimer.singleShot(0, _refresh_title)
+        except Exception:
+            pass
+        return False
+
+
+def _watch_front():
+    """
+    Guardar o modificar el documento no cambia la pestaña al frente ni el título de FreeCAD (lleva '[*]'): solo la
+    marca de modificado de la pestaña, que avisa con ModifiedChange (#138). Se mira en TODAS las pestañas (una que
+    se abrió con FreeCAD sin el foco nunca llega a "activa", visto con el mouse); instalarlo dos veces en la misma no
+    lo duplica (Qt), y la franja siempre muestra la del frente.
+    """
+    try:
+        if _state.get("modified_filter") is None:
+            _state["modified_filter"] = _ModifiedFilter()
+        for sub in _mw().findChild(QtWidgets.QMdiArea).subWindowList():
+            sub.installEventFilter(_state["modified_filter"])
+    except Exception:
+        pass
+
+
 def _refresh_title(*_a):
     lab = _state["title"]
     if lab is None:
         return
+    _watch_front()
     try:
         text = current_title()
         if lab.text() != text:
