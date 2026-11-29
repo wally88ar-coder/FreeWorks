@@ -19,7 +19,7 @@ fichas abiertas.**
 - **Batería completa (00:20 a 03:30): 167 de 167 en BIEN**, ninguna captura de referencia cambiada. La revisión del
   agente aparte (commit `745bb0a`: material que falta en la biblioteca, la preferencia de fijar, tachar dos veces,
   la franja que se cierra) se probó con las pruebas de su área y la rápida, no con otra batería completa.
-- **#132 NO subido, espera tu aprobación** (dos commits locales arriba de master, también en la rama `muescas-132`). El botón
+- **#132: aprobado por el usuario el 29/11 a la mañana y subido** (antes de eso esperaba su aprobación) (dos commits locales arriba de master, también en la rama `muescas-132`). El botón
   "Muescas de plegado" prendido se ve hundido celeste. Mirá
   `tools/fork/pruebas/capturas/nuevas/grupo_muescas_prendido.png` y `grupo_muescas_apagado.png` (el grupo de la
   cinta de Chapa; Muescas es el último botón). Si te parece bien, se sube tal cual.
@@ -27,7 +27,8 @@ fichas abiertas.**
   configuración y copias en `D:\PruebaMouse2911`; sin SW). **Los seis andan:**
   - #132: prendido se ve hundido celeste con borde azul, apagado como los demás, y sin mensaje al tocarlo.
   - #133: el mensaje dice el archivo y si va "con" o "sin muescas de plegado". **Detalle:** el botón dice "OK",
-    no "Aceptar"; FreeWorks traduce Cancel, Yes y Save, pero no OK. A decidir con el usuario.
+    no "Aceptar"; FreeWorks traduce Cancel, Yes y Save, pero no OK. **Decisión del usuario (29/11): queda como está
+    (detalle irrelevante).**
   - #136: "Guardar documento" sale en castellano y el primer componente entra fijo, sin preguntar.
   - #134: una Coincidente entre dos componentes fijos del buzón queda definida en exceso y tachada; sigue tachada
     después de dos vueltas de Ctrl+Z / Ctrl+Y.
