@@ -33,6 +33,8 @@ BUTTONS = {
     "&Cancel": "&Cancelar",
     "Yes": "Sí",  # p. ej. el aviso "Material faltante" (visto con el mouse, 31/10)
     "&Yes": "&Sí",
+    "Save": "Guardar",  # "Save Document" al insertar componentes (#136)
+    "&Save": "&Guardar",
 }
 
 MESSAGES = [
@@ -45,7 +47,14 @@ MESSAGES = [
     (re.compile(r"^Close this dialog\?$"), "¿Cerrarlo?"),
     (re.compile(r"^This will discard all the changes since the last file save\.$"),
      "Se van a perder todos los cambios hechos desde la última vez que se guardó."),
+    # Insertar componentes con el ensamblaje o la pieza sin guardar (vistos con el mouse, 28/11, #136)
+    (re.compile(r"^The current document must be saved before inserting external parts\.$"),
+     "Antes de insertar piezas de otros archivos hay que guardar el ensamblaje."),
+    (re.compile(r"^The selected object's document must be saved before inserting it\.$"),
+     "Antes de insertar la pieza elegida hay que guardarla."),
 ]
+
+TITLES = {"Save Document": "Guardar documento"}  # títulos de ventanita que FreeCAD deja en inglés (#136)
 
 # botones y títulos de paneles de tareas (QToolButton/QPushButton) que FreeCAD deja en inglés
 WIDGETS = {
@@ -85,6 +94,25 @@ def _fix_box(box):
         new = BUTTONS.get(button.text())
         if new:
             button.setText(new)
+    new = TITLES.get(box.windowTitle())
+    if new:
+        box.setWindowTitle(new)
+
+
+ASSEMBLY_PREFS = "User parameter:BaseApp/Preferences/Mod/Assembly"
+
+
+def ground_first_part():
+    """
+    Como SW, el primer componente que se inserta queda fijo sin preguntar (decisión del usuario, 28/11, #136):
+    FreeCAD preguntaba en inglés "Ground Part?". Es su propia preferencia, la de "Always" (1); solo se pone si
+    todavía no se eligió nada (0): si alguien eligió "Never" (2) en Preferencias, queda.
+    """
+    import FreeCAD
+
+    params = FreeCAD.ParamGet(ASSEMBLY_PREFS)
+    if params.GetInt("GroundFirstPart", 0) == 0:
+        params.SetInt("GroundFirstPart", 1)
 
 
 def is_new_datum_title(title):
@@ -166,6 +194,7 @@ def _patch_insert_panel():
 def install():
     global _filter
     _patch_insert_panel()
+    ground_first_part()
     if _filter is not None:
         return
     app = QtWidgets.QApplication.instance()
