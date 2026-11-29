@@ -1,5 +1,10 @@
 # Estado del fork
 
+**28/11 21:00: el usuario aprobó la captura de la cinta de Chapa (con "Muescas de plegado") → subido todo lo
+local** (#124, #125, #126, muescas de plegado y las notas del 26 al 28/11). Base para subir: la batería del 27/11
+21:30 a 28/11 00:55 (161 de 162 en BIEN, la única distinta era esa captura). #124, #125 y #126 cerradas a mano.
+Siguen sin probar por el usuario con el mouse: lo de "Para que pruebe el usuario" de las secciones de abajo.
+
 **28/11 (cierre de la noche): muescas de plegado en el DXF hechas, commit local `22ced47`, NO SUBIDO** (el usuario
 decide si sube esto y los commits del 27/11).
 - Qué es: casilla "Muescas de plegado" en la pestaña Chapa (apagada de fábrica). Prendida, Exportar DXF (botón,
