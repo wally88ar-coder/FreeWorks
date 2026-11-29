@@ -200,8 +200,14 @@ class Equidistanciar(_Croquis):
     comando = "SWUI_SketchOffset"
 
     def elegir(self, rng):
-        yield from self.entidades(rng)
+        # UN lado: con "Seleccionar cadena" (prendido, como SW) ese clic elige el rectángulo entero y un segundo
+        # lado del mismo rectángulo lo vuelve a sacar (como en SW). Con 2 o 4 lados al azar quedaba nada elegido y
+        # Aceptar decía "Haga clic en las entidades" (#129: error de la prueba, dependía de la semilla)
+        import FreeCADGui
         p = self.panel()
+        p.set_active("entities")
+        FreeCADGui.Selection.addSelection(self.croquis, "Edge%d" % rng.randint(1, 4))
+        yield 300
         p.distance.setValue(round(rng.uniform(1, 5), 1))
         p.hover = V(15, -5, 0)  # el lado: como pasar el mouse por afuera del rectángulo
         p.update()
