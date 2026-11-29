@@ -1,5 +1,16 @@
 # Estado del fork
 
+**29/11 mediodía: #138 (la franja que seguía con "*" después de guardar), arreglo subido, ficha ABIERTA.**
+- Causa: la franja se ponía al día solo al cambiar de pestaña o de título, y guardar no cambia ninguno de los dos.
+  Ahora escucha la marca de modificado de las pestañas (`frameless._watch_front`).
+- Probado: prueba nueva `prueba_ventana_titulo_modificado` (falla sin el arreglo), las de título, capturas, Editar
+  pieza y primer arranque en BIEN, una sonda con guion arrancando FreeCAD con el Gabinete, y el revisor aparte sin
+  hallazgos.
+- **Sin confirmar con el mouse:** a las 11:51, ocultar el Fondo con el ojito dejó la pestaña con "*" y la franja sin
+  "*". La sonda con guion, en el mismo caso, anduvo bien. No se pudo repetir porque la pantalla quedó negra.
+- Visto de paso: al abrir solo el Gabinete (copia), las "Chapa desplegada" dan "Invalid shape name ?FaceN" (sin
+  investigar).
+
 **29/11 (noche del 28 al 29, /goal del usuario, corte 9:00, extendido por el usuario a las 11:00): arreglos de las
 fichas abiertas.**
 - **Subido** (origin/master, todo menos #132; fichas cerradas a mano):
