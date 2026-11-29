@@ -59,6 +59,7 @@ UNFOLD_COMMAND = "SWUI_SMUnfold"
 FOLD_COMMAND = "SWUI_SMFold"
 DXF_COMMAND = "SWUI_SMExportDXF"
 NOTCH_COMMAND = "SWUI_SMBendNotches"  # casilla: muescas de plegado en el DXF (29/11)
+NOTCH_ON_STYLE = "QToolButton:checked { background: #cfe3f6; border: 1px solid #5b9bd5; }"
 TITLE = "Chapa"
 
 # (texto SW, valor de SheetMetal) - comprobado sin GUI: placa de 50, brida de 30, espesor 2, radio 2
@@ -1705,6 +1706,10 @@ def _sync_notch_button():
         on = sm.notches_enabled()
         if not button.isCheckable():
             button.setCheckable(True)
+        if not button.styleSheet():
+            # la cinta no dibuja distinto un botón hundido: sin esto se veía igual prendido que apagado (#132).
+            # El estilo propio del botón gana al de la cinta (mismo celeste que el panel de relaciones).
+            button.setStyleSheet(NOTCH_ON_STYLE)
         if button.isChecked() != on:
             button.setChecked(on)
     except Exception:

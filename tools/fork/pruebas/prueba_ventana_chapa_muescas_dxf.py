@@ -33,6 +33,19 @@ def _leer(ruta):
     return [e for e in ents if e and e["t"] in ("LINE", "ARC", "CIRCLE")]
 
 
+def _celeste(boton):
+    """Parte del botón (dibujado de verdad, con grab) pintada del celeste de "prendido" (#cfe3f6)."""
+    img = boton.grab().toImage()
+    total = hits = 0
+    for x in range(0, img.width(), 2):
+        for y in range(0, img.height(), 2):
+            c = img.pixelColor(x, y)
+            total += 1
+            if abs(c.red() - 0xCF) < 10 and abs(c.green() - 0xE3) < 10 and abs(c.blue() - 0xF6) < 10:
+                hits += 1
+    return hits / float(total or 1)
+
+
 def prueba():
     import FreeCADGui
     from swui.fork import sheet_metal as sm
@@ -75,6 +88,12 @@ def prueba():
             if boton is not None:
                 assert boton.isCheckable() and boton.isChecked() is esperado, \
                     "el botón no muestra el estado (%s)" % boton.isChecked()
+                # #132: que se VEA distinto (antes el estado cambiaba pero el botón se dibujaba igual)
+                celeste = _celeste(boton)
+                if esperado:
+                    assert celeste > 0.3, "prendido, el botón no se ve celeste (%.0f %%)" % (celeste * 100)
+                else:
+                    assert celeste < 0.05, "apagado, el botón sigue celeste (%.0f %%)" % (celeste * 100)
         resultados = {}
         for prendida in (False, True):
             if sm.notches_enabled() != prendida:
