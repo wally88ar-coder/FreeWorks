@@ -420,6 +420,28 @@ def remove_all():
         _state["busy"] = False
 
 
+def restrike():
+    """
+    Relaciones suprimidas tachadas en el árbol de FreeCAD (#134): tras Ctrl+Z / Ctrl+Y, una relación que vuelve
+    suprimida (p. ej. la de "definir en exceso") tiene todo bien pero FreeCAD 1.1.4 no la vuelve a tachar (medido:
+    las extensiones de suprimir están). Se corrige solo la letra del renglón, como la dibuja FreeCAD.
+    """
+    if _state["disabled"]:
+        return
+    try:
+        for tree in _trees():
+            for item, item_doc in _object_items(tree):
+                obj = _object_of(item, item_doc)
+                if obj is None or not hasattr(obj, "JointType") or not hasattr(obj, "Suppressed"):
+                    continue
+                font = item.font(0)
+                if font.strikeOut() != bool(obj.Suppressed):
+                    font.setStrikeOut(bool(obj.Suppressed))
+                    item.setFont(0, font)
+    except Exception:
+        _failed("restrike")
+
+
 def schedule(delay=0):
     """Rehacer en la próxima vuelta del programa (junta muchos avisos en uno)."""
     global _timer
@@ -672,6 +694,12 @@ class _DocObserver:
 
     def slotFinishRestoreDocument(self, doc):
         schedule(300)
+
+    def slotUndoDocument(self, doc):
+        QtCore.QTimer.singleShot(300, restrike)  # después de que FreeCAD rearme sus renglones (#134)
+
+    def slotRedoDocument(self, doc):
+        QtCore.QTimer.singleShot(300, restrike)
 
     def slotRelabelDocument(self, doc):
         schedule()
