@@ -1,5 +1,63 @@
 # Estado del fork
 
+**29/11 (noche del 28 al 29, /goal del usuario, corte 9:00): arreglos de las fichas abiertas.**
+- **Subido** (origin/master, todo menos #132; fichas cerradas a mano):
+  - #133: Exportar DXF muestra un mensaje con Aceptar, con el archivo y si lleva o no muescas. Por lotes y
+    configuraciones, un solo mensaje al final.
+  - #135: el aviso rojo de los paneles de entidades del croquis se borra al cambiar cualquier dato.
+  - #134: la relación suprimida se vuelve a tachar después de Ctrl+Z / Ctrl+Y.
+  - #136: el primer componente queda fijo sin preguntar. Es la preferencia nativa "Always", que FreeWorks pone UNA
+    vez si no había nada elegido; lo que se elija después en Preferencias queda. "Save Document" sale en castellano.
+  - #121: guardar ya no deja "modificados" los Cuerpos con material. Causa: preguntarle algo al material de la
+    pieza la marca como cambiada en 1.1.4; ahora se lee el de la biblioteca, o la copia guardada si falta.
+  - #123: la franja de arriba muestra el documento de la pestaña al frente.
+  - #120: un guion de la IA que cambia otro documento ya no deja abierto el paso de deshacer.
+  - Pruebas: #128, #129, #130 (el mono de configuraciones, Equidistanciar al azar y el tiempo del azar de noche) y
+    el registro de cada falla de la batería en `%LOCALAPPDATA%/FreeWorks-dev/fallas/` (para #127).
+- Cada arreglo dejó su prueba, y cada una falla sin el arreglo (#128 a #130 son de las pruebas).
+- **Batería completa (00:20 a 03:30): 167 de 167 en BIEN**, ninguna captura de referencia cambiada. La revisión del
+  agente aparte (commit `745bb0a`: material que falta en la biblioteca, la preferencia de fijar, tachar dos veces,
+  la franja que se cierra) se probó con las pruebas de su área y la rápida, no con otra batería completa.
+- **#132 NO subido, espera tu aprobación** (commits locales `ed76497` y `e8bedd5`, arriba de master). El botón
+  "Muescas de plegado" prendido se ve hundido celeste. Mirá
+  `tools/fork/pruebas/capturas/nuevas/grupo_muescas_prendido.png` y `grupo_muescas_apagado.png` (el grupo de la
+  cinta de Chapa; Muescas es el último botón). Si te parece bien, se sube tal cual.
+- **Para que pruebe el usuario con el mouse** (Claude no lo probó con el mouse, solo con guiones):
+  - #132: cómo se ve el botón.
+  - #133: el mensaje al exportar.
+  - #136: Insertar componentes en un ensamblaje sin guardar y el primero fijo.
+  - #134: el tachado después de Ctrl+Z / Ctrl+Y.
+  - #123: el título, incluido con Editar pieza, que quedó sin probar.
+  - #121: guardar el gabinete real sin que pregunte al cerrar.
+- **#131 (mono de ensamblaje que "se pasaba de tiempo"): no se colgaba.** Hypothesis había encontrado una falla
+  de verdad y la estaba achicando, y eso tardaba. Sin achicar (`FW_ACHICAR=0`) apareció en 24 min y después se
+  repitió en 3 min con el caso guardado. Causa: una relación **suprimida** (la definida en exceso que FreeWorks
+  suprime, #126) quedaba con la cara perdida después de un taladro de ensamblaje. FreeWorks no reparaba las
+  suprimidas y FreeCAD avisaba "Broken link" en cada recálculo. Arreglado (commits `9d416c1` y `577c544`): se
+  reparan como las demás. Prueba: `prueba_ventana_relacion_cara_renumerada`, con una vuelta suprimida (falla sin
+  el arreglo).
+- **Batería completa final (05:20 a 08:31), con #131 y #132 adentro: 144 de 167 en BIEN, ninguna falla**, incluido
+  el mono de ensamblaje. La corté a las 8:31 porque no llegaba al corte de las 9.
+  - Las 12 que tocan las relaciones (relación, taladro y tangente) se corrieron aparte: 12 de 12 en BIEN.
+  - No volvieron a correr después del último cambio: 7 de reglas, `salida_junto_a_redondeo`,
+    `step_al_cerrar_reabrir`, las dos de `suprimir_*` y `titulo_pestana_al_frente`. Las 11 pasaron en la batería
+    de las 00:20, y no usan las relaciones.
+- **Ficha nueva #137**: con #131 arreglado, el mismo caso sigue un paso más y falla en otro lado. Ctrl+Y después de
+  un taladro de ensamblaje no deja el conjunto igual: el volumen da 50 mm³ distinto. Hay una Tangente contra el
+  agujero de otro taladro, que queda sin cara parecida. Sin investigar (se acabó el tiempo de #131).
+- #83, #91, #94 (intermitentes): no aparecieron en la batería de esta noche; ya estaban investigadas a fondo, sin
+  novedades. La corrida de noche (pruebas al azar largas) no entró: el tiempo se usó en #131 y en la batería final.
+- **Dudas anotadas:**
+  - Con #131, una relación suprimida ahora se repara igual que una activa (FreeWorks le corrige la cara). Si
+    estaba suprimida porque chocaba, sigue suprimida; solo cambia a qué cara mira. El revisor encontró que darle
+    vuelta el sentido a una suprimida la reactivaba: lo nativo de FreeCAD la activa y puede mover piezas. Arreglado:
+    a las suprimidas no se les da vuelta el sentido. **Límite:** una Concéntrica suprimida cuyo agujero se rehízo al
+    revés puede pedir que la des vuelta al reactivarla (sin probar; antes ni siquiera se reparaba).
+  - Con #121, los datos del material se leen de la biblioteca, no de la copia de la pieza. Si se edita después un
+    material propio de la biblioteca, las piezas muestran los valores nuevos (como SW con su base de materiales).
+  - Con #133, cada Exportar DXF abre un mensaje que hay que cerrar. Si algún día se exporta sin nadie mirando (un
+    guion que use el comando), queda esperando. La IA usa su propia función, que no muestra el mensaje.
+
 **28/11 21:05 a 21:25: #124, #125, #126 y muescas probados por Claude CON EL MOUSE** (FreeCAD de prueba con copia
 de la configuración del usuario, piezas en `D:\PruebaMouse2811`; SW no se repitió: la pregunta de #126 y el aviso de
 #124 ya se habían comparado con SW, las líneas de plegado como SW están en la memoria de chapa y las muescas no
