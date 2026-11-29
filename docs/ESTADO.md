@@ -23,13 +23,20 @@ fichas abiertas.**
   "Muescas de plegado" prendido se ve hundido celeste. Mirá
   `tools/fork/pruebas/capturas/nuevas/grupo_muescas_prendido.png` y `grupo_muescas_apagado.png` (el grupo de la
   cinta de Chapa; Muescas es el último botón). Si te parece bien, se sube tal cual.
-- **Para que pruebe el usuario con el mouse** (Claude no lo probó con el mouse, solo con guiones):
-  - #132: cómo se ve el botón.
-  - #133: el mensaje al exportar.
-  - #136: Insertar componentes en un ensamblaje sin guardar y el primero fijo.
-  - #134: el tachado después de Ctrl+Z / Ctrl+Y.
-  - #123: el título, incluido con Editar pieza, que quedó sin probar.
-  - #121: guardar el gabinete real sin que pregunte al cerrar.
+- **Probado por Claude CON EL MOUSE (29/11, 10:58 a 11:04**, pedido del usuario; FreeCAD de prueba con copia de la
+  configuración y copias en `D:\PruebaMouse2911`; sin SW). **Los seis andan:**
+  - #132: prendido se ve hundido celeste con borde azul, apagado como los demás, y sin mensaje al tocarlo.
+  - #133: el mensaje dice el archivo y si va "con" o "sin muescas de plegado". **Detalle:** el botón dice "OK",
+    no "Aceptar"; FreeWorks traduce Cancel, Yes y Save, pero no OK. A decidir con el usuario.
+  - #136: "Guardar documento" sale en castellano y el primer componente entra fijo, sin preguntar.
+  - #134: una Coincidente entre dos componentes fijos del buzón queda definida en exceso y tachada; sigue tachada
+    después de dos vueltas de Ctrl+Z / Ctrl+Y.
+  - #123: la franja dice el nombre correcto al cambiar de pestaña y con Editar pieza ("Ensamblaje1 *").
+  - #121: el Gabinete real, con Ctrl+S, queda limpio y al cerrarlo no pregunta.
+  - **Visto de paso:**
+    - Ficha **#138**: después de Ctrl+S la franja de arriba sigue con "*", aunque la pestaña ya está limpia.
+    - `Buzon_libros` queda con "*" apenas abierto (sin investigar).
+    - Al abrirlo salen avisos nativos en inglés de FreeCAD ("Midplane ... deprecated").
 - **#131 (mono de ensamblaje que "se pasaba de tiempo"): no se colgaba.** Hypothesis había encontrado una falla
   de verdad y la estaba achicando, y eso tardaba. Sin achicar (`FW_ACHICAR=0`) apareció en 24 min y después se
   repitió en 3 min con el caso guardado. Causa: una relación **suprimida** (la definida en exceso que FreeWorks
