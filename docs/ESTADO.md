@@ -52,7 +52,13 @@ fichas abiertas.**
     relación.
   - Efecto probable para el usuario: bajo. Sin arreglar.
 - #83, #91, #94 (intermitentes): no aparecieron en la batería de esta noche; ya estaban investigadas a fondo, sin
-  novedades. La corrida de noche (pruebas al azar largas) no entró: el tiempo se usó en #131 y en la batería final.
+  novedades.
+- Corrida de noche (9:38 a 10:41, tope 10:50 por el tiempo extendido):
+  - Solo entraron la batería rápida (45 de 45 en BIEN) y las pruebas al azar sin ventana (16 de 17 en BIEN).
+  - La que faltó fue `prueba_azar_soldadas`. No falló: las tres primeras reglas dieron "bien (300 casos)" y la
+    cuarta se cortó a los 40 min.
+  - Reabierta #130 y subido el tope de esa tanda a 60 min.
+  - Las reglas de paneles, el mono, el fuzzing, las capturas y el mapa no corrieron.
 - **Dudas anotadas:**
   - Con #131, una relación suprimida ahora se repara igual que una activa (FreeWorks le corrige la cara). Si
     estaba suprimida porque chocaba, sigue suprimida; solo cambia a qué cara mira. El revisor encontró que darle
