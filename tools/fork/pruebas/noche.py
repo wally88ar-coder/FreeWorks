@@ -138,8 +138,8 @@ class Noche:
         largo = "5" if c else os.environ.get("FW_NOCHE_LARGO", "15")
         self.tanda("1. Batería rápida", ["rapida"], {}, minimo=300)
         # con 300 casos por regla, la de soldadas (4 reglas) no entra en 15 min: se cortaba en la tercera regla sin
-        # colgarse (#130, registro de la noche del 28/11)
-        self.tanda("2. Al azar sin ventana", ["solo_azar"], {"FW_CASOS_AZAR": casos, "FW_TIEMPO_VENTANA": "2400"})
+        # colgarse (#130, registro de la noche del 28/11); con 40 min se cortó en la cuarta regla (29/11): 60 min
+        self.tanda("2. Al azar sin ventana", ["solo_azar"], {"FW_CASOS_AZAR": casos, "FW_TIEMPO_VENTANA": "3600"})
         self.tanda("3a. Reglas de paneles", ["solo_ventana", "reglas"], {"FW_SEMILLAS": "1" if c else "3"})
         # con 40 casos, las de pieza y ensamblaje (8-10 reglas) no entran en 15 min (Issue #70)
         self.tanda("3b. Medidas al azar con ventana", ["solo_ventana", "ventana_azar"],
