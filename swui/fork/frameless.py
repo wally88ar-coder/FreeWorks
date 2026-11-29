@@ -52,10 +52,35 @@ def doc_title(window_title):
 # --- Botones y nombre -----------------------------------------------------------------------
 
 
+def front_document():
+    """
+    El documento de la pestaña que está al frente (su vista 3D), o None. No es siempre el activo de FreeCAD: con
+    Editar pieza o un croquis de la pieza abierto desde el ensamblaje, el activo es la pieza; y al cambiar de
+    pestaña, el activo cambia DESPUÉS del aviso del título (#123: el título mostraba el documento anterior).
+    """
+    area = _mw().findChild(QtWidgets.QMdiArea)
+    sub = area.activeSubWindow() if area is not None else None
+    if sub is None:
+        return None
+    for name in FreeCAD.listDocuments():
+        gd = FreeCADGui.getDocument(name)
+        try:
+            views = gd.mdiViewsOfType("Gui::View3DInventor")
+        except Exception:
+            continue
+        for v in views:
+            try:
+                if sub.isAncestorOf(v.graphicsView()):
+                    return gd
+            except Exception:
+                pass
+    return None
+
+
 def current_title():
-    """Nombre del documento activo, con " *" si tiene cambios sin guardar (como SW)."""
+    """Nombre del documento al frente, con " *" si tiene cambios sin guardar (como SW)."""
     try:
-        gd = FreeCADGui.ActiveDocument
+        gd = front_document() or FreeCADGui.ActiveDocument
         if gd is not None:
             text = gd.Document.Label
             if getattr(gd, "Modified", False):
@@ -71,9 +96,24 @@ def _update_title(*_a):
     if lab is None:
         return
     lab.setText(current_title())
+    # el aviso llega mientras FreeCAD todavía está cambiando de pestaña: mirar otra vez cuando termine (#123)
+    QtCore.QTimer.singleShot(0, _refresh_title)
     _relayout_title()
     # al arrancar la barra todavía se está armando: volver a acomodar el ancho un momento después
     QtCore.QTimer.singleShot(300, _relayout_title)
+
+
+def _refresh_title(*_a):
+    lab = _state["title"]
+    if lab is None:
+        return
+    try:
+        text = current_title()
+    except RuntimeError:  # la ventana ya se cerró
+        return
+    if lab.text() != text:
+        lab.setText(text)
+        _relayout_title()
 
 
 def _relayout_title():
@@ -183,6 +223,10 @@ def _add_buttons():
         mw.windowTitleChanged.connect(_update_title)
     except Exception:
         pass
+    try:  # cambiar de pestaña sin que cambie el título de FreeCAD (Editar pieza): también (#123)
+        mw.findChild(QtWidgets.QMdiArea).subWindowActivated.connect(_refresh_title)
+    except Exception:
+        pass
     _update_title()
     _update_max()
     _relayout(bar, area)
@@ -192,6 +236,10 @@ def _remove_buttons():
     box = _state["box"]
     try:
         _mw().windowTitleChanged.disconnect(_update_title)
+    except Exception:
+        pass
+    try:
+        _mw().findChild(QtWidgets.QMdiArea).subWindowActivated.disconnect(_refresh_title)
     except Exception:
         pass
     if box is not None:
