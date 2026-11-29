@@ -378,10 +378,25 @@ def _refresh():
 # --- Piezas -----------------------------------------------------------
 
 
+def _readable(material):
+    """
+    El mismo material, pero el de la biblioteca (por su UUID) si está: preguntarle algo al material de la
+    propiedad ShapeMaterial de una pieza (p. ej. hasPhysicalProperty) la marca como cambiada en FreeCAD 1.1.4
+    (medido): al guardar, cada Cuerpo con material quedaba "modificado" (#121).
+    """
+    try:
+        lib = get_material(material.UUID)
+    except Exception:
+        lib = None
+    return lib if lib is not None else material
+
+
 def _is_default(material):
     try:
-        return (material is None or material.UUID == DEFAULT_UUID or material.Name == "Default"
-                or not material.hasPhysicalProperty("Density"))
+        if material is None or material.UUID == DEFAULT_UUID:
+            return True
+        material = _readable(material)
+        return material.Name == "Default" or not material.hasPhysicalProperty("Density")
     except Exception:
         return True
 
@@ -394,7 +409,7 @@ def material_info(obj):
     current = getattr(obj, "ShapeMaterial", None)
     if not _is_default(current):
         try:
-            return info_of(current), "material"
+            return info_of(_readable(current)), "material"
         except Exception:
             pass
     copy = read_copy(getattr(obj, COPY_PROP, ""))
@@ -651,7 +666,7 @@ def refresh_copies(doc):
         if _is_default(current):
             continue
         try:
-            write_copy(obj, info_of(current))
+            write_copy(obj, info_of(_readable(current)))
         except Exception:
             pass
 
