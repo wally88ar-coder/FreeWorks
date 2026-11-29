@@ -185,6 +185,24 @@ def correr_una(ruta, clase, cobertura, tmp):
     return res
 
 
+def guardar_registro(res):
+    """El registro paso a paso de una prueba que falló, en un archivo (#127: la batería no lo mostraba y una falla
+    que no se repitió corrida sola quedó sin saber en qué difirió). Devuelve la ruta o ""."""
+    if not res.get("registro") and not res.get("error"):
+        return ""
+    base = os.environ.get("LOCALAPPDATA") or tempfile.gettempdir()
+    carpeta = os.path.join(base, "FreeWorks-dev", "fallas")
+    try:
+        os.makedirs(carpeta, exist_ok=True)
+        ruta = os.path.join(carpeta, "%s_%s.log" % (time.strftime("%Y-%m-%d_%H%M%S"), res.get("nombre", "prueba")))
+        with open(ruta, "w", encoding="utf-8") as fh:
+            fh.write("%s\n\nERROR:\n%s\n\nREGISTRO:\n%s" % (res.get("nombre", ""), res.get("error", ""),
+                                                        res.get("registro", "")))
+        return ruta
+    except OSError:
+        return ""
+
+
 def veredicto(res):
     if res["ok"]:
         return "ARREGLADO?" if res.get("conocido") else "BIEN"
@@ -277,6 +295,9 @@ def main(args):
             print("    " + res["registro"].strip().replace("\n", "\n    "))
         if v == "FALLA":
             print("    " + res["error"].strip().replace("\n", "\n    "))
+            guardado = guardar_registro(res)
+            if guardado:
+                print("    registro paso a paso: %s" % guardado)
         elif v == "CONOCIDO":  # la última línea: que falle por el error conocido y no por otra cosa
             print("    " + res["error"].strip().splitlines()[-1])
     if cobertura:
