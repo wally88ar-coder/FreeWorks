@@ -1,6 +1,7 @@
 # Estado del fork
 
-**29/11 (noche del 28 al 29, /goal del usuario, corte 9:00): arreglos de las fichas abiertas.**
+**29/11 (noche del 28 al 29, /goal del usuario, corte 9:00, extendido por el usuario a las 11:00): arreglos de las
+fichas abiertas.**
 - **Subido** (origin/master, todo menos #132; fichas cerradas a mano):
   - #133: Exportar DXF muestra un mensaje con Aceptar, con el archivo y si lleva o no muescas. Por lotes y
     configuraciones, un solo mensaje al final.
@@ -18,7 +19,7 @@
 - **Batería completa (00:20 a 03:30): 167 de 167 en BIEN**, ninguna captura de referencia cambiada. La revisión del
   agente aparte (commit `745bb0a`: material que falta en la biblioteca, la preferencia de fijar, tachar dos veces,
   la franja que se cierra) se probó con las pruebas de su área y la rápida, no con otra batería completa.
-- **#132 NO subido, espera tu aprobación** (commits locales `ed76497` y `e8bedd5`, arriba de master). El botón
+- **#132 NO subido, espera tu aprobación** (dos commits locales arriba de master, también en la rama `muescas-132`). El botón
   "Muescas de plegado" prendido se ve hundido celeste. Mirá
   `tools/fork/pruebas/capturas/nuevas/grupo_muescas_prendido.png` y `grupo_muescas_apagado.png` (el grupo de la
   cinta de Chapa; Muescas es el último botón). Si te parece bien, se sube tal cual.
@@ -37,14 +38,19 @@
   reparan como las demás. Prueba: `prueba_ventana_relacion_cara_renumerada`, con una vuelta suprimida (falla sin
   el arreglo).
 - **Batería completa final (05:20 a 08:31), con #131 y #132 adentro: 144 de 167 en BIEN, ninguna falla**, incluido
-  el mono de ensamblaje. La corté a las 8:31 porque no llegaba al corte de las 9.
-  - Las 12 que tocan las relaciones (relación, taladro y tangente) se corrieron aparte: 12 de 12 en BIEN.
-  - No volvieron a correr después del último cambio: 7 de reglas, `salida_junto_a_redondeo`,
-    `step_al_cerrar_reabrir`, las dos de `suprimir_*` y `titulo_pestana_al_frente`. Las 11 pasaron en la batería
-    de las 00:20, y no usan las relaciones.
+  el mono de ensamblaje. La corté a las 8:31 porque no llegaba al corte de las 9, y las 23 que faltaban se corrieron
+  aparte con el código final: las 12 de relaciones, taladro y tangente (8:31 a 8:40) y las 11 restantes (8:50 a
+  9:25). **En total, 167 de 167 en BIEN** sobre lo subido más #132.
 - **Ficha nueva #137**: con #131 arreglado, el mismo caso sigue un paso más y falla en otro lado. Ctrl+Y después de
   un taladro de ensamblaje no deja el conjunto igual: el volumen da 50 mm³ distinto. Hay una Tangente contra el
-  agujero de otro taladro, que queda sin cara parecida. Sin investigar (se acabó el tiempo de #131).
+  agujero de otro taladro, que queda sin cara parecida. Investigada de 9:25 a 9:40 (detalle en la ficha):
+  - Después de Ctrl+Y, los componentes y las copias de la matriz quedan exactamente como al aceptar.
+  - Lo que queda atrasado es la forma del objeto Ensamblaje: sigue con el volumen y el centro de después de Ctrl+Z.
+  - De fondo hay un círculo: la Tangente se apoya en un agujero de ensamblaje que desaparece cuando la Tangente
+    corre la pieza.
+  - Falta ver por qué el Ensamblaje no se recalcula, y qué hacer con esa relación. SW avisaría el error de la
+    relación.
+  - Efecto probable para el usuario: bajo. Sin arreglar.
 - #83, #91, #94 (intermitentes): no aparecieron en la batería de esta noche; ya estaban investigadas a fondo, sin
   novedades. La corrida de noche (pruebas al azar largas) no entró: el tiempo se usó en #131 y en la batería final.
 - **Dudas anotadas:**
