@@ -1,5 +1,20 @@
 # Estado del fork
 
+**28/11 21:05 a 21:25: #124, #125, #126 y muescas probados por Claude CON EL MOUSE** (FreeCAD de prueba con copia
+de la configuración del usuario, piezas en `D:\PruebaMouse2811`; SW no se repitió: la pregunta de #126 y el aviso de
+#124 ya se habían comparado con SW, las líneas de plegado como SW están en la memoria de chapa y las muescas no
+existen en SW). Resultado: **los cuatro andan** (detalle en cada ficha). Encontrado de paso, con ficha:
+- #132 (media): el botón "Muescas de plegado" se ve igual prendido y apagado (la prueba miraba isChecked, no el
+  aspecto).
+- #133 (media): el usuario tiene la barra de estado oculta y ahí avisa FreeWorks "DXF guardado" y "Muescas: sí/no":
+  exportar no da ninguna señal. A decidir con el usuario.
+- #134 (baja): relación suprimida por "definir en exceso" no se ve tachada tras Ctrl+Z / Ctrl+Y (el estado sí).
+- #135 (baja): Equidistanciar deja el aviso rojo después de cambiar a algo posible.
+- #136 (baja): "Save Document" y "Ground Part?" en inglés al insertar componentes.
+- #123 comentada: el título de la ventana va un paso atrás también al cambiar de pestaña.
+- Visto, sin ficha: el campo "Radio de plegado" de la Brida de arista muestra 1,00 antes de elegir la arista y 2,00
+  (el de la chapa) después.
+
 **28/11 21:00: el usuario aprobó la captura de la cinta de Chapa (con "Muescas de plegado") → subido todo lo
 local** (#124, #125, #126, muescas de plegado y las notas del 26 al 28/11). Base para subir: la batería del 27/11
 21:30 a 28/11 00:55 (161 de 162 en BIEN, la única distinta era esa captura). #124, #125 y #126 cerradas a mano.
