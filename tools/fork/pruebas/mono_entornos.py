@@ -421,9 +421,15 @@ class Configuraciones(Entorno):
         # como los botones (panel Agregar configuración y la cota configurada): cada paso con su Ctrl+Z.
         # Sin esto, un Ctrl+Z después deshacía el paso anterior y dejaba la cota atada a una columna que
         # ya no estaba (falla del 17/11: artefacto de la prueba, la interfaz siempre abre el paso)
+        # un nombre libre: la semilla se repite (hypothesis) y "Ya hay una configuración MonoN" era error de la
+        # prueba, no de FreeWorks (SW tampoco deja dos iguales; #128)
+        usados = set(cf.names(self.doc))
+        nombre = "Mono%d" % rng.randint(1, 9999)
+        while nombre in usados:
+            nombre += "b"
         try:
             with safe_ops.undo_step(self.doc, "Agregar configuración"):
-                nombre = cf.add(self.doc, "Mono%d" % rng.randint(1, 9999))
+                nombre = cf.add(self.doc, nombre)
         except ValueError as e:  # #75: con una operación en error
             raise AssertionError("%s: %s" % (que, e))
         # desde 40: más corta, la pared derecha (x = largo - 20) llega al Agujero (borde en x = 13) y
