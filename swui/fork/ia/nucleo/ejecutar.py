@@ -229,6 +229,9 @@ def _run(code, title, doc_name, read_only=False):
         log(code, title)
     own = bool(doc) and not pending
     docs_before = set(FreeCAD.listDocuments())
+    # ANTES de abrir el paso: después, un documento que el script cambió tiene "pendiente" nuestro propio paso
+    # (es el de la aplicación) y se lo tomaba por un panel abierto: no se cerraba y trababa el puente (#120)
+    panel_elsewhere = _others_pending(doc, docs_before) if doc else False
     if own:
         doc.openTransaction(step)
     try:
@@ -241,7 +244,7 @@ def _run(code, title, doc_name, read_only=False):
             doc.commitTransaction()
             # en 1.1.4 openTransaction abre también el paso de la APLICACIÓN: lo que el script hizo
             # en un documento nuevo quedaba ahí, pendiente, y trababa el script siguiente (#71)
-            if not _others_pending(doc, docs_before):  # un panel abierto en otro documento: su paso
+            if not panel_elsewhere:                     # un panel abierto en otro documento: su paso
                 FreeCAD.closeActiveTransaction()        # es suyo (revisión del 12/11)
             for name, d in FreeCAD.listDocuments().items():
                 if name not in docs_before and d.HasPendingTransaction:
@@ -257,7 +260,7 @@ def _run(code, title, doc_name, read_only=False):
         if own:
             try:
                 doc.abortTransaction()
-                if not _others_pending(doc, docs_before):
+                if not panel_elsewhere:
                     FreeCAD.closeActiveTransaction(True)
                 doc.recompute()
             except Exception:
