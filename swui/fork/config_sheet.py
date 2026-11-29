@@ -311,7 +311,7 @@ def _hook_export():
         if existing and not sp._ask_overwrite(existing):
             return None
         done, failed = export_configs(body, folder)
-        text = "DXF guardados en %s:\n%s" % (folder, "\n".join(done) or "(ninguno)")
+        text = "DXF guardados en %s (%s):\n%s" % (folder, sp.notch_note(), "\n".join(done) or "(ninguno)")
         if failed:
             text += "\n\nNo se pudieron exportar:\n" + "\n".join(failed)
         if NOTCH_WARNINGS:

@@ -13,6 +13,7 @@ import tempfile  # noqa: E402
 
 import FreeCAD  # noqa: E402
 
+from _base import con_avisos  # noqa: E402
 from casos_grupo3 import BridaArista, correr_cinta  # noqa: E402
 from reglas_paneles import esperar_panel, tocar  # noqa: E402
 
@@ -81,9 +82,15 @@ def prueba():
                 yield 300
             assert sm.notches_enabled() is prendida
             pasos = doc.UndoCount
-            ruta = sheet_panels.export_dxf()
+            ruta, avisos = con_avisos(sheet_panels.export_dxf)
             yield 1200
             assert ruta and os.path.exists(ruta), "no escribió el DXF"
+            # #133: con la barra de estado oculta (como la tiene el usuario) el aviso es un mensaje con Aceptar,
+            # con el archivo y si lleva muescas
+            assert len(avisos) == 1, "tendría que salir un solo aviso: %r" % avisos
+            assert os.path.basename(ruta) in avisos[0], "el aviso no dice el archivo: %r" % avisos[0]
+            nota = "con muescas de plegado" if prendida else "sin muescas de plegado"
+            assert nota in avisos[0], "el aviso no dice %r: %r" % (nota, avisos[0])
             assert sm.flat_of(caso.body) is None and doc.UndoCount == pasos, "exportar cambió la pieza"
             resultados[prendida] = _leer(ruta)
             os.remove(ruta)

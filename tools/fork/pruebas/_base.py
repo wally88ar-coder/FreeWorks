@@ -190,6 +190,28 @@ def ejecutar(g):
         corrida.empezar()
 
 
+def con_avisos(fn, *args):
+    """Corre `fn` cerrando con Aceptar cada aviso en ventanita (QMessageBox) que muestre, como el usuario.
+    Da (lo que devolvió fn, [textos de los avisos])."""
+    from PySide import QtCore, QtWidgets
+    textos = []
+
+    def mirar():
+        d = QtWidgets.QApplication.activeModalWidget()
+        if isinstance(d, QtWidgets.QMessageBox):
+            textos.append(d.text())
+            d.accept()
+    reloj = QtCore.QTimer()
+    reloj.setInterval(150)
+    reloj.timeout.connect(mirar)
+    reloj.start()
+    try:
+        hecho = fn(*args)
+    finally:
+        reloj.stop()
+    return hecho, textos
+
+
 def modal_abierto():
     """El diálogo modal abierto ahora (para cerrarlo en una prueba), o None."""
     from PySide import QtWidgets

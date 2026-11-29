@@ -1430,7 +1430,7 @@ def export_all(doc=None):
                 except Exception:
                     FreeCAD.Console.PrintError("[SWUI fork] Borrar desarrollo de %s:\n%s\n"
                                                % (body.Label, traceback.format_exc()))
-    text = "DXF guardados en %s:\n%s" % (folder, "\n".join(done) or "(ninguno)")
+    text = "DXF guardados en %s (%s):\n%s" % (folder, notch_note(), "\n".join(done) or "(ninguno)")
     if skip:
         text += "\n\nSin reemplazar (ya existían):\n" + "\n".join(sorted(skip))
     if failed:
@@ -1493,15 +1493,18 @@ def export_dxf():
             safe_ops.end_step(doc, abort=True)
             doc.recompute()
     FreeCAD.Console.PrintMessage("[SWUI fork] DXF guardado: %s\n" % path)
-    try:
-        _mw().statusBar().showMessage("DXF guardado: %s%s" % (path, " (con muescas)" if sm.notches_enabled() else ""),
-                                      15000)
-    except Exception:
-        pass
+    # aviso que se cierra con Aceptar (decisión del usuario, 28/11): con la barra de estado oculta, exportar no
+    # daba ninguna señal (#133)
+    text = "DXF guardado (%s):\n%s" % (notch_note(), path)
     if sm.LAST_NOTCH_WARNINGS:
-        _info("DXF guardado, pero algunas puntas de plegado quedaron sin muesca:\n%s"
-              % "\n".join(sm.LAST_NOTCH_WARNINGS))
+        text += "\n\nPuntas de plegado sin muesca:\n" + "\n".join(sm.LAST_NOTCH_WARNINGS)
+    _info(text)
     return path
+
+
+def notch_note():
+    """Lo que dicen los avisos de Exportar DXF sobre la casilla "Muescas de plegado"."""
+    return "con muescas de plegado" if sm.notches_enabled() else "sin muescas de plegado"
 
 
 def start_unfold():

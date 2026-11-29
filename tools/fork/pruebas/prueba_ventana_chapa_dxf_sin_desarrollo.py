@@ -30,9 +30,11 @@ def prueba():
     assert sm.flat_of(caso.body) is None, "la prueba necesita una chapa sin desarrollo"
     pasos = doc.UndoCount
     FreeCADGui.ActiveDocument.ActiveView.setActiveObject("pdbody", caso.body)
-    ruta = sheet_panels.export_dxf()
+    from _base import con_avisos
+    ruta, avisos = con_avisos(sheet_panels.export_dxf)
     yield 1000
     assert ruta and os.path.exists(ruta), "no escribió el DXF: %r" % (ruta,)
+    assert len(avisos) == 1 and os.path.basename(ruta) in avisos[0], "el aviso de DXF guardado: %r" % avisos
     assert sm.flat_of(caso.body) is None, "quedó un desarrollo en el árbol (#43)"
     assert doc.UndoCount == pasos, "exportar dejó pasos de deshacer: %s" % (doc.UndoNames[:3],)
     assert not FreeCAD.getActiveTransaction(), "quedó abierto un paso: %s" % (FreeCAD.getActiveTransaction(),)

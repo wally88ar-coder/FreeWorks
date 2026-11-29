@@ -119,7 +119,8 @@ class Chapa(Entorno):
         ruta = os.path.join(os.path.dirname(self.doc.FileName), nombre)
         if os.path.exists(ruta):
             os.remove(ruta)  # si no, pregunta si reemplazar (eso lo prueba otra cosa)
-        hecho = _diferido(sheet_panels.export_dxf)
+        from _base import con_avisos
+        hecho = _diferido(lambda: con_avisos(sheet_panels.export_dxf)[0])  # cierra el "DXF guardado" (#133)
         assert hecho == ruta and os.path.exists(ruta), "%s: no salió el DXF %s (dio %r)" % (que, ruta, hecho)
         texto = open(ruta, encoding="utf-8", errors="replace").read()
         assert "ENTITIES" in texto and ("LINE" in texto or "LWPOLYLINE" in texto), \
