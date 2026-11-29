@@ -98,6 +98,7 @@ def _caso(suprimida):
     ref = joint.Reference1 if joint.Reference1[0] is placa or getattr(joint.Reference1[0], "Name", "") == placa.Name else joint.Reference2
     assert not any("?" in s for s in ref[1]), "la relación%s quedó con la cara perdida: %s" % (" suprimida" * suprimida, ref)
     if suprimida:  # suprimida no ubica nada: el resto (bloque apoyado) es de la relación activa
+        assert joint.Suppressed, "repararla la volvió a activar (#131, revisión del 29/11)"
         for d in list(FreeCAD.listDocuments().values()):
             FreeCAD.closeDocument(d.Name)
         return

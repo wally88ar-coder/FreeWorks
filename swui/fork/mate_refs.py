@@ -371,7 +371,10 @@ def check(joint, defer_flip=False):
         if new_ref is not None:
             _refresh_link(new_ref)
             setattr(joint, prop, new_ref)  # FreeCAD vuelve a ubicar la unión en el acto
-            if _reversed(stored, sigs):
+            if _reversed(stored, sigs) and not getattr(joint, "Suppressed", False):
+                # suprimida: NO se da vuelta el Offset. Cambiarlo pasa por el preSolve nativo (matchJCS), que la
+                # vuelve a activar (Suppressed = False) y puede mover piezas (revisión del 29/11). Límite: una
+                # concéntrica suprimida cuyo agujero se rehizo al revés puede pedir dar vuelta al reactivarla
                 if defer_flip:  # adentro de un recálculo: el Offset resuelve todo de nuevo (#76)
                     _deferred_flips.append((joint, prop))
                 else:
