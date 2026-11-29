@@ -597,6 +597,14 @@ class EntityPanel:
         self.message.setStyleSheet("color: %s;" % MISSING_COLOR)
         self.message.hide()
         box.addWidget(self.message)
+        # el aviso rojo es de lo que había al tocar Aceptar: cualquier dato que se cambia lo borra (antes quedaba
+        # "no queda nada para equidistanciar" después de dar vuelta el lado, #135)
+        for spin in w.findChildren(QtWidgets.QAbstractSpinBox):
+            if hasattr(spin, "valueChanged"):
+                spin.valueChanged.connect(lambda *_a: self.message.hide())
+        for button in w.findChildren(QtWidgets.QAbstractButton):
+            if button.isCheckable():
+                button.toggled.connect(lambda *_a: self.message.hide())
         self.widget = w
         self._paint_active()
 

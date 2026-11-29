@@ -13,7 +13,9 @@ Tiene que pasar, con el rectángulo de 30 x 20 de las reglas del croquis:
 2) lo mismo con 15 hacia adentro (más que la mitad del alto: no queda nada);
 3) 1.000.000 hacia AFUERA: acepta (como SW), agrega el rectángulo grande, sin errores; Ctrl+Z lo saca y Ctrl+Y lo
    vuelve a poner;
-4) Cancelar después de un aviso no deja nada."""
+4) Cancelar después de un aviso no deja nada.
+#135 (visto con el mouse el 28/11): el aviso rojo se borra apenas se cambia un dato (Invertir dirección, la
+distancia) y vuelve si al Aceptar sigue sin poderse."""
 TIPO = "completa"
 
 import FreeCAD  # noqa: E402
@@ -86,6 +88,18 @@ def prueba():
     p.update()
     yield 300
     _no_se_puede(caso, p, "2) 15 hacia adentro")
+
+    # 2b) #135: el aviso rojo es de lo que había al tocar Aceptar; dar vuelta el lado o cambiar la distancia lo borra
+    assert p.message.isVisible(), "2b) antes de cambiar, el aviso tendría que estar"
+    p.reverse.setChecked(True)
+    bombear(200)
+    assert not p.message.isVisible(), "2b) dar vuelta el lado (Invertir dirección) no borró el aviso viejo (#135)"
+    p.reverse.setChecked(False)
+    bombear(200)
+    _no_se_puede(caso, p, "2c) otra vez hacia adentro")
+    _escribir(p.distance, "14")
+    assert not p.message.isVisible(), "2c) cambiar la distancia no borró el aviso viejo (#135)"
+    _no_se_puede(caso, p, "2d) 14 hacia adentro")  # el aviso vuelve si sigue sin poderse
 
     # 4) Cancelar después del aviso
     sk = caso.croquis
