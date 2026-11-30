@@ -1,5 +1,36 @@
 # Estado del fork
 
+**Noche del 29 al 30/11 (22:47 a 07:00, trabajo solo; se completa al final).**
+- **#139 (Chapa desplegada "Invalid shape name ?FaceN" al abrir el Gabinete), ARREGLADA** (commit d01d1ab, falta
+  subir). Causa: en una pieza de varios Cuerpos dentro del contenedor "Pieza" FreeCAD guarda el vínculo del
+  desarrollo como (Pieza, ["Fondo.Face21"]); `sheet_metal.flat_body` no lo entendía, así que Aplanar/DXF creaba
+  OTRO desarrollo (medido: de 9 a 10) y la cara fija nunca se ponía al día (quedaba "?FaceN" y se guardaba así).
+  Ahora se lee el Cuerpo del camino y la cara se pone con `flat_link` (por el contenedor si hace falta). Prueba
+  nueva `prueba_chapa_contenedor_pieza` (falla sin el arreglo). Probado con ventana con una copia del Gabinete
+  roto: al recalcular quedan 0 perdidas y 0 con error, guardado y reabierto sigue bien, sin duplicados. Pruebas
+  de chapa y del contenedor con ventana: BIEN. **Sin confirmar con el mouse.** El Gabinete de
+  `D:/PruebaMouse2911/buzon` sigue roto en el archivo (se arregla solo al recalcular con esta versión).
+  Revisión aparte (dos pasadas): el desarrollo de antes de un corte (Editar croquis sobre el desarrollo, camino
+  "Cuerpo.Operación.Cara") se tomaba por el de la pieza entera y "poner al día" lo pisaba; arreglado
+  (`points_to_body` y `config_sheet.refresh_flats` comparan la cara sola), con pasos 4 y 5 en la prueba (falla sin
+  el arreglo). Queda sin cubrir: contenedores dentro de contenedores (FreeWorks no los arma).
+- **#141 (abierta, sin arreglar):** Editar croquis sobre el desarrollo en una pieza con contenedor; ya fallaba antes
+  de #139.
+- **Corrida de noche (00:11 a 04:36):** fuzzing de campos con 6 casos por panel: BIEN (pieza y otros). Completa con
+  cobertura: 170 pruebas, 168 BIEN, #137 CONOCIDO, 1 FALLA: `prueba_ventana_campos_pieza` cortada por tiempo en
+  Matriz circular → **#142**: con copias superpuestas, unos cientos de instancias congelan FreeCAD (medido: 50 →
+  2,7 s; 200 → 723 s), y el panel solo frena más de 1000. Pasa igual en FreeCAD nativo. **Duda para el usuario:**
+  bajar el límite frenaría chapas perforadas legítimas; propuesta: avisar/rechazar solo cuando las copias se
+  superponen y son muchas. Mientras, la prueba lleva `CONOCIDO_TIEMPO = "#142"`. Cobertura: 54 % de las líneas
+  (`docs/MAPA_PRUEBAS.md`).
+- **#140 (Buzon_libros con "*" apenas se abre): no es de FreeWorks**, cerrada. Las piezas de prueba del buzón
+  (Bisagra, Puerta, Tapita, Cerradura) se guardaron el 28/11 con objetos pendientes de recalcular (`Touched="1"`,
+  el guion que las armó); el mismo ensamblaje con las piezas recalculadas abre limpio. Sin probar sin FreeWorks.
+- **#137 (Ctrl+Y y la forma del Ensamblaje): límite conocido.** Lo atrasado es la forma del Ensamblaje leída por
+  sus subobjetos (`Part.getShape(Ensamblaje, 'Body001.')`), aunque Cuerpo, punta y vínculo ya están bien y se
+  recalcule todo y se limpie `Part.clearShapeCache()`: algo interno de FreeCAD. Detalle en la ficha; prueba
+  `prueba_ventana_ensamblaje_rehacer_forma` con CONOCIDO "#137".
+
 **29/11 tarde: #138 (la franja de arriba no seguía el "*" de la pestaña) CERRADA, confirmada con el mouse.**
 - Causa 1 (mediodía): la franja se ponía al día solo al cambiar de pestaña o de título, y guardar no cambia ninguno
   de los dos. Ahora escucha la marca de modificado de las pestañas (`frameless._watch_front`).

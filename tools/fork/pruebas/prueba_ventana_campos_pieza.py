@@ -9,6 +9,7 @@ colgadas; lo aceptado es válido y se deshace exacto; Cancelar deja todo igual.
 Casos por panel: FW_CASOS_CAMPOS (2; de noche 6)."""
 TIPO = "completa"
 TIEMPO_MAXIMO = 2400  # ~25 paneles: no entra en los 10 min de las demás
+CONOCIDO_TIEMPO = "#142"  # una cantidad de cientos en una matriz con copias superpuestas tarda >10 min (30/11)
 
 from campos_comun import correr_campos  # noqa: E402
 
