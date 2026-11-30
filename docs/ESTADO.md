@@ -14,8 +14,19 @@
   "Cuerpo.Operación.Cara") se tomaba por el de la pieza entera y "poner al día" lo pisaba; arreglado
   (`points_to_body` y `config_sheet.refresh_flats` comparan la cara sola), con pasos 4 y 5 en la prueba (falla sin
   el arreglo). Queda sin cubrir: contenedores dentro de contenedores (FreeWorks no los arma).
-- **#141 (abierta, sin arreglar):** Editar croquis sobre el desarrollo en una pieza con contenedor; ya fallaba antes
-  de #139.
+- **#141 (abierta, gravedad baja):** Editar croquis sobre el desarrollo en una pieza con contenedor. Sospecha leyendo
+  el código; probado con guion (con y sin ventana, sin mouse): NO se reproduce a nivel del vínculo (FreeCAD no lo
+  convierte, recalcula bien, guarda y reabre bien). Falta el flujo entero con el mouse; si anda, se cierra.
+- **Subido** (05:10): d01d1ab, 05e2bc5, 474c763, a3a3d3c; #139 cerrada a mano. Antes del push: revisor aparte,
+  enganche (46 BIEN) y las 9 pruebas de chapa con ventana BIEN sobre el último cambio (la completa con cobertura
+  ya había corrido sobre todo lo demás).
+- **Mouse:** a las 05:12 la pantalla estaba negra (sin barra de tareas): #139 queda **sin confirmar con el mouse**.
+- **Error mío:** dos FreeCAD de sondas de antes de medianoche (sonda_e con Gab_e, sonda_h con Buzon_libros, ambos
+  con la cfg copiada) seguían abiertos a las 05:12, o sea también durante la corrida: se rompió "un solo FreeCAD de
+  prueba a la vez". Cerrados por PID (el del usuario, sin `-u`, no se tocó). La corrida pasó igual. La medición de #142
+  también corrió con ellos abiertos (quietos, sin calcular); habría que repetirla con la PC libre, pero 200 → 723 s
+  no se explica por eso.
+  Para adelante: después de cada sonda, verificar con la lista de procesos que cerró.
 - **Corrida de noche (00:11 a 04:36):** fuzzing de campos con 6 casos por panel: BIEN (pieza y otros). Completa con
   cobertura: 170 pruebas, 168 BIEN, #137 CONOCIDO, 1 FALLA: `prueba_ventana_campos_pieza` cortada por tiempo en
   Matriz circular → **#142**: con copias superpuestas, unos cientos de instancias congelan FreeCAD (medido: 50 →
