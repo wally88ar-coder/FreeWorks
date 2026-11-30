@@ -47,8 +47,12 @@ def refresh_flats(doc):
             continue
         try:
             face = sm.fixed_face(body)
-            if face and list(flat.baseObject[1]) != [face]:
-                flat.baseObject = (body, [face])
+            link = sm.flat_link(flat, body, face) if face else None
+            # apuntando a la pieza entera: todo el vínculo; a una operación (Editar croquis sobre el desarrollo):
+            # como antes, solo si cambió la cara
+            if link and (flat.baseObject != link if sm.points_to_body(flat, body)
+                         else list(flat.baseObject[1]) != [face]):
+                flat.baseObject = link  # con el contenedor "Pieza", a través de él (#139)
                 changed = True
         except Exception:
             FreeCAD.Console.PrintLog("[SWUI fork] Cara fija:\n%s\n" % traceback.format_exc())

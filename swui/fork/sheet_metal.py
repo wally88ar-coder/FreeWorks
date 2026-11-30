@@ -631,9 +631,64 @@ def flat_body(flat):
     except Exception:
         source = None
     if source is not None:
+        if source.TypeId == "PartDesign::Body":
+            return source
+        inner = _linked_body(flat)
+        if inner is not None:
+            return inner
         # archivos viejos: el desarrollo apuntaba a la punta del Cuerpo (ensure_flat los pasa)
-        return source if source.TypeId == "PartDesign::Body" else body_of(source)
+        return body_of(source)
     return flat.Document.getObject(getattr(flat, FLAT_PROP, "") or "")
+
+
+def _linked_body(flat):
+    """
+    Pieza de varios Cuerpos en el contenedor "Pieza" (part_container): el desarrollo queda en la raíz y FreeCAD
+    guarda su vínculo al Cuerpo como (Pieza, ["Cuerpo.FaceN"]) (sale del alcance del grupo). El Cuerpo es el
+    primer nombre del camino; None si no es eso (#139).
+    """
+    try:
+        source, subs = flat.baseObject[0], list(flat.baseObject[1])
+    except Exception:
+        return None
+    if source is None or source.TypeId == "PartDesign::Body" or not subs or "." not in str(subs[0]):
+        return None
+    obj = flat.Document.getObject(str(subs[0]).split(".")[0])
+    return obj if obj is not None and obj.TypeId == "PartDesign::Body" else None
+
+
+def flat_link(flat, body, face):
+    """
+    El vínculo del desarrollo a la cara fija del Cuerpo, como lo guarda FreeCAD: (Cuerpo, ["FaceN"]) o, si el
+    Cuerpo está en un contenedor que el desarrollo no comparte, (contenedor, ["Cuerpo.FaceN"]). Poner
+    (Cuerpo, [...]) en ese caso lo convierte FreeCAD solo y el desarrollo dejaba de reconocerse (#139).
+    """
+    try:
+        scope = flat.getParentGeoFeatureGroup() if flat is not None else None
+    except Exception:
+        scope = None
+    path, top = [], body
+    while True:
+        try:
+            parent = top.getParentGeoFeatureGroup()
+        except Exception:
+            parent = None
+        if parent is None or parent is scope:
+            break
+        path.insert(0, top.Name)
+        top = parent
+    if top is body:
+        return (body, [face])
+    return (top, [".".join(path + [face])])
+
+
+def points_to_body(flat, body):
+    """¿El desarrollo apunta a la pieza entera (el Cuerpo, directo o por su contenedor)? No a una operación."""
+    try:
+        source = flat.baseObject[0] if flat.baseObject else None
+    except Exception:
+        return False
+    return source is body or (source is not None and _linked_body(flat) is body)
 
 
 def flat_of(body):
@@ -719,11 +774,13 @@ def _refresh_face(flat):
     # Solo el desarrollo de la pieza entera (apunta al Cuerpo). "Editar croquis sobre el
     # desarrollo" lo apunta a propósito a la operación de antes del corte (sheet_panels.
     # edit_cut_sketch): ése se deja como está (lo encontró la revisión del 12/11).
-    if not flat.baseObject or flat.baseObject[0] is not body:
+    if not flat.baseObject or not points_to_body(flat, body):
         return
     face = fixed_face(body)
-    if face is not None and flat.baseObject != (body, [face]):
-        flat.baseObject = (body, [face])
+    if face is not None:
+        link = flat_link(flat, body, face)
+        if flat.baseObject != link:
+            flat.baseObject = link
 
 
 def patch_unfold_document():
@@ -779,10 +836,10 @@ def ensure_flat(body, sketches=True):
     # punta, que está adentro del Cuerpo, FreeCAD avisaba en inglés "Link(s) to object(s) 'Bend' go
     # out of the allowed scope 'Unfold'" en cada recálculo (visto con el mouse, 2026-10-31).
     # Mismo desarrollo (probado: misma área y medidas).
-    source = body
     if flat is None:
         flat = doc.addObject("Part::FeaturePython", "Unfold")
-        SheetMetalUnfoldCmd.SMUnfold(flat, source, [face])
+        source, subs = flat_link(flat, body, face)  # con el contenedor "Pieza", a través de él (#139)
+        SheetMetalUnfoldCmd.SMUnfold(flat, source, subs)
         if FreeCAD.GuiUp:
             SheetMetalUnfoldCmd.SMUnfoldViewProvider(flat.ViewObject)
         flat.addProperty("App::PropertyString", FLAT_PROP, "SWUI", "Desarrollo de (fork de LikeSolidWorks UI)")
@@ -790,8 +847,8 @@ def ensure_flat(body, sketches=True):
         setattr(flat, FLAT_PROP, body.Name)
         flat.Label = flat_label(body)
         flat.Visibility = False
-    elif flat.baseObject != (source, [face]):
-        flat.baseObject = (source, [face])  # también pasa los desarrollos viejos (apuntaban a la punta)
+    elif flat.baseObject != flat_link(flat, body, face):
+        flat.baseObject = flat_link(flat, body, face)  # también pasa los desarrollos viejos (apuntaban a la punta)
     if getattr(flat, FLAT_PROP) != body.Name:
         setattr(flat, FLAT_PROP, body.Name)  # copia pegada: que la marca diga su Cuerpo (#22)
     if base is not None:
