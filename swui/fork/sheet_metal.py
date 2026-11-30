@@ -686,9 +686,15 @@ def points_to_body(flat, body):
     """¿El desarrollo apunta a la pieza entera (el Cuerpo, directo o por su contenedor)? No a una operación."""
     try:
         source = flat.baseObject[0] if flat.baseObject else None
+        subs = list(flat.baseObject[1]) if flat.baseObject else []
     except Exception:
         return False
-    return source is body or (source is not None and _linked_body(flat) is body)
+    if source is body:
+        return True
+    # por el contenedor, solo "Cuerpo.Cara": "Cuerpo.Operación.Cara" es el desarrollo de antes de un corte
+    # (Editar croquis sobre el desarrollo), que no se pisa (revisión del 30/11)
+    return (source is not None and _linked_body(flat) is body and len(subs) == 1
+            and len(str(subs[0]).split(".")) == 2)
 
 
 def flat_of(body):

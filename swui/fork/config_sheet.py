@@ -49,9 +49,10 @@ def refresh_flats(doc):
             face = sm.fixed_face(body)
             link = sm.flat_link(flat, body, face) if face else None
             # apuntando a la pieza entera: todo el vínculo; a una operación (Editar croquis sobre el desarrollo):
-            # como antes, solo si cambió la cara
+            # como antes, solo si cambió la cara (con el contenedor el camino es "Cuerpo.Operación.Cara": se compara la
+            # cara sola, revisión del 30/11)
             if link and (flat.baseObject != link if sm.points_to_body(flat, body)
-                         else list(flat.baseObject[1]) != [face]):
+                         else [str(s).split(".")[-1] for s in flat.baseObject[1]] != [face]):
                 flat.baseObject = link  # con el contenedor "Pieza", a través de él (#139)
                 changed = True
         except Exception:

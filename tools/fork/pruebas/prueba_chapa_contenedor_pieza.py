@@ -5,7 +5,8 @@ QUE = """#139: en una pieza de varios Cuerpos de chapa metida en el contenedor '
 un ensamblaje), FreeCAD guarda el vínculo del desarrollo como (Pieza, 'Cuerpo.FaceN'). Tiene que pasar: cada
 desarrollo se reconoce como el de su Cuerpo (Aplanar / DXF otra vez no crea otro); al agregar una brida o cambiar
 el espesor la cara fija sigue al día (nunca '?FaceN', y el desarrollo sale); y uno que quedó apuntando a una cara
-vieja o perdida (como el Gabinete del buzón, visto al abrirlo) se arregla solo al recalcular."""
+vieja o perdida ("?FaceN", como el Gabinete del buzón, visto al abrirlo) se arregla solo al recalcular; y el
+desarrollo de antes de un corte (Editar croquis sobre el desarrollo) no se pisa."""
 
 import FreeCAD  # noqa: E402
 import Part  # noqa: E402
@@ -88,12 +89,30 @@ def prueba():
     base1.Thickness = 3
     doc.recompute()
     _al_dia(sm, f1, b1, "2) espesor 3")
+    # el vínculo pasa por el contenedor y dice SU Cuerpo (no el otro)
+    assert f1.baseObject[0] is part and str(f1.baseObject[1][0]).startswith(b1.Name + "."), (
+        "el desarrollo de Cuerpo1 apunta a %s (#139)" % (f1.baseObject,))
+    assert str(f2.baseObject[1][0]).startswith(b2.Name + "."), "el de Cuerpo2 apunta a %s" % (f2.baseObject,)
     # 3) un desarrollo que quedó apuntando a una cara vieja (otra cara de la pieza) se arregla al recalcular
     vieja = next("Face%d" % (i + 1) for i in range(len(b1.Shape.Faces)) if "Face%d" % (i + 1) != sm.fixed_face(b1))
     f1.baseObject = (part, ["%s.%s" % (b1.Name, vieja)])
     cs.refresh_flats(doc)
     _al_dia(sm, f1, b1, "3) cara vieja, después de poner al día")
     assert len(_desarrollos(doc, sm)) == 2, "poner al día creó otro desarrollo (#139)"
+    # 4) y una cara perdida ("?FaceN", como quedó guardado el Gabinete): el recálculo la vuelve a buscar
+    f1.baseObject = (part, ["%s.?Face99" % b1.Name])
+    f1.touch()
+    doc.recompute()
+    _al_dia(sm, f1, b1, "4) cara perdida, después de recalcular")
+    # 5) el desarrollo de antes de un corte (Editar croquis sobre el desarrollo: camino Cuerpo.Operación.Cara)
+    # no se toma por el de la pieza entera ni se pisa al recalcular (revisión del 30/11)
+    antes = (part, ["%s.%s.%s" % (b1.Name, base1.Name, sm.fixed_face(b1))])
+    f1.baseObject = antes
+    assert not sm.points_to_body(f1, b1), "el desarrollo de antes del corte se tomó por el de la pieza entera"
+    sm._refresh_face(f1)
+    assert f1.baseObject == antes, "el desarrollo de antes del corte se pisó: %s" % (f1.baseObject,)
+    cs.refresh_flats(doc)
+    assert f1.baseObject == antes, "poner al día pisó el desarrollo de antes del corte: %s" % (f1.baseObject,)
     FreeCAD.closeDocument(doc.Name)
 
 
