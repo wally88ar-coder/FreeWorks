@@ -463,13 +463,14 @@ class LinearPanel(TransformedPanel):
         dirs = [("Direction", self.dist1.value(), self.count1.value(), self.extent)]
         if self.use2.isChecked():
             dirs.append(("Direction2", self.dist2.value(), self.count2.value(), False))
+        lines = []
         for prop, value, n, extent in dirs:
             step = value / (n - 1) if extent and n > 1 else value  # "Longitud total": entre las copias
             ref = self.refs.get(prop)
             line = pl.ref_line(ref) if ref else None
-            if n > 1 and line is not None and pl.linear_overlap(shapes, line[1], step):
-                return True
-        return False
+            if line is not None:
+                lines.append((line[1], step, n))
+        return bool(lines) and pl.linear_overlap(shapes, lines)
 
     def _apply_values(self):
         self._set("Reversed", self.flip1.isChecked())

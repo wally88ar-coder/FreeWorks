@@ -103,6 +103,8 @@ def prueba():
     coliso = body.newObject("PartDesign::AdditiveBox", "Coliso")
     coliso.Length, coliso.Width, coliso.Height = 20, 2, 2
     coliso.Placement = FreeCAD.Placement(V(0, 60, 0), FreeCAD.Rotation(V(0, 0, 1), 45))
+    recta30 = doc.addObject("Part::Line", "Recta30")
+    recta30.X2, recta30.Y2 = 8.660254, 5
     recta = doc.addObject("Part::Line", "Recta45")
     recta.X1, recta.Y1, recta.X2, recta.Y2 = 0, 0, 10, 10
     pp.Occurrences = 8
@@ -155,6 +157,24 @@ def prueba():
     lp.Originals = [a1, a2]
     lp.Offset = 20
     assert "se pisan" in pl.problem_for(lp), "dos agujeros cuyas copias se cruzan no dieron aviso"
+    # (tercera revisión) no solo la copia vecina: a 41 mm, cada 20, la SEGUNDA copia cae sobre el otro
+    a2.Placement.Base = V(41, 40, 0)
+    assert "se pisan" in pl.problem_for(lp), "la segunda copia sobre el otro agujero no dio aviso"
+    # dos direcciones a 30°, cada 10 en las dos: en diagonal quedan a 5,2 mm (Ø6 se pisan)
+    lp.Originals = [hueco]
+    lp.Direction = (_eje(body, "X_Axis"), [""])
+    lp.Offset = 10
+    lp.Occurrences = 8
+    lp.Direction2 = (recta30, ["Edge1"])
+    lp.Mode2 = "Spacing"
+    lp.Offset2 = 10
+    lp.Occurrences2 = 8
+    assert "se pisan" in pl.problem_for(lp), "dos direcciones a 30° (en diagonal se pisan) no dieron aviso"
+    lp.Direction2 = (_eje(body, "Y_Axis"), [""])
+    assert not pl.problem_for(lp), "8 x 8 cada 10 en X e Y (no se pisan) dio aviso: %s" % pl.problem_for(lp)
+    lp.Occurrences2 = 1
+    # algo sin forma propia entre lo copiado no frena a lo demás (se mide lo que se puede)
+    assert len(pl.originals_shapes([recta, hueco]) or []) == 1, "lo que no tiene forma propia no se saltea"
     # el Cuerpo corrido lejos del origen: todo se mide en sus coordenadas, igual que antes
     body.Placement.Base = V(500, 300, 0)
     pp.Originals = [hueco]

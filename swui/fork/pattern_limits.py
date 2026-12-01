@@ -31,6 +31,9 @@ MAX_INSTANCES = 1000
 MAX_OVERLAPPING = 50
 TOL = 1e-6
 GAP = 0.01  # mm: a menos de esto, las copias se tocan
+MAX_STEPS = 20  # copias cercanas a revisar en cada dirección (las lejanas se descartan por las cajas)
+MAX_GRID = 4  # con dos direcciones, hasta esta distancia en cada una
+MAX_FACES = 300  # más caras entre todo lo copiado: se decide por las cajas (medir tardaría)
 
 LINEAR = "PartDesign::LinearPattern"
 POLAR = "PartDesign::PolarPattern"
@@ -61,38 +64,69 @@ def _moved(shape, placement):
     return s
 
 
-def _touch(a, b):
-    """¿Se pisan o se tocan (a menos de GAP)? Las que apenas se tocan también tardan muchísimo."""
+def _touch(a, b, exact=True):
+    """¿Se pisan o se tocan (a menos de GAP)? Las que apenas se tocan también tardan muchísimo. Primero las
+    cajas (rápido: lo que está lejos ni se mide); con formas muy complejas (`exact` falso), basta con que se
+    toquen las cajas: medir la distancia podría tardar más que lo que se quiere evitar."""
+    box = FreeCAD.BoundBox(a.BoundBox)
+    box.enlarge(GAP)
+    if not box.intersect(b.BoundBox):
+        return False
+    if not exact:
+        return True
     try:
         return a.distToShape(b)[0] < GAP
     except Exception:
         return False  # si no se puede medir, no se frena
 
 
-def copies_touch(shapes, step):
-    """¿Alguna forma pisa (o toca) la copia siguiente de alguna (`step`: el Placement que lleva una copia a la
-    siguiente)? Se hace la copia de verdad y se mide la distancia, sin aproximar con cajas: así un engranaje
-    o unos colisos en diagonal que no se pisan pasan, y unas aletas que se juntan cerca del eje no."""
+def copies_touch(shapes, steps):
+    """¿Alguna forma pisa (o toca) alguna copia de alguna? `steps`: los Placement que llevan lo copiado a
+    las copias a revisar (las cercanas; las lejanas se descartan por las cajas). Se hace la copia de verdad
+    y se mide la distancia: un engranaje o unos colisos en diagonal que no se pisan pasan, y unas aletas que
+    se juntan cerca del eje no. Cada par en los dos órdenes: dos operaciones copiadas juntas se intercalan."""
     shapes = _shapes(shapes)
-    back = step.inverse()
-    for i, a in enumerate(shapes):
-        for j, b in enumerate(shapes):
-            if _touch(a, _moved(b, step)):
-                return True
-            if i != j and _touch(a, _moved(b, back)):  # dos operaciones copiadas juntas se intercalan
-                return True
+    if not shapes:
+        return False
+    exact = sum(len(s.Faces) for s in shapes) <= MAX_FACES
+    for step in steps:
+        for b in shapes:
+            moved = _moved(b, step)
+            for a in shapes:
+                if _touch(a, moved, exact):
+                    return True
     return False
 
 
-def linear_overlap(shapes, direction, step):
-    """¿Dos copias seguidas, corridas `step` mm en la dirección, se pisan?"""
-    if direction is None:
-        return False
-    d = FreeCAD.Vector(direction)
+def _unit(v):
+    if v is None:
+        return None
+    d = FreeCAD.Vector(v)
     if d.Length < TOL:
+        return None
+    return d.normalize()
+
+
+def linear_overlap(shapes, directions):
+    """¿Se pisan las copias de una matriz lineal? `directions`: [(dirección, paso en mm, instancias)] (una o
+    dos). Se revisan las copias cercanas: en cada dirección hasta MAX_STEPS, y con dos, también las de los
+    costados (en diagonal pueden quedar más cerca que en cada dirección)."""
+    dirs = [(_unit(d), float(step), int(n)) for d, step, n in directions if int(n) > 1]
+    dirs = [(d, step, n) for d, step, n in dirs if d is not None]
+    if not dirs:
         return False
-    d.normalize()
-    return copies_touch(shapes, FreeCAD.Placement(d * float(step), FreeCAD.Rotation()))
+    moves = []
+    if len(dirs) == 1:
+        d, step, n = dirs[0]
+        moves = [d * (step * k) for k in range(1, min(n - 1, MAX_STEPS) + 1)]
+    else:
+        (d1, s1, n1), (d2, s2, n2) = dirs[:2]
+        k1, k2 = min(n1 - 1, MAX_GRID), min(n2 - 1, MAX_GRID)
+        for i in range(0, k1 + 1):
+            for j in range(-k2, k2 + 1):
+                if i > 0 or j > 0:
+                    moves.append(d1 * (s1 * i) + d2 * (s2 * j))
+    return copies_touch(shapes, [FreeCAD.Placement(m, FreeCAD.Rotation()) for m in moves])
 
 
 def polar_step(angle, count, equal):
@@ -106,8 +140,8 @@ def polar_step(angle, count, equal):
 
 
 def polar_overlap(shapes, point, axis, step, count):
-    """¿Dos copias seguidas, giradas `step` grados alrededor del eje, se pisan? También si la matriz da más
-    de una vuelta (las copias caen unas sobre otras)."""
+    """¿Se pisan las copias de una matriz circular (`step` grados entre copias)? Se revisan las cercanas
+    (hasta MAX_STEPS). También si la matriz da más de una vuelta (las copias caen unas sobre otras)."""
     if axis is None or point is None:
         return False
     a = FreeCAD.Vector(axis)
@@ -116,8 +150,10 @@ def polar_overlap(shapes, point, axis, step, count):
     a.normalize()
     if count > 1 and abs(step) * (count - 1) >= 360.0 - TOL:
         return True
-    turn = FreeCAD.Placement(FreeCAD.Vector(), FreeCAD.Rotation(a, float(step)), FreeCAD.Vector(point))
-    return copies_touch(shapes, turn)
+    p = FreeCAD.Vector(point)
+    turns = [FreeCAD.Placement(FreeCAD.Vector(), FreeCAD.Rotation(a, float(step) * k), p)
+             for k in range(1, min(count - 1, MAX_STEPS) + 1)]
+    return copies_touch(shapes, turns)
 
 
 def copies_problem(total, overlap):
@@ -229,6 +265,10 @@ def ref_line(ref):
     return None
 
 
+def _measure(total):
+    return MAX_OVERLAPPING < total <= MAX_INSTANCES  # con menos no hace falta; con más, ya se frena
+
+
 def problem_for(obj):
     """El aviso para una matriz lineal o circular que ya existe (con sus propiedades puestas, antes o
     después de recalcular), o "" si se puede calcular o si no es una matriz."""
@@ -236,23 +276,30 @@ def problem_for(obj):
     if kind not in (LINEAR, POLAR):
         return ""
     whole = getattr(obj, "TransformMode", "") == "Whole shape"
-    shapes = originals_shapes(list(obj.Originals), base_of(obj), whole)
     if kind == LINEAR:
         dirs = [(obj.Direction, obj.Mode, obj.Offset.Value, obj.Length.Value, int(obj.Occurrences))]
         if int(obj.Occurrences2) > 1:
             dirs.append((obj.Direction2, obj.Mode2, obj.Offset2.Value, obj.Length2.Value, int(obj.Occurrences2)))
         total = 1
+        for d in dirs:
+            total *= max(d[4], 1)
         overlap = False
-        for ref, mode, offset, length, n in dirs:
-            total *= max(n, 1)
-            step = offset if mode != "Extent" else (length / (n - 1) if n > 1 else length)
-            line = ref_line(ref) if ref else None
-            if n > 1 and line is not None and linear_overlap(shapes, line[1], step):
-                overlap = True
+        if _measure(total):
+            lines = []
+            for ref, mode, offset, length, n in dirs:
+                step = offset if mode != "Extent" else (length / (n - 1) if n > 1 else length)
+                line = ref_line(ref) if ref else None
+                if line is not None:
+                    lines.append((line[1], step, n))
+            shapes = originals_shapes(list(obj.Originals), base_of(obj), whole)
+            overlap = bool(lines) and linear_overlap(shapes, lines)
         return copies_problem(total, overlap)
     n = int(obj.Occurrences)
-    equal = obj.Mode == "Extent"
-    step = polar_step(obj.Angle.Value if equal else obj.Offset.Value, n, equal)
-    line = ref_line(obj.Axis) if obj.Axis else None
-    overlap = line is not None and polar_overlap(shapes, line[0], line[1], step, n)
+    overlap = False
+    if _measure(n):
+        equal = obj.Mode == "Extent"
+        step = polar_step(obj.Angle.Value if equal else obj.Offset.Value, n, equal)
+        line = ref_line(obj.Axis) if obj.Axis else None
+        shapes = originals_shapes(list(obj.Originals), base_of(obj), whole)
+        overlap = line is not None and polar_overlap(shapes, line[0], line[1], step, n)
     return copies_problem(n, overlap)
