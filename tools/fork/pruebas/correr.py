@@ -300,6 +300,10 @@ def main(args):
                 print("    registro paso a paso: %s" % guardado)
         elif v == "CONOCIDO":  # la última línea: que falle por el error conocido y no por otra cosa
             print("    " + res["error"].strip().splitlines()[-1])
+            # un intermitente que volvió a salir (#91, 1/12): sin el registro no se sabe en qué paso
+            guardado = guardar_registro(res)
+            if guardado:
+                print("    registro paso a paso: %s" % guardado)
     if cobertura:
         mapa_cobertura(tmp)
     malos = [r for v, r in resultados if v in ("FALLA", "ARREGLADO?")]

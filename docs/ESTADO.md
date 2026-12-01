@@ -1,6 +1,6 @@
 # Estado del fork
 
-**Noche del 30/11 al 1/12 (22:25 a 07:00, trabajo solo; se completa al final).**
+**Noche del 30/11 al 1/12 (22:25 a 06:30, trabajo solo).**
 - **#142 (matrices con muchas copias que se pisan congelan FreeCAD), ARREGLADA** (ad345a1, 7a59e8d, f3e1b14;
   subido el 1/12 02:20 tras la batería completa: 172 pruebas, 171 BIEN y #137 CONOCIDO; la de campos de pieza,
   que se colgaba en la matriz circular, pasó en 270 s). Decisión del usuario (30/11): frenar solo si se superponen. Medido: 50
@@ -16,6 +16,14 @@
   anterior o una ecuación y las copias pasan a pisarse, el recálculo no se frena; con más de 300 caras entre lo
   copiado se decide por cajas (puede frenar de más); dos direcciones casi paralelas con pasos muy distintos
   pueden escaparse. **Sin confirmar con el mouse.**
+- **Intermitentes repetidas** (sobre 2c8d4ea): #127 (`editar_pieza_botones`) 6 de 6 BIEN (una vuelta tardó 4200 s
+  en vez de ~1150 y pasó: la PC se frenó en ese rato). #83 (`reglas_ensamblaje` y `2`) y #94 (`clic_derecho_sw`)
+  6 de 6 BIEN. **#91 salió 1 de 6** (`azar_ensamblaje`, vuelta 6, ~06:00: se quedó hasta el corte de 600 s).
+  El paso a paso se perdió porque `correr.py` guardaba el registro solo de las FALLA, no de las CONOCIDO: ahora
+  también lo guarda (`%LOCALAPPDATA%/FreeWorks-dev/fallas`), para la próxima vez que salga.
+- **Mouse: no se pudo.** A las 05:07 la pantalla estaba libre y FreeCAD de prueba abrió el Gabinete, pero una
+  ventana invisible de Windows (svchost) quedó al frente y bloqueó todos los clics (permiso que solo da el
+  usuario). #139, #141 y #142 siguen **sin confirmar con el mouse**. FreeCAD de prueba cerrado por su número.
 
 **Noche del 29 al 30/11 (22:47 a 07:00, trabajo solo; cortada ~05:25 por el usuario).**
 - **#139 (Chapa desplegada "Invalid shape name ?FaceN" al abrir el Gabinete), ARREGLADA** (commit d01d1ab, falta
