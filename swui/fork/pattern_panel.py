@@ -34,6 +34,7 @@ import FreeCADGui
 
 from swui.compat import QtCore, QtGui, QtWidgets
 from swui.fork import dress_up_panel as dp
+from swui.fork import pattern_limits as pl
 
 
 def _work_doc():
@@ -266,17 +267,31 @@ class TransformedPanel(dp.SwPanel):
 
     # --- vista previa
 
-    MAX_INSTANCES = 1000  # más: OpenCASCADE queda calculando sin fin (la prueba de campos, #90)
+    MAX_INSTANCES = pl.MAX_INSTANCES  # más: OpenCASCADE queda calculando sin fin (la prueba de campos, #90)
 
     def _instances(self):
         return 0  # cuántas instancias pide el panel (las matrices lo dicen; la simetría no)
 
+    def _overlap(self):
+        return False  # ¿las copias que pide el panel se pisan entre sí? (las matrices lo calculan)
+
+    def _copied(self):
+        """Lo que se copia (Sólidos: la pieza de antes; si no, cada operación elegida)."""
+        return pl.originals_shapes(self.originals, pl.base_of(self.obj), self.whole.isChecked())
+
     def _apply(self):
         n = self._instances()
-        if n > self.MAX_INSTANCES:
-            # antes de pasarle nada a la operación: con esa cantidad FreeCAD no termina de calcular
-            return ("Son demasiadas instancias (%d): FreeCAD tardaría muchísimo en calcularlas. Use "
-                    "hasta %d." % (n, self.MAX_INSTANCES))
+        overlap = False
+        if pl.MAX_OVERLAPPING < n <= pl.MAX_INSTANCES:
+            try:
+                overlap = self._overlap()
+            except Exception:
+                FreeCAD.Console.PrintLog("[SWUI fork] Matriz, copias que se pisan:\n%s\n" % traceback.format_exc())
+        # antes de pasarle nada a la operación: con esa cantidad FreeCAD no termina de calcular
+        # (#90: más de 1000; #142: más de 50 que se pisan entre sí)
+        problem = pl.copies_problem(n, overlap)
+        if problem:
+            return problem
         whole = self.whole.isChecked()
         self._set("TransformMode", "Whole shape" if whole else "Features")
         if not whole and list(self.obj.Originals) != self.originals:
@@ -443,6 +458,19 @@ class LinearPanel(TransformedPanel):
     def _instances(self):
         return self.count1.value() * (self.count2.value() if self.use2.isChecked() else 1)
 
+    def _overlap(self):
+        shapes = self._copied()
+        dirs = [("Direction", self.dist1.value(), self.count1.value(), self.extent)]
+        if self.use2.isChecked():
+            dirs.append(("Direction2", self.dist2.value(), self.count2.value(), False))
+        for prop, value, n, extent in dirs:
+            step = value / (n - 1) if extent and n > 1 else value  # "Longitud total": entre las copias
+            ref = self.refs.get(prop)
+            line = pl.ref_line(ref) if ref else None
+            if n > 1 and line is not None and pl.linear_overlap(shapes, line[1], step):
+                return True
+        return False
+
     def _apply_values(self):
         self._set("Reversed", self.flip1.isChecked())
         if self.extent:
@@ -554,6 +582,15 @@ class PolarPanel(TransformedPanel):
 
     def _instances(self):
         return self.count.value()
+
+    def _overlap(self):
+        n = self.count.value()
+        ref = self.refs.get("Axis")
+        line = pl.ref_line(ref) if ref else None
+        if line is None:
+            return False
+        step = pl.polar_step(self.angle.value(), n, self.equal.isChecked())
+        return pl.polar_overlap(self._copied(), line[0], line[1], step, n)
 
 
 # --- Simetría ----------------------------------------------------------

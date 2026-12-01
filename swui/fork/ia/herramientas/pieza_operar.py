@@ -357,6 +357,18 @@ def chaflan(objeto, aristas, distancia, documento=None):
 # --- Matrices y simetría ----------------------------------------------------------------
 
 
+def _copies_check(p):
+    """Antes de recalcular: con demasiadas copias, o muchas que se pisan, FreeCAD queda colgado (#90, #142)."""
+    from swui.fork import pattern_limits as pl
+
+    try:
+        problem = pl.problem_for(p)
+    except Exception:
+        problem = ""  # si no se puede medir, no se frena (como el panel)
+    if problem:
+        raise c.Problema(problem)
+
+
 def matriz_lineal(operaciones, direccion, cantidad, espaciado, invertir=False, documento=None):
     doc = c.document(documento)
     ops = _ops(doc, operaciones)
@@ -370,6 +382,7 @@ def matriz_lineal(operaciones, direccion, cantidad, espaciado, invertir=False, d
         p.Offset = float(espaciado)
         p.Occurrences = int(cantidad)
         p.Reversed = bool(invertir)
+        _copies_check(p)
         return p
     return _result(_make(doc, "matriz lineal", work))
 
@@ -385,6 +398,7 @@ def matriz_circular(operaciones, eje, cantidad, angulo=360.0, documento=None):
         p.Axis = _feature_ref(doc, body, eje)
         p.Angle = float(angulo)
         p.Occurrences = int(cantidad)
+        _copies_check(p)
         return p
     return _result(_make(doc, "matriz circular", work))
 

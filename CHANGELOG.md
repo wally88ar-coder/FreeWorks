@@ -5,6 +5,16 @@ Neueste Version oben. / Newest version first.
 ## Unveröffentlicht / Unreleased
 
 **Fork (wally88ar-coder, español)**
+- **Matrices con muchas copias que se pisan (30/11, #142):** una Matriz lineal o circular con más de 50 instancias
+  que se superponen entre sí ya no deja FreeCAD calculando minutos (medido: 200 agujeros en círculo, 12 min):
+  el panel avisa en castellano antes de calcular y no toca la operación; la IA devuelve el mismo aviso. Las copias
+  separadas (una chapa perforada) siguen permitidas hasta 1000. Límite: si después se cambia una medida anterior
+  (o una ecuación) y las copias pasan a pisarse, el recálculo no se frena.
+- **Chapa, desarrollos con el contenedor 'Pieza' (30/11, #139):** en una pieza de varios cuerpos de chapa metida
+  en el contenedor (como queda al insertarla en un ensamblaje), los desarrollos se reconocen: Aplanar / DXF ya no
+  crea otro cada vez y la cara fija se pone al día (antes quedaba "?FaceN" con error).
+- **Ventana, el "*" de modificado (29/11, #138):** la franja de arriba con el nombre del documento sigue a la
+  pestaña: muestra el "*" entero al modificar y lo saca al guardar, sin cambiar de pestaña.
 - **Chapa, muescas de plegado en el DXF (29/11):** casilla nueva "Muescas de plegado" en la pestaña Chapa
   (apagada por defecto, queda guardada). Prendida, Exportar DXF (una pieza, lotes del ensamblaje, configuraciones y
   la IA) pone una V de 2 x 2 mm en cada punta de cada línea de plegado, con la punta sobre la línea, en la capa
