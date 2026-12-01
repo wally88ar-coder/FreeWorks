@@ -21,6 +21,9 @@
   enganche (46 BIEN) y las 9 pruebas de chapa con ventana BIEN sobre el último cambio (la completa con cobertura
   ya había corrido sobre todo lo demás).
 - **Mouse:** a las 05:12 la pantalla estaba negra (sin barra de tareas): #139 queda **sin confirmar con el mouse**.
+- **Intermitentes:** #94 (`prueba_ventana_clic_derecho_sw`) 6 de 6 BIEN (05:16 a 05:21). #127 no se repitió.
+- **Noche cortada ~05:25 por el usuario** (necesitaba la PC). Queda: confirmar #139 y #141 con el mouse, repetir
+  #127, decidir #142. Este renglón quedó sin commit (el commit corre pruebas y abre FreeCAD).
 - **Error mío:** dos FreeCAD de sondas de antes de medianoche (sonda_e con Gab_e, sonda_h con Buzon_libros, ambos
   con la cfg copiada) seguían abiertos a las 05:12, o sea también durante la corrida: se rompió "un solo FreeCAD de
   prueba a la vez". Cerrados por PID (el del usuario, sin `-u`, no se tocó). La corrida pasó igual. La medición de #142
