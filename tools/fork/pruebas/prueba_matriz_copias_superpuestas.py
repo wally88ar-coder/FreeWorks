@@ -100,11 +100,14 @@ def prueba():
     for a, x in ((a1, 0), (a2, 25)):
         a.Radius, a.Height = 1.5, 20
         a.Placement.Base = V(x, 40, 0)
+    coliso = body.newObject("PartDesign::AdditiveBox", "Coliso")
+    coliso.Length, coliso.Width, coliso.Height = 20, 2, 2
+    coliso.Placement = FreeCAD.Placement(V(0, 60, 0), FreeCAD.Rotation(V(0, 0, 1), 45))
     recta = doc.addObject("Part::Line", "Recta45")
     recta.X1, recta.Y1, recta.X2, recta.Y2 = 0, 0, 10, 10
     pp.Occurrences = 8
     doc.recompute()
-    for o in (lejos, aleta, a1, a2):
+    for o in (lejos, aleta, a1, a2, coliso):
         assert not o.AddSubShape.isNull(), "%s quedó sin forma" % o.Name
     # más de 50 que NO se pisan: agujero Ø6 a 100 mm del eje, 60 copias (cada 10 mm)
     for x, y in ((100, 0), (70.7107, 70.7107)):  # también a 45°: la caja de un círculo girado no lo agranda
@@ -132,6 +135,26 @@ def prueba():
     assert not pl.problem_for(lp), "Ø6 cada 8 mm a 45° dio aviso: %s" % pl.problem_for(lp)
     lp.Offset = 5
     assert "se pisan" in pl.problem_for(lp), "Ø6 cada 5 mm a 45° no dio aviso"
+    # (segunda revisión) Ø6 cada 6 mm: se tocan justo (las que se tocan también tardan): aviso
+    lp.Direction = (_eje(body, "X_Axis"), [""])
+    lp.Offset = 6
+    assert "se pisan" in pl.problem_for(lp), "Ø6 cada 6 mm (se tocan) no dio aviso"
+    # colisos 20 x 2 girados 45°, cada 10 mm en X: a lo largo de X miden 15, pero no se pisan
+    lp.Originals = [coliso]
+    lp.Offset = 10
+    assert not pl.problem_for(lp), "colisos en diagonal cada 10 dieron aviso: %s" % pl.problem_for(lp)
+    lp.Offset = 2
+    assert "se pisan" in pl.problem_for(lp), "colisos en diagonal cada 2 no dieron aviso"
+    # dos agujeros Ø6 a 21 mm, cada 20: la copia del segundo cae sobre el primero
+    a2.Placement.Base = V(21, 40, 0)
+    a1.Radius = a2.Radius = 3
+    pp.Occurrences = 8  # recalcular con cientos que se pisan es justo lo que se cuelga
+    lp.Occurrences = 2
+    doc.recompute()
+    lp.Occurrences = 60
+    lp.Originals = [a1, a2]
+    lp.Offset = 20
+    assert "se pisan" in pl.problem_for(lp), "dos agujeros cuyas copias se cruzan no dieron aviso"
     # el Cuerpo corrido lejos del origen: todo se mide en sus coordenadas, igual que antes
     body.Placement.Base = V(500, 300, 0)
     pp.Originals = [hueco]

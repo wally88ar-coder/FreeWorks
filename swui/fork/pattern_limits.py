@@ -11,7 +11,13 @@ separadas (una chapa perforada) cientos andan bien. Por eso hay dos topes:
 - MAX_OVERLAPPING: si las copias se pisan entre sí, no más que esto (#142).
 Decisión del usuario (30/11): frenar solo cuando las copias se superponen, no bajar el tope general.
 
-Si no se puede saber la dirección, el eje o el tamaño de lo copiado, no se frena (como antes).
+Cómo se sabe si se pisan: se hace la copia siguiente de cada operación copiada (su forma agregada o quitada)
+y se mide la distancia real a la original (y a las otras operaciones, que se intercalan); a menos de GAP, se
+pisan o se tocan (las que se tocan también tardan). Exacto para la copia vecina, sin aproximar con cajas
+(revisiones del 30/11: un engranaje o unos colisos en diagonal no se frenan; unas aletas radiales que se
+juntan cerca del eje, sí). Tarda centésimas por operación.
+
+Si no se puede saber la dirección, el eje o lo copiado, no se frena (como antes).
 
 Funciones públicas (las usa el panel y la IA; se pueden llamar desde un guion):
 - `copies_problem(...)`: el aviso para una matriz descrita con sus datos, sin tocar nada;
@@ -19,13 +25,12 @@ Funciones públicas (las usa el panel y la IA; se pueden llamar desde un guion):
 Todo en las coordenadas del Cuerpo (las de las operaciones y sus referencias).
 """
 
-import math
-
 import FreeCAD
 
 MAX_INSTANCES = 1000
 MAX_OVERLAPPING = 50
 TOL = 1e-6
+GAP = 0.01  # mm: a menos de esto, las copias se tocan
 
 LINEAR = "PartDesign::LinearPattern"
 POLAR = "PartDesign::PolarPattern"
@@ -44,35 +49,50 @@ def overlapping_message(n):
 # --- Geometría (sin documento) ---------------------------------------------------------
 
 
-def _local_box(shape, rotation, origin=None):
-    """Caja de la forma vista en otro sistema (girado con `rotation`, que lleva sus ejes X/Y/Z a la pieza, y
-    con el origen en `origin`): así el ancho a lo largo de una dirección oblicua no sale agrandado."""
-    s = shape.copy()
-    move = FreeCAD.Placement(-(origin or FreeCAD.Vector()), FreeCAD.Rotation())
-    s.transformShape((FreeCAD.Placement(FreeCAD.Vector(), rotation.inverted()) * move).toMatrix())
-    try:
-        return s.optimalBoundingBox()
-    except Exception:
-        return s.BoundBox
-
-
 def _shapes(shapes):
     if shapes is None:
         return []
     return [shapes] if hasattr(shapes, "isNull") else [s for s in shapes if s is not None and not s.isNull()]
 
 
+def _moved(shape, placement):
+    s = shape.copy()
+    s.transformShape(placement.toMatrix())
+    return s
+
+
+def _touch(a, b):
+    """¿Se pisan o se tocan (a menos de GAP)? Las que apenas se tocan también tardan muchísimo."""
+    try:
+        return a.distToShape(b)[0] < GAP
+    except Exception:
+        return False  # si no se puede medir, no se frena
+
+
+def copies_touch(shapes, step):
+    """¿Alguna forma pisa (o toca) la copia siguiente de alguna (`step`: el Placement que lleva una copia a la
+    siguiente)? Se hace la copia de verdad y se mide la distancia, sin aproximar con cajas: así un engranaje
+    o unos colisos en diagonal que no se pisan pasan, y unas aletas que se juntan cerca del eje no."""
+    shapes = _shapes(shapes)
+    back = step.inverse()
+    for i, a in enumerate(shapes):
+        for j, b in enumerate(shapes):
+            if _touch(a, _moved(b, step)):
+                return True
+            if i != j and _touch(a, _moved(b, back)):  # dos operaciones copiadas juntas se intercalan
+                return True
+    return False
+
+
 def linear_overlap(shapes, direction, step):
-    """¿Dos copias seguidas de alguna de las formas, corridas `step` mm en la dirección, se pisan? Cada
-    forma (cada operación copiada) por separado: dos agujeros separados copiados se intercalan."""
+    """¿Dos copias seguidas, corridas `step` mm en la dirección, se pisan?"""
     if direction is None:
         return False
     d = FreeCAD.Vector(direction)
     if d.Length < TOL:
         return False
     d.normalize()
-    rot = FreeCAD.Rotation(FreeCAD.Vector(1, 0, 0), d)  # X -> d
-    return any(abs(step) < _local_box(s, rot).XLength - TOL for s in _shapes(shapes))
+    return copies_touch(shapes, FreeCAD.Placement(d * float(step), FreeCAD.Rotation()))
 
 
 def polar_step(angle, count, equal):
@@ -86,38 +106,18 @@ def polar_step(angle, count, equal):
 
 
 def polar_overlap(shapes, point, axis, step, count):
-    """¿Dos copias seguidas de alguna de las formas, giradas `step` grados alrededor del eje, se pisan?
-    Se mide con la punta más cercana al eje (unas aletas radiales se pisan adentro aunque afuera no) y el
-    ancho de la forma en la dirección del giro. También si la matriz da más de una vuelta (las copias caen
-    unas sobre otras) o si la forma toca el eje."""
+    """¿Dos copias seguidas, giradas `step` grados alrededor del eje, se pisan? También si la matriz da más
+    de una vuelta (las copias caen unas sobre otras)."""
     if axis is None or point is None:
         return False
     a = FreeCAD.Vector(axis)
-    if a.Length < TOL:
+    if a.Length < TOL or not _shapes(shapes):
         return False
     a.normalize()
-    shapes = _shapes(shapes)
-    if not shapes:
-        return False
     if count > 1 and abs(step) * (count - 1) >= 360.0 - TOL:
         return True
-    p = FreeCAD.Vector(point)
-    s = abs(step) % 360.0
-    s = min(s, 360.0 - s)
-    for shape in shapes:
-        rel = shape.BoundBox.Center - p
-        radial = rel - a * rel.dot(a)
-        if radial.Length < TOL:
-            return True
-        x = FreeCAD.Vector(radial).normalize()
-        y = a.cross(x)
-        box = _local_box(shape, FreeCAD.Rotation(x, y, a, "ZXY"), p)  # X hacia afuera, Y en el giro, Z el eje
-        r_min = box.XMin
-        if r_min <= TOL:
-            return True
-        if 2.0 * r_min * math.sin(math.radians(s) / 2.0) < box.YLength - TOL:
-            return True
-    return False
+    turn = FreeCAD.Placement(FreeCAD.Vector(), FreeCAD.Rotation(a, float(step)), FreeCAD.Vector(point))
+    return copies_touch(shapes, turn)
 
 
 def copies_problem(total, overlap):
@@ -163,9 +163,9 @@ def originals_shapes(originals, base=None, whole=False):
         try:
             shape = f.AddSubShape
         except Exception:
-            return None  # algo que no es una operación de agregar/quitar: no se sabe su tamaño
+            continue  # algo que no es una operación de agregar/quitar: no se mide (las demás sí)
         if shape is None or shape.isNull():
-            return None
+            continue
         shape = shape.copy()
         shape.transformShape(f.Placement.toMatrix())
         out.append(shape)
