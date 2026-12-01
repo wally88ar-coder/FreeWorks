@@ -1,6 +1,23 @@
 # Estado del fork
 
-**Noche del 29 al 30/11 (22:47 a 07:00, trabajo solo; se completa al final).**
+**Noche del 30/11 al 1/12 (22:25 a 07:00, trabajo solo; se completa al final).**
+- **#142 (matrices con muchas copias que se pisan congelan FreeCAD), ARREGLADA** (ad345a1, 7a59e8d, f3e1b14;
+  subido el 1/12 02:20 tras la batería completa: 172 pruebas, 171 BIEN y #137 CONOCIDO; la de campos de pieza,
+  que se colgaba en la matriz circular, pasó en 270 s). Decisión del usuario (30/11): frenar solo si se superponen. Medido: 50
+  copias que se pisan 2,7 s, 100 → 25 s, 200 → 723 s. Ahora `swui/fork/pattern_limits.py` (funciones públicas,
+  las usan el panel y la IA) hace, antes de calcular, las copias cercanas de cada operación (hasta 20 por
+  dirección; con dos direcciones, también en diagonal) y mide la distancia real a lo copiado (primero por cajas);
+  si se pisan o se tocan y son más de 50, avisa en castellano y no toca la operación. Separadas, hasta 1000 como
+  antes (#90). Tres revisiones aparte cambiaron el método (de cajas a copias de verdad; copias no vecinas; filtro
+  rápido); la cuarta, nada grave. Pruebas nuevas: `prueba_matriz_copias_superpuestas` (rápida: agujeros, aletas
+  radiales, colisos en diagonal, dos operaciones intercaladas, dos direcciones, Cuerpo corrido) y
+  `prueba_ventana_matriz_copias_superpuestas` (panel circular y lineal, Cancelar, Aceptar, la IA; sin el arreglo
+  se queda calculando hasta el corte de 600 s; con él, ~32 s). **Límites:** si después se cambia una medida
+  anterior o una ecuación y las copias pasan a pisarse, el recálculo no se frena; con más de 300 caras entre lo
+  copiado se decide por cajas (puede frenar de más); dos direcciones casi paralelas con pasos muy distintos
+  pueden escaparse. **Sin confirmar con el mouse.**
+
+**Noche del 29 al 30/11 (22:47 a 07:00, trabajo solo; cortada ~05:25 por el usuario).**
 - **#139 (Chapa desplegada "Invalid shape name ?FaceN" al abrir el Gabinete), ARREGLADA** (commit d01d1ab, falta
   subir). Causa: en una pieza de varios Cuerpos dentro del contenedor "Pieza" FreeCAD guarda el vínculo del
   desarrollo como (Pieza, ["Fondo.Face21"]); `sheet_metal.flat_body` no lo entendía, así que Aplanar/DXF creaba
