@@ -1,0 +1,27 @@
+{
+  "_que": "Lo que baja el instalador con un clic. Versiones fijas y probadas, con su huella SHA256 (menos FreeWorks, que es siempre la última de la rama release). armar.py lo pasa al guion de Inno Setup.",
+  "freecad": {
+    "version": "1.1.4",
+    "registro": "FreeCAD114",
+    "url": "https://github.com/FreeCAD/FreeCAD/releases/download/1.1.4/FreeCAD_1.1.4-Windows-x86_64-py311-installer.exe",
+    "sha256": "845f7101d33faf257a82a0cadc5f4f3804441f46ee493eb32b92fcf9c7147a24",
+    "_origen": "GitHub FreeCAD/FreeCAD, versión 1.1.4 (28/09/2026); huella del archivo -SHA256.txt y del digest de GitHub, iguales"
+  },
+  "sheetmetal": {
+    "version": "0.8.27",
+    "commit": "c505f5ea60f5e627bc3930ad846f7ba5a1edbb27",
+    "url": "https://codeload.github.com/shaise/FreeCAD_SheetMetal/zip/c505f5ea60f5e627bc3930ad846f7ba5a1edbb27",
+    "sha256": "4b9b870e2068a449802fb40910feddb6af41129f97cb50a4bbb609d343ab2c80",
+    "_origen": "la que el usuario usa desde el 17/11 (comparada archivo por archivo con su Mod/sheetmetal el 01/12)"
+  },
+  "networkx": {
+    "version": "3.6.1",
+    "url": "https://files.pythonhosted.org/packages/9e/c9/b2622292ea83fbb4ec318f5b9ab867d0a28ab43c5717bb85b0a5f6b3b0a4/networkx-3.6.1-py3-none-any.whl",
+    "sha256": "d47fbf302e7d9cbbb9e2555a0d267983d2aa476bac30e90dfbe5669bd57f3762",
+    "_origen": "PyPI; la que instaló el Administrador de complementos para SheetMetal en la PC del usuario"
+  },
+  "freeworks": {
+    "url": "https://github.com/wally88ar-coder/FreeWorks/archive/refs/heads/release.zip",
+    "_origen": "siempre la última versión publicada (rama release); sin huella fija, se revisa que traiga package.xml de FreeWorks"
+  }
+}

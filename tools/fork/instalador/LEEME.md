@@ -1,0 +1,50 @@
+# Instalador con un clic (Instalar-FreeWorks.exe)
+
+Plan aprobado por el usuario el 01/12/2026 (documento "Plan: instalador de FreeWorks con un clic",
+https://claude.ai/artifact/JvhjHeaidCMTgwh4RBdbGG).
+
+Doble clic en `Instalar-FreeWorks.exe` en Windows 10/11 de 64 bits: si falta, baja e instala FreeCAD 1.1.4
+(para el usuario, en `%LOCALAPPDATA%\Programs\FreeCAD 1.1`); pone SheetMetal (versión probada), networkx y la
+última versión publicada de FreeWorks (rama `release`) donde los pone el Administrador de complementos; deja el
+ícono **FreeWorks** en el escritorio y en el menú Inicio. El desinstalador (Agregar o quitar programas > FreeWorks)
+saca todo lo que puso él: FreeCAD y SheetMetal solo si los instaló él. No toca la configuración de FreeCAD: el
+repositorio para las actualizaciones lo agrega FreeWorks al arrancar (`swui/fork/first_run.py`).
+
+| Archivo | Qué es |
+| --- | --- |
+| `FreeWorks.iss` | Guion de Inno Setup: páginas, bajadas con huella, FreeCAD en silencio, íconos, desinstalar |
+| `instalar_freeworks.py` | Ayudante (Python de FreeCAD): instala y desinstala desde los archivos bajados; toda la lógica |
+| `fuentes.json` | Qué se baja: versiones fijas con su huella SHA256 (FreeWorks: siempre la última de `release`) |
+| `armar.py` | Hace el `.ico` desde el ícono del banco y compila con ISCC |
+| `probar_instalador.py` | Prueba el `.exe` de verdad, en modo de prueba (carpeta aparte) |
+
+## Armar
+
+Inno Setup 6.7.4 en `%LOCALAPPDATA%\FreeWorks-dev\InnoSetup` (bajado de jrsoftware.org, huella revisada).
+
+```
+D:/Freecad/bin/python.exe -I tools/fork/instalador/armar.py            (el de verdad)
+D:/Freecad/bin/python.exe -I tools/fork/instalador/armar.py --prueba   (modo de prueba)
+```
+
+Sale en `%LOCALAPPDATA%\FreeWorks-dev\instalador\` (fuera del repositorio). Al publicar una versión se adjunta
+`Instalar-FreeWorks.exe` a su página en GitHub; el enlace fijo a la última es
+https://github.com/wally88ar-coder/FreeWorks/releases/latest/download/Instalar-FreeWorks.exe
+
+## Probar
+
+- Rápida (batería, sin internet): `tools/fork/pruebas/prueba_instalador_ayudante.py`.
+- El `.exe` (antes de cada versión, con internet; ~1 min, o ~3 con la ventana):
+  `D:/Freecad/bin/python.exe -I tools/fork/instalador/probar_instalador.py --ventana`.
+  Modo de prueba: otro AppId ("FreeWorks (prueba)") y todo en la carpeta de `/CARPETA=`; FreeCAD con
+  `FREECAD_USER_DATA` apuntando a esa carpeta (como la PC de un amigo que nunca abrió FreeCAD). Nunca la
+  configuración ni el FreeCAD del usuario. `--ventana` abre un FreeCAD de prueba: solo si no hay otro abierto.
+
+## Límites
+
+- Sin firma digital: Windows muestra "Windows protegió su PC" (Más información > Ejecutar de todas formas).
+- No se puede probar en esta PC (ya tiene FreeCAD 1.1.4): bajar e instalar FreeCAD en silencio (`/S /CurrentUser
+  /D=...`), los avisos de FreeCAD abierto y de otro FreeCAD 1.1.x, y el desinstalador de FreeCAD. Se prueba en la
+  PC del amigo (decisión del usuario).
+- Si hay otro FreeCAD 1.1.x que no es la 1.1.4, pide desinstalarlo (el instalador de FreeCAD en silencio no se
+  probó en ese caso). Otro FreeCAD de otra serie (26.3) queda al lado.

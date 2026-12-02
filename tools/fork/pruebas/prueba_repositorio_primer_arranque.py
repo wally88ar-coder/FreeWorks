@@ -86,6 +86,51 @@ def prueba():
     assert fr.CUSTOM_REPOS not in add.v and fr.REPO_DONE not in own.v
     assert fr.apply_repository(bien, mod, own, add) is True
 
+    # revisión del 01/12: casos raros, juzgados como los LEE el Administrador (no como "deberían" leerse)
+    nuestro = "%s release" % fr.REPO_URL
+    casos = {
+        # ya presente entre otros, con el "\n" final que deja el Administrador al guardar (save_model)
+        "https://github.com/a/B main\n%s\nhttps://github.com/c/D dev\n" % nuestro: None,
+        # con saltos de Windows
+        "https://github.com/a/B main\r\n%s\r\n" % nuestro: None,
+        # renglones vacíos en el medio: se conservan; el nuestro al final
+        "https://github.com/a/B main\n\nhttps://github.com/c/D\n":
+            "https://github.com/a/B main\n\nhttps://github.com/c/D\n" + nuestro,
+        # ".GIT" en mayúsculas: el Administrador no lo corta y lo lee como otro complemento -> se agrega el bueno
+        fr.REPO_URL + ".GIT": fr.REPO_URL + ".GIT\n" + nuestro,
+        # tabulador: el Administrador lee una URL rota -> se agrega el bueno
+        fr.REPO_URL + "\trelease": fr.REPO_URL + "\trelease\n" + nuestro,
+        # espacio adelante: el Administrador lee una URL vacía y lo ignora -> se agrega el bueno
+        " " + nuestro: " " + nuestro + "\n" + nuestro,
+        # sin nada, o solo renglones vacíos
+        "": nuestro,
+        "\n\n": nuestro,
+    }
+    for antes, despues in casos.items():
+        r = fr.merge_repository(antes)
+        assert r == despues, (antes, r)
+        if r is not None:
+            urls = [u for u, _ in leer_como_el_administrador(r)]
+            assert urls.count(fr.REPO_URL) == 1, (antes, urls)
+
+    # el camino real (sin argumentos): la carpeta del paquete sale de __file__; acá corre la copia de desarrollo
+    import swui
+    paquete = os.path.dirname(os.path.dirname(os.path.abspath(swui.__file__)))
+    assert os.path.isfile(os.path.join(paquete, "package.xml")), paquete
+    assert fr.installed_as_addon() == (os.path.basename(paquete) == fr.INSTALLED_NAME), paquete
+
+    # un error en el repositorio no frena el resto del primer arranque
+    from swui.fork import always_swui
+    viejos = fr.apply_repository, always_swui.enabled
+    try:
+        def rompe(*a, **k):
+            raise RuntimeError("roto a propósito")
+        fr.apply_repository = rompe
+        always_swui.enabled = lambda: False  # así apply no toca ninguna preferencia de verdad
+        assert fr.apply() == []
+    finally:
+        fr.apply_repository, always_swui.enabled = viejos
+
 
 from _base import ejecutar  # noqa: E402
 ejecutar(globals())

@@ -1,0 +1,305 @@
+# -*- coding: utf-8 -*-
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# SPDX-FileCopyrightText: 2026 wally88ar-coder
+"""
+Prueba del instalador de verdad (el .exe, en modo de prueba), antes de cada entrega que lo toque y de cada versión:
+    D:/Freecad/bin/python.exe -I tools/fork/instalador/probar_instalador.py [--ventana]
+
+Necesita internet (baja de verdad SheetMetal, networkx y FreeWorks) y FreeCAD 1.1.4 instalado. Todo va a una carpeta
+temporal: nunca la configuración ni el FreeCAD del usuario. Lo único que toca afuera es la entrada "FreeWorks
+(prueba)" de Agregar o quitar programas (del usuario, no de la PC), que se saca al desinstalar.
+
+Casos (qué tiene que pasar):
+  A. limpia: queda FreeWorks en Mod/FreeWorks, SheetMetal en Mod/sheetmetal, networkx en AdditionalPythonPackages, los
+     dos íconos FreeWorks apuntan a FreeCAD.exe 1.1.4 con el ícono de FreeWorks, y la entrada para desinstalar;
+     FreeWorks es la versión publicada (la de la rama release en GitHub).
+  B. otra vez: termina bien, no duplica nada, actualiza FreeWorks.
+  C. desinstalar: saca todo lo que puso (complementos, íconos, entrada, carpeta del programa).
+  D. bajada que falla (FreeWorks con una dirección rota) y E. huella distinta (SheetMetal): no instala nada.
+  --ventana (solo si no hay otro FreeCAD de prueba abierto): F. abre FreeCAD 1.1.4 con la configuración de la
+     prueba como lo haría el ícono y revisa que arranque en FreeWorks, en castellano, con SheetMetal andando y el
+     repositorio en el Administrador de complementos, que el Administrador vea FreeWorks instalado y al día.
+"""
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
+import winreg
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, AQUI)
+import armar  # noqa: E402
+
+CLAVE = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\FreeWorksPrueba_is1"
+FREECAD = r"D:\Freecad"
+resultados = []
+
+
+def caso(nombre, ok, detalle=""):
+    resultados.append({"caso": nombre, "ok": bool(ok), "detalle": detalle})
+    print(("BIEN   " if ok else "FALLA  ") + nombre + ("" if ok else "  -> " + str(detalle)))
+    return ok
+
+
+def correr(exe, carpeta):
+    os.makedirs(carpeta, exist_ok=True)
+    r = subprocess.run([exe, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CARPETA=" + carpeta,
+                        "/LOG=" + os.path.join(carpeta, "inno-%d.log" % int(time.time() * 1000))], timeout=900)
+    return r.returncode
+
+
+def hay_clave():
+    try:
+        winreg.CloseKey(winreg.OpenKey(winreg.HKEY_CURRENT_USER, CLAVE))
+        return True
+    except OSError:
+        return False
+
+
+def acceso(lnk):
+    """Destino e ícono de un acceso directo (.lnk), con WScript.Shell."""
+    ps = ("$s=(New-Object -ComObject WScript.Shell).CreateShortcut('%s'); "
+          "Write-Output $s.TargetPath; Write-Output $s.IconLocation" % lnk.replace("'", "''"))
+    out = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True).stdout
+    lineas = out.strip().splitlines()
+    return (lineas + ["", ""])[:2]
+
+
+def version_publicada():
+    url = "https://raw.githubusercontent.com/wally88ar-coder/FreeWorks/release/package.xml"
+    with urllib.request.urlopen(url, timeout=30) as r:
+        texto = r.read().decode("utf-8")
+    import re
+    return re.search(r"<version>([^<]+)</version>", texto).group(1)
+
+
+def leer(ruta):
+    with open(ruta, encoding="utf-8") as fh:
+        return fh.read()
+
+
+def mod_de(c):
+    return os.path.join(c, "appdata", "FreeCAD", "v1-1", "Mod")
+
+
+def paquetes_de(c):
+    return os.path.join(c, "appdata", "FreeCAD", "v1-1", "AdditionalPythonPackages", "py311")
+
+
+def desinstalar(c):
+    unins = os.path.join(c, "app", "unins000.exe")
+    if not os.path.isfile(unins):
+        return False
+    subprocess.run([unins, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"], timeout=300)
+    for _ in range(120):  # el desinstalador de Inno se copia a temporales y sigue desde ahí
+        if not hay_clave() and not os.path.exists(os.path.join(c, "app", "unins000.exe")):
+            return True
+        time.sleep(0.5)
+    return False
+
+
+def sonda_ventana(c):
+    """F: FreeCAD con la configuración de la prueba (FREECAD_USER_DATA), como lo abriría el ícono en la PC de un amigo
+    que nunca abrió FreeCAD (user.cfg nuevo)."""
+    sonda = os.path.join(c, "sonda.py")
+    salida = os.path.join(c, "sonda.json")
+    with open(sonda, "w", encoding="utf-8") as fh:
+        fh.write(SONDA)
+    env = dict(os.environ, FREECAD_USER_DATA=os.path.join(c, "appdata", "FreeCAD", "v1-1"),
+               FREECAD_USER_TEMP=os.path.join(c, "temp"), FW_SONDA_OUT=salida)
+    os.makedirs(env["FREECAD_USER_TEMP"], exist_ok=True)
+    cfg = os.path.join(c, "ventana", "user.cfg")
+    os.makedirs(os.path.dirname(cfg), exist_ok=True)
+    proc = subprocess.Popen([os.path.join(FREECAD, "bin", "FreeCAD.exe"), "-u", cfg, sonda], env=env,
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        proc.wait(timeout=180)
+    except subprocess.TimeoutExpired:
+        subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True)  # solo ESE FreeCAD
+        return {"error": "FreeCAD no terminó"}
+    if not os.path.exists(salida):
+        return {"error": "la sonda no dejó resultado"}
+    res = json.loads(leer(salida))
+    res["cfg"] = leer(cfg) if os.path.exists(cfg) else ""
+    return res
+
+
+SONDA = r'''
+import json, os, sys, traceback
+import FreeCAD, FreeCADGui
+from PySide import QtCore, QtWidgets
+OUT = os.environ["FW_SONDA_OUT"]
+res = {}
+
+def medir():
+    try:
+        mw = FreeCADGui.getMainWindow()
+        wb = FreeCADGui.activeWorkbench()
+        res["banco"] = wb.name() if wb else ""
+        res["menus"] = [a.text().replace("&", "") for a in mw.menuBar().actions()]
+        res["cinta"] = any(w.objectName() == "SWUI_RibbonTabs" and w.isVisible() for w in mw.findChildren(QtWidgets.QWidget))
+        res["idioma"] = FreeCAD.ParamGet("User parameter:BaseApp/Preferences/General").GetString("Language", "")
+        res["repos"] = FreeCAD.ParamGet("User parameter:BaseApp/Preferences/Addons").GetString("CustomRepositories", "")
+        res["datos"] = FreeCAD.getUserAppDataDir()
+        import swui
+        res["freeworks_en"] = os.path.dirname(os.path.dirname(os.path.abspath(swui.__file__)))
+        from swui.fork import sheet_metal
+        res["sheetmetal"] = sheet_metal.available()
+        import SheetMetalNewUnfolder  # noqa (usa networkx)
+        import networkx
+        res["networkx"] = networkx.__version__
+        # el Administrador de complementos, con su propio código: ¿ve FreeWorks instalado y al día?
+        from addonmanager_workers_startup import CreateAddonListWorker, UpdateChecker
+        from addonmanager_metadata import MetadataReader
+        w = CreateAddonListWorker()
+        w.current_thread = QtCore.QThread.currentThread()
+        w.package_names = []
+        vistos = []
+        w.addon_repo.connect(lambda a: vistos.append(a))
+        w._get_custom_addons()
+        fw = [a for a in vistos if a.name == "FreeWorks"]
+        res["administrador"] = {"visto": bool(fw)}
+        if fw:
+            a = fw[0]
+            res["administrador"]["estado"] = str(a.status())
+            res["administrador"]["instalada"] = str(a.installed_version)
+            # lo que hace el Administrador al buscar actualizaciones sin git: comparar con el package.xml publicado
+            import urllib.request
+            url = "https://raw.githubusercontent.com/wally88ar-coder/FreeWorks/release/package.xml"
+            with urllib.request.urlopen(url, timeout=30) as r:
+                a.metadata = MetadataReader.from_bytes(r.read())
+            c = UpdateChecker()
+            c.git_manager = None  # la PC del amigo no tiene git
+            c.check_package(a)
+            res["administrador"]["despues_de_buscar"] = str(a.status())
+    except Exception:
+        res["error"] = traceback.format_exc()
+
+def fin():
+    medir()
+    with open(OUT, "w", encoding="utf-8") as fh:
+        json.dump(res, fh, ensure_ascii=False)
+    FreeCAD.saveParameter()
+    import ctypes
+    ctypes.windll.kernel32.TerminateProcess(ctypes.c_void_p(-1), 0)
+    os._exit(0)
+
+def cerrar_bienvenida():
+    for b in FreeCADGui.getMainWindow().findChildren(QtWidgets.QPushButton):
+        if b.isVisible() and b.text().strip() in ("Done", "Listo", "Hecho", "Terminado"):
+            b.click()
+            break
+    QtCore.QTimer.singleShot(2500, fin)
+
+QtCore.QTimer.singleShot(7000, cerrar_bienvenida)
+'''
+
+
+def main():
+    ventana = "--ventana" in sys.argv
+    base = tempfile.mkdtemp(prefix="fw_instalador_")
+    print("carpeta:", base)
+    if hay_clave():
+        print("ABORTO: ya hay un 'FreeWorks (prueba)' instalado (de una corrida anterior); desinstalarlo primero.")
+        return 2
+    exe = armar.armar(prueba=True)
+    publicada = version_publicada()
+
+    # A. limpia
+    a = os.path.join(base, "A")
+    codigo = correr(exe, a)
+    mod, paq = mod_de(a), paquetes_de(a)
+    caso("A termina bien", codigo == 0, codigo)
+    caso("A complementos", sorted(os.listdir(mod)) == ["FreeWorks", "sheetmetal"] if os.path.isdir(mod) else False,
+         os.listdir(mod) if os.path.isdir(mod) else "no hay Mod")
+    caso("A networkx", os.path.isfile(os.path.join(paq, "networkx", "__init__.py")))
+    pk = os.path.join(mod, "FreeWorks", "package.xml")
+    caso("A FreeWorks es la publicada (%s)" % publicada, os.path.isfile(pk) and
+         "<version>%s</version>" % publicada in leer(pk))
+    for donde in ("escritorio", "inicio"):
+        lnk = os.path.join(a, donde, "FreeWorks.lnk")
+        destino, icono = acceso(lnk) if os.path.isfile(lnk) else ("", "")
+        caso("A ícono en %s" % donde,
+             os.path.normcase(destino) == os.path.normcase(os.path.join(FREECAD, "bin", "FreeCAD.exe")) and
+             os.path.normcase(icono).startswith(os.path.normcase(os.path.join(a, "app", "FreeWorks.ico"))),
+             (destino, icono))
+    caso("A entrada para desinstalar", hay_clave())
+    res_a = os.path.join(a, "app", "resultado.json")
+    caso("A resultado", os.path.isfile(res_a) and json.loads(leer(res_a)).get("ok") is True)
+
+    # B. otra vez
+    antes = (sorted(os.listdir(mod)), sorted(os.listdir(paq)), sorted(os.listdir(os.path.join(a, "app"))))
+    codigo = correr(exe, a)
+    despues = (sorted(os.listdir(mod)), sorted(os.listdir(paq)), sorted(os.listdir(os.path.join(a, "app"))))
+    caso("B termina bien", codigo == 0, codigo)
+    caso("B no duplica", antes == despues, (antes, despues))
+    hecho = json.loads(leer(res_a)).get("hecho") if os.path.isfile(res_a) else None
+    caso("B actualiza FreeWorks", hecho == ["FreeWorks (actualizado)"], hecho)
+
+    # F. el ícono abre FreeWorks (con ventana)
+    if ventana:
+        r = sonda_ventana(a)
+        caso("F sin errores", "error" not in r, r.get("error"))
+        caso("F arranca en FreeWorks", r.get("banco") == "LikeSolidWorksUIWorkbench" and r.get("cinta"), r.get("banco"))
+        caso("F en castellano", str(r.get("idioma", "")).startswith("Spanish") and "Archivo" in r.get("menus", []),
+             (r.get("idioma"), r.get("menus")))
+        caso("F usa lo instalado", os.path.normcase(r.get("freeworks_en", "")) ==
+             os.path.normcase(os.path.join(mod, "FreeWorks")), r.get("freeworks_en"))
+        caso("F chapa (SheetMetal + networkx)", r.get("sheetmetal") is True and r.get("networkx") == "3.6.1",
+             (r.get("sheetmetal"), r.get("networkx")))
+        caso("F repositorio en el Administrador",
+             "https://github.com/wally88ar-coder/FreeWorks release" in r.get("repos", ""), r.get("repos"))
+        adm = r.get("administrador", {})
+        caso("F el Administrador ve FreeWorks instalado (%s)" % publicada,
+             adm.get("visto") and adm.get("instalada") == publicada, adm)
+        caso("F el Administrador lo ve al día", "NO_UPDATE_AVAILABLE" in str(adm.get("despues_de_buscar")), adm)
+        # con una versión vieja instalada, el Administrador tiene que ofrecer actualizar
+        texto = leer(pk)
+        with open(pk, "w", encoding="utf-8") as fh:
+            fh.write(texto.replace("<version>%s</version>" % publicada, "<version>0.0.1</version>"))
+        r2 = sonda_ventana(a)
+        adm2 = r2.get("administrador", {})
+        caso("F con una versión vieja, el Administrador ofrece actualizar",
+             "UPDATE_AVAILABLE" in str(adm2.get("despues_de_buscar")) and
+             "NO_UPDATE" not in str(adm2.get("despues_de_buscar")), adm2 or r2.get("error"))
+        with open(pk, "w", encoding="utf-8") as fh:
+            fh.write(texto)
+
+    # C. desinstalar
+    caso("C desinstala", desinstalar(a))
+    caso("C saca los complementos", os.path.isdir(mod) and os.listdir(mod) == [], os.listdir(mod) if os.path.isdir(mod) else "")
+    caso("C saca networkx", os.path.isdir(paq) and os.listdir(paq) == [], os.listdir(paq) if os.path.isdir(paq) else "")
+    caso("C saca los íconos", not any(os.path.exists(os.path.join(a, d, "FreeWorks.lnk")) for d in ("escritorio", "inicio")))
+    caso("C saca la carpeta del programa", not os.path.exists(os.path.join(a, "app")),
+         os.listdir(os.path.join(a, "app")) if os.path.exists(os.path.join(a, "app")) else "")
+
+    # D. bajada que falla, E. huella distinta: nada instalado
+    for letra, cambios in (("D", {"FWUrl": "https://github.com/wally88ar-coder/FreeWorks/archive/refs/heads/no-existe.zip"}),
+                           ("E", {"SMSha": "0" * 64})):
+        exe_malo = armar.armar(prueba=True, cambios=cambios, salida_nombre="Instalar-FreeWorks-prueba-" + letra)
+        c = os.path.join(base, letra)
+        codigo = correr(exe_malo, c)
+        caso("%s no termina bien" % letra, codigo != 0, codigo)
+        caso("%s no instala nada" % letra, not os.path.exists(mod_de(c)) or os.listdir(mod_de(c)) == [],
+             os.listdir(mod_de(c)) if os.path.exists(mod_de(c)) else "")
+        caso("%s sin entrada para desinstalar" % letra, not hay_clave())
+        if hay_clave():
+            desinstalar(c)
+
+    malos = [r for r in resultados if not r["ok"]]
+    with open(os.path.join(base, "resultados.json"), "w", encoding="utf-8") as fh:
+        json.dump(resultados, fh, ensure_ascii=False, indent=2)
+    print("\n%d casos: %d BIEN, %d FALLA  (detalle en %s)" % (len(resultados), len(resultados) - len(malos),
+                                                             len(malos), base))
+    if not malos:
+        shutil.rmtree(base, ignore_errors=True)
+    return 1 if malos else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

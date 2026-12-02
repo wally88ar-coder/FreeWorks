@@ -4,6 +4,15 @@ Neueste Version oben. / Newest version first.
 
 ## Unveröffentlicht / Unreleased
 
+**Fork (wally88ar-coder, español)**
+- **Instalador con un clic (01/12):** `Instalar-FreeWorks.exe` (Inno Setup, `tools/fork/instalador/`), adjunto a la
+  página de cada versión. Si falta, baja e instala FreeCAD 1.1.4; pone SheetMetal (versión probada), networkx y la
+  última versión publicada de FreeWorks donde los pone el Administrador de complementos, y deja el ícono FreeWorks
+  en el escritorio y en el menú Inicio. Su desinstalador saca todo lo que puso.
+- **Repositorio para las actualizaciones (01/12):** al arrancar, una vez por configuración, FreeWorks agrega su
+  repositorio (rama release) a los Repositorios personalizados del Administrador de complementos, si está
+  instalado en Mod/FreeWorks y falta; así el Administrador avisa las versiones nuevas sin configurar nada.
+
 ## 0.12.0 — 2026-12-01
 
 **Fork (wally88ar-coder, español)**

@@ -52,22 +52,29 @@ INSTALLED_NAME = "FreeWorks"  # carpeta que usa el Administrador (último pedazo
 REPO_DONE = "FirstRunRepository"  # se revisa UNA vez por configuración
 
 
-def _same_repo(url):
-    """¿Esta URL es la del repositorio de FreeWorks? Como la normaliza el Administrador: sin "/" final, sin ".git";
-    además sin distinguir mayúsculas (GitHub no las distingue)."""
-    url = url.strip().rstrip("/").split(".git")[0].lower()
-    return url == REPO_URL.lower()
+def _url_as_read(line):
+    """La URL de un renglón tal como la saca el Administrador al arrancar (_get_custom_addons, 1.1.4): lo de antes
+    del primer espacio (todo, si no hay espacio), sin una "/" final y cortada en ".git". Un renglón que el Administrador
+    lee mal (tabulador, espacio adelante, ".GIT") no cuenta como presente: así el de FreeWorks igual queda bien."""
+    line = line.rstrip("\r")
+    url = line.split(" ")[0] if " " in line else line
+    if url.endswith("/"):
+        url = url[:-1]
+    return url.split(".git")[0]
 
 
 def merge_repository(text):
-    """Texto de CustomRepositories con el repositorio de FreeWorks agregado. None si ya estaba (con cualquier rama):
-    lo que eligió el usuario no se toca."""
-    lines = [ln for ln in (text or "").split("\n") if ln.strip()]
-    for ln in lines:
-        if _same_repo(ln.strip().split(" ")[0]):
+    """Texto de CustomRepositories con el repositorio de FreeWorks agregado al final. None si ya estaba (con
+    cualquier rama; GitHub no distingue mayúsculas): lo que eligió el usuario no se toca, ni sus renglones vacíos."""
+    text = text or ""
+    for ln in text.split("\n"):
+        if _url_as_read(ln).lower() == REPO_URL.lower():
             return None
-    lines.append("%s %s" % (REPO_URL, REPO_BRANCH))
-    return "\n".join(lines)
+    if text.strip() and not text.endswith("\n"):
+        text += "\n"
+    elif not text.strip():
+        text = ""
+    return text + "%s %s" % (REPO_URL, REPO_BRANCH)
 
 
 def installed_as_addon(package_dir=None, mod_dir=None):
@@ -88,13 +95,12 @@ def apply_repository(package_dir=None, mod_dir=None, own=None, addons=None):
         return False
     if not installed_as_addon(package_dir, mod_dir):
         return False  # copia de desarrollo: no se marca hecho, por si después se instala bien
-    own.SetBool(REPO_DONE, True)
     addons = addons if addons is not None else FreeCAD.ParamGet(ADDONS)
     merged = merge_repository(addons.GetString(CUSTOM_REPOS, ""))
-    if merged is None:
-        return False
-    addons.SetString(CUSTOM_REPOS, merged)
-    return True
+    if merged is not None:
+        addons.SetString(CUSTOM_REPOS, merged)
+    own.SetBool(REPO_DONE, True)  # después de escribir: si algo falla antes, se intenta de nuevo al otro arranque
+    return merged is not None
 
 
 def apply():
