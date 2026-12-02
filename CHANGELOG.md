@@ -4,6 +4,8 @@ Neueste Version oben. / Newest version first.
 
 ## Unveröffentlicht / Unreleased
 
+## 0.12.0 — 2026-12-01
+
 **Fork (wally88ar-coder, español)**
 - **Matrices con muchas copias que se pisan (30/11, #142):** una Matriz lineal o circular con más de 50 instancias
   que se superponen entre sí ya no deja FreeCAD calculando minutos (medido: 200 agujeros en círculo, 12 min):
