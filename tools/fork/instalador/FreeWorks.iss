@@ -75,10 +75,15 @@ Name: "{autodesktop}\FreeWorks"; Filename: "{code:FreeCADExe}"; WorkingDir: "{us
 Name: "{autoprograms}\FreeWorks"; Filename: "{code:FreeCADExe}"; WorkingDir: "{userdocs}"; IconFilename: "{app}\FreeWorks.ico"; Comment: "FreeCAD 1.1.4 con FreeWorks"
 #endif
 
+
 [UninstallDelete]
 Type: files; Name: "{app}\registro.json"
+Type: files; Name: "{app}\registro.ini"
 Type: files; Name: "{app}\instalado.ini"
 Type: files; Name: "{app}\resultado.json"
+Type: files; Name: "{app}\resultado.json.txt"
+Type: files; Name: "{app}\desinstalar.json"
+Type: files; Name: "{app}\desinstalar.json.txt"
 Type: dirifempty; Name: "{app}"
 
 [Code]
@@ -87,7 +92,8 @@ const
 
 var
   PaginaBajada: TDownloadWizardPage;
-  FCCarpeta, FCDesinstalador: String;
+  PaginaTrabajo: TOutputMarqueeProgressWizardPage;
+  FCCarpeta, FCDesinstalador, Avisos: String;
   FCNuestro: Boolean;
 
 function Prueba(): Boolean;
@@ -97,6 +103,11 @@ begin
 #else
   Result := False;
 #endif
+end;
+
+function Ini(): String;
+begin
+  Result := ExpandConstant('{app}\instalado.ini');
 end;
 
 function SinComillas(S: String): String;
@@ -114,10 +125,11 @@ var
   I: Integer;
 begin
   Result := False;
-  Raices[0] := HKLM64;
-  Raices[1] := HKCU;
+  Raices[0] := HKCU;
+  Raices[1] := HKLM64;
   for I := 0 to 1 do
   begin
+    Version := '';
     if RegQueryStringValue(Raices[I], CLAVE_FC, 'UninstallString', Desinst) then
     begin
       RegQueryStringValue(Raices[I], CLAVE_FC, 'DisplayVersion', Version);
@@ -131,6 +143,24 @@ begin
         Exit;
       end;
     end;
+  end;
+end;
+
+{ FreeCAD que puso este instalador en una corrida anterior (anotado apenas se instaló): se sigue usando ese, y al
+  desinstalar se saca ese (nunca otro 1.1.4 que haya instalado después el usuario). }
+function FreeCADNuestroAnterior(): Boolean;
+var
+  Carpeta: String;
+begin
+  Result := False;
+  if GetIniString('FreeWorks', 'freecad_nuestro', '0', Ini()) <> '1' then
+    Exit;
+  Carpeta := GetIniString('FreeWorks', 'freecad_carpeta', '', Ini());
+  if (Carpeta <> '') and FileExists(Carpeta + '\bin\FreeCAD.exe') and FileExists(Carpeta + '\bin\python.exe') then
+  begin
+    FCCarpeta := Carpeta;
+    FCDesinstalador := GetIniString('FreeWorks', 'freecad_desinstalador', '', Ini());
+    Result := True;
   end;
 end;
 
@@ -166,6 +196,20 @@ begin
     Result := ExpandConstant('{userappdata}') + '\FreeCAD\v1-1\Mod';
 end;
 
+{ Carpeta nueva para FreeCAD: el instalador de FreeCAD en silencio VACÍA la carpeta si ya tiene algo. }
+function CarpetaParaFreeCAD(): String;
+var
+  I: Integer;
+begin
+  Result := ExpandConstant('{localappdata}') + '\Programs\FreeCAD {#FCVersion}';
+  I := 2;
+  while DirExists(Result) do
+  begin
+    Result := ExpandConstant('{localappdata}') + '\Programs\FreeCAD {#FCVersion} (' + IntToStr(I) + ')';
+    I := I + 1;
+  end;
+end;
+
 { ¿Está abierto FreeCAD? (por WMI; si no se puede preguntar, se sigue) }
 function FreeCADAbierto(): Boolean;
 var
@@ -181,6 +225,19 @@ begin
   end;
 end;
 
+{ Espera a que se cierre FreeCAD. False si el usuario cancela (o si corre en silencio: no hay a quién preguntar). }
+function EsperarFreeCADCerrado(): Boolean;
+begin
+  Result := True;
+  while FreeCADAbierto() do
+    if SuppressibleMsgBox('FreeCAD está abierto. Ciérrelo (guardando lo que necesite) y toque Aceptar para seguir.',
+                          mbInformation, MB_OKCANCEL, IDCANCEL) = IDCANCEL then
+    begin
+      Result := False;
+      Exit;
+    end;
+end;
+
 function InitializeSetup(): Boolean;
 var
   Otra: String;
@@ -188,18 +245,16 @@ begin
   Result := True;
   if Prueba() then
     Exit;
-  while FreeCADAbierto() do
-    if MsgBox('FreeCAD está abierto. Ciérrelo (guardando lo que necesite) y toque Aceptar para seguir.',
-              mbInformation, MB_OKCANCEL) = IDCANCEL then
-    begin
-      Result := False;
-      Exit;
-    end;
+  if not EsperarFreeCADCerrado() then
+  begin
+    Result := False;
+    Exit;
+  end;
   if (not BuscarFreeCAD()) and OtroFreeCAD11(Otra) then
   begin
-    MsgBox('Hay instalado FreeCAD ' + Otra + '. FreeWorks necesita FreeCAD {#FCVersion}.' + #13#10 + #13#10 +
+    SuppressibleMsgBox('Hay instalado FreeCAD ' + Otra + '. FreeWorks necesita FreeCAD {#FCVersion}.' + #13#10 + #13#10 +
            'Desinstale FreeCAD ' + Otra + ' desde "Agregar o quitar programas" (sin borrar la configuración) ' +
-           'y vuelva a ejecutar este instalador.', mbError, MB_OK);
+           'y vuelva a ejecutar este instalador.', mbError, MB_OK, IDOK);
     Result := False;
   end;
 end;
@@ -207,20 +262,23 @@ end;
 procedure InitializeWizard();
 begin
   PaginaBajada := CreateDownloadPage('Bajando lo necesario', 'Bajando FreeCAD, SheetMetal y FreeWorks...', nil);
+  PaginaTrabajo := CreateOutputMarqueeProgressPage('Instalando', 'Esto puede tardar unos minutos.');
 end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;
+var
+  Intento: Integer;
+  Listo: Boolean;
 begin
   Result := True;
   if CurPageID <> wpReady then
     Exit;
-  FCNuestro := False;
   PaginaBajada.Clear;
-  if not BuscarFreeCAD() then
+  if not (FreeCADNuestroAnterior() or BuscarFreeCAD()) then
   begin
     if Prueba() then
     begin
-      MsgBox('Modo de prueba: hace falta FreeCAD {#FCVersion} instalado.', mbError, MB_OK);
+      SuppressibleMsgBox('Modo de prueba: hace falta FreeCAD {#FCVersion} instalado.', mbError, MB_OK, IDOK);
       Result := False;
       Exit;
     end;
@@ -231,139 +289,224 @@ begin
   PaginaBajada.Add('{#FWUrl}', 'freeworks.zip', '');
   PaginaBajada.Show;
   try
-    try
-      PaginaBajada.Download;
-    except
-      SuppressibleMsgBox('No se pudo bajar lo necesario. Revise la conexión a internet y vuelva a intentar.' + #13#10 + #13#10 +
-                         'Detalle: ' + GetExceptionMessage, mbError, MB_OK, IDOK);
-      Result := False;
+    { hasta 3 intentos: una conexión que se corta un momento no debería frenar todo (visto el 01/12 con PyPI).
+      Sin Break adentro de try: en el Pascal de Inno no sale del ciclo (visto el 01/12: bajaba sin parar). }
+    Intento := 1;
+    Listo := False;
+    while not Listo do
+    begin
+      try
+        PaginaBajada.Download;
+        Listo := True;
+      except
+        if (Intento >= 3) or PaginaBajada.AbortedByUser then
+        begin
+          if not PaginaBajada.AbortedByUser then
+            SuppressibleMsgBox('No se pudo bajar lo necesario. Revise la conexión a internet y vuelva a intentar.' + #13#10 + #13#10 +
+                               'Detalle: ' + GetExceptionMessage, mbError, MB_OK, IDOK);
+          Result := False;
+          Listo := True;
+        end
+        else
+        begin
+          Log('Bajada cortada (intento ' + IntToStr(Intento) + '): ' + GetExceptionMessage);
+          Intento := Intento + 1;
+        end;
+      end;
     end;
   finally
     PaginaBajada.Hide;
   end;
 end;
 
-{ Lo que dice el ayudante en su JSON ("error"), sin leer JSON de verdad. }
-function ErrorDelAyudante(Ruta: String): String;
+{ El mensaje que dejó el ayudante (<salida>.txt, en la página de códigos de Windows). }
+function MensajeDelAyudante(Salida: String): String;
 var
   Texto: AnsiString;
-  P: Integer;
 begin
   Result := '';
-  if not LoadStringFromFile(Ruta, Texto) then
-    Exit;
-  P := Pos('"error": "', Texto);
-  if P > 0 then
+  if LoadStringFromFile(Salida + '.txt', Texto) then
+    Result := Trim(String(Texto));
+end;
+
+function InstalarFreeCAD(): String;
+var
+  Codigo: Integer;
+  Destino: String;
+begin
+  Result := '';
+  { para este usuario, en silencio (NSIS: /S, /CurrentUser; /D va último y sin comillas). ShellExec: pide permiso si
+    el instalador de FreeCAD lo necesita }
+  Destino := CarpetaParaFreeCAD();
+  PaginaTrabajo.SetText('Instalando FreeCAD {#FCVersion}...', 'Puede tardar varios minutos.');
+  if not ShellExec('', ExpandConstant('{tmp}\freecad-instalador.exe'), '/S /CurrentUser /D=' + Destino, '',
+                   SW_SHOW, ewWaitUntilTerminated, Codigo) or not BuscarFreeCAD() then
   begin
-    Result := Copy(Texto, P + 10, Length(Texto));
-    P := Pos('"', Result);
-    if P > 0 then
-      Result := Copy(Result, 1, P - 1);
+    Result := 'No se pudo instalar FreeCAD {#FCVersion} (código ' + IntToStr(Codigo) + ').';
+    Exit;
   end;
+  FCNuestro := True;
+  { anotado YA: si después algo falla y se vuelve a ejecutar, se sabe que este FreeCAD lo puso el instalador }
+  ForceDirectories(ExpandConstant('{app}'));
+  SetIniString('FreeWorks', 'freecad_nuestro', '1', Ini());
+  SetIniString('FreeWorks', 'freecad_carpeta', FCCarpeta, Ini());
+  SetIniString('FreeWorks', 'freecad_desinstalador', FCDesinstalador, Ini());
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   Codigo: Integer;
-  Destino, Tmp, Args, Salida: String;
+  Tmp, Args, Salida, Mensaje: String;
 begin
   Result := '';
+  Avisos := '';
   Tmp := ExpandConstant('{tmp}');
-  if not BuscarFreeCAD() then
-  begin
-    { FreeCAD 1.1.4 para este usuario, en silencio (NSIS: /S, /CurrentUser; /D va último y sin comillas) }
-    Destino := ExpandConstant('{localappdata}') + '\Programs\FreeCAD {#FCSerie}';
-    WizardForm.PreparingLabel.Caption := 'Instalando FreeCAD {#FCVersion} (unos minutos)...';
-    if not ShellExec('', Tmp + '\freecad-instalador.exe', '/S /CurrentUser /D=' + Destino, '',
-                     SW_SHOW, ewWaitUntilTerminated, Codigo) or not BuscarFreeCAD() then
+  PaginaTrabajo.Show;
+  PaginaTrabajo.Animate;
+  try
+    FCNuestro := FreeCADNuestroAnterior();
+    if not FCNuestro and not BuscarFreeCAD() then
     begin
-      Result := 'No se pudo instalar FreeCAD {#FCVersion} (código ' + IntToStr(Codigo) + ').';
-      Exit;
+      Result := InstalarFreeCAD();
+      if Result <> '' then
+        Exit;
     end;
-    FCNuestro := True;
-  end;
-  WizardForm.PreparingLabel.Caption := 'Instalando SheetMetal y FreeWorks...';
-  ExtractTemporaryFile('instalar_freeworks.py');
-  ExtractTemporaryFile('fuentes.json');
-  Salida := Tmp + '\resultado.json';
-  Args := '-I "' + Tmp + '\instalar_freeworks.py" instalar' +
-          ' --mod "' + CarpetaMod() + '"' +
-          ' --registro "' + ExpandConstant('{app}') + '\registro.json"' +
-          ' --sheetmetal "' + Tmp + '\sheetmetal.zip"' +
-          ' --networkx "' + Tmp + '\networkx.whl"' +
-          ' --freeworks "' + Tmp + '\freeworks.zip"' +
-          ' --fuentes "' + Tmp + '\fuentes.json"' +
-          ' --freecad-carpeta "' + FCCarpeta + '"' +
-          ' --freecad-desinstalador "' + FCDesinstalador + '"' +
-          ' --salida "' + Salida + '"';
-  if FCNuestro then
-    Args := Args + ' --freecad-nuestro 1'
-  else
-    Args := Args + ' --freecad-nuestro 0';
-  if not Exec(FCCarpeta + '\bin\python.exe', Args, Tmp, SW_HIDE, ewWaitUntilTerminated, Codigo) or (Codigo <> 0) then
-  begin
-    Result := 'No se pudo terminar la instalación: ' + ErrorDelAyudante(Salida) + ' (código ' + IntToStr(Codigo) + ')';
+    PaginaTrabajo.SetText('Instalando SheetMetal y FreeWorks...', '');
+    ExtractTemporaryFile('instalar_freeworks.py');
+    ExtractTemporaryFile('fuentes.json');
+    Salida := ExpandConstant('{app}') + '\resultado.json';
+    ForceDirectories(ExpandConstant('{app}'));
+    DeleteFile(Salida);
+    DeleteFile(Salida + '.txt');
+    Args := '-I "' + Tmp + '\instalar_freeworks.py" instalar' +
+            ' --mod "' + CarpetaMod() + '"' +
+            ' --registro "' + ExpandConstant('{app}') + '\registro.json"' +
+            ' --sheetmetal "' + Tmp + '\sheetmetal.zip"' +
+            ' --networkx "' + Tmp + '\networkx.whl"' +
+            ' --freeworks "' + Tmp + '\freeworks.zip"' +
+            ' --fuentes "' + Tmp + '\fuentes.json"' +
+            ' --freecad-carpeta "' + FCCarpeta + '"' +
+            ' --freecad-desinstalador "' + FCDesinstalador + '"' +
+            ' --salida "' + Salida + '"';
     if FCNuestro then
-      Result := Result + #13#10 + 'FreeCAD {#FCVersion} sí quedó instalado.';
+      Args := Args + ' --freecad-nuestro 1'
+    else
+      Args := Args + ' --freecad-nuestro 0';
+    if not Exec(FCCarpeta + '\bin\python.exe', Args, Tmp, SW_HIDE, ewWaitUntilTerminated, Codigo) then
+      Codigo := -1;
+    Mensaje := MensajeDelAyudante(Salida);
+    if Codigo <> 0 then
+    begin
+      if Mensaje = '' then
+        Mensaje := 'el ayudante de instalación no dejó explicación';
+      Result := 'No se pudo terminar la instalación: ' + Mensaje + ' (código ' + IntToStr(Codigo) + ').';
+      if FCNuestro then
+        Result := Result + #13#10 + #13#10 + 'FreeCAD {#FCVersion} sí quedó instalado. Vuelva a ejecutar este instalador.';
+    end
+    else
+      Avisos := Mensaje;
+  finally
+    PaginaTrabajo.Hide;
   end;
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
-var
-  Ini: String;
 begin
   if CurStep = ssPostInstall then
   begin
-    Ini := ExpandConstant('{app}\instalado.ini');
-    SetIniString('FreeWorks', 'python', FCCarpeta + '\bin\python.exe', Ini);
-    { una segunda corrida no olvida que FreeCAD lo puso este instalador }
-    if FCNuestro or (GetIniString('FreeWorks', 'freecad_nuestro', '0', Ini) = '1') then
-      SetIniString('FreeWorks', 'freecad_nuestro', '1', Ini)
-    else
-      SetIniString('FreeWorks', 'freecad_nuestro', '0', Ini);
-    SetIniString('FreeWorks', 'freecad_carpeta', FCCarpeta, Ini);
-    SetIniString('FreeWorks', 'freecad_desinstalador', FCDesinstalador, Ini);
-    FileCopy(ExpandConstant('{tmp}\resultado.json'), ExpandConstant('{app}\resultado.json'), False);
+    SetIniString('FreeWorks', 'python', FCCarpeta + '\bin\python.exe', Ini());
+    SetIniString('FreeWorks', 'mod', CarpetaMod(), Ini());
+    if not FCNuestro then
+    begin
+      { FreeCAD que ya estaba: se anota para usar su Python, pero nunca se desinstala }
+      SetIniString('FreeWorks', 'freecad_nuestro', '0', Ini());
+      SetIniString('FreeWorks', 'freecad_carpeta', FCCarpeta, Ini());
+      SetIniString('FreeWorks', 'freecad_desinstalador', '', Ini());
+    end;
   end;
+end;
+
+procedure CurPageChanged(CurPageID: Integer);
+begin
+  if (CurPageID = wpFinished) and (Avisos <> '') then
+    WizardForm.FinishedLabel.Caption := WizardForm.FinishedLabel.Caption + #13#10 + #13#10 + 'Avisos:' + #13#10 + Avisos;
 end;
 
 function InitializeUninstall(): Boolean;
 begin
   Result := True;
-  if Prueba() then
+  if not Prueba() then
+    Result := EsperarFreeCADCerrado();
+end;
+
+{ Sin Python (FreeCAD ya desinstalado) o si el ayudante falla: lo mismo, desde el resumen registro.ini. }
+procedure DesinstalarSinPython();
+var
+  Reg, Mod_, Paquetes, Lista, Nombre: String;
+  P: Integer;
+begin
+  Reg := ExpandConstant('{app}\registro.ini');
+  Mod_ := GetIniString('registro', 'mod', '', Reg);
+  Paquetes := GetIniString('registro', 'paquetes', '', Reg);
+  if (Mod_ = '') or (CompareText(ExtractFileName(RemoveBackslashUnlessRoot(Mod_)), 'Mod') <> 0) or not DirExists(Mod_) then
     Exit;
-  while FreeCADAbierto() do
-    if MsgBox('FreeCAD está abierto. Ciérrelo y toque Aceptar para seguir.', mbInformation, MB_OKCANCEL) = IDCANCEL then
+  if (GetIniString('registro', 'freeworks', '0', Reg) = '1') and FileExists(Mod_ + '\FreeWorks\package.xml')
+     and not DirExists(Mod_ + '\FreeWorks\.git') and not FileExists(Mod_ + '\FreeWorks\.git') then
+    DelTree(Mod_ + '\FreeWorks', True, True, True);
+  if (GetIniString('registro', 'sheetmetal', '0', Reg) = '1') and FileExists(Mod_ + '\sheetmetal\package.xml') then
+    DelTree(Mod_ + '\sheetmetal', True, True, True);
+  { networkx: solo si no queda ningún SheetMetal que lo use }
+  Lista := GetIniString('registro', 'networkx', '', Reg);
+  if (Lista <> '') and (Paquetes <> '') and not DirExists(Mod_ + '\sheetmetal') then
+    while Lista <> '' do
     begin
-      Result := False;
-      Exit;
+      P := Pos('|', Lista);
+      if P > 0 then
+      begin
+        Nombre := Copy(Lista, 1, P - 1);
+        Delete(Lista, 1, P);
+      end
+      else
+      begin
+        Nombre := Lista;
+        Lista := '';
+      end;
+      if (Nombre <> '') and (Nombre <> '.') and (Nombre <> '..') and (Pos('\', Nombre) = 0) and (Pos('/', Nombre) = 0)
+         and (Pos(':', Nombre) = 0) and DirExists(Paquetes + '\' + Nombre) then
+        DelTree(Paquetes + '\' + Nombre, True, True, True);
     end;
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
-  Ini, Python, Desinst, Carpeta: String;
+  Python, Desinst, Carpeta: String;
   Codigo: Integer;
 begin
   if CurUninstallStep <> usUninstall then
     Exit;
-  Ini := ExpandConstant('{app}\instalado.ini');
-  Python := GetIniString('FreeWorks', 'python', '', Ini);
+  Python := GetIniString('FreeWorks', 'python', '', Ini());
+  Codigo := -1;
   if FileExists(Python) then
-    Exec(Python, '-I "' + ExpandConstant('{app}') + '\instalar_freeworks.py" desinstalar --registro "' +
-         ExpandConstant('{app}') + '\registro.json" --salida "' + ExpandConstant('{app}') + '\resultado.json"',
-         ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, Codigo);
-  if (not Prueba()) and (GetIniString('FreeWorks', 'freecad_nuestro', '0', Ini) = '1') then
+    if not Exec(Python, '-I "' + ExpandConstant('{app}') + '\instalar_freeworks.py" desinstalar --registro "' +
+                ExpandConstant('{app}') + '\registro.json" --salida "' + ExpandConstant('{app}') + '\desinstalar.json"',
+                ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, Codigo) then
+      Codigo := -1;
+  if Codigo <> 0 then
+    DesinstalarSinPython();
+  if (not Prueba()) and (GetIniString('FreeWorks', 'freecad_nuestro', '0', Ini()) = '1') then
   begin
-    Desinst := GetIniString('FreeWorks', 'freecad_desinstalador', '', Ini);
-    Carpeta := GetIniString('FreeWorks', 'freecad_carpeta', '', Ini);
-    { _?= hace que el desinstalador de NSIS espere (no se copia a otra carpeta): borra todo menos a sí mismo.
-      Después se borra solo ese archivo y la carpeta si quedó vacía (nunca un borrado entero de una carpeta). }
+    Desinst := GetIniString('FreeWorks', 'freecad_desinstalador', '', Ini());
+    Carpeta := GetIniString('FreeWorks', 'freecad_carpeta', '', Ini());
     if FileExists(Desinst) and (Carpeta <> '') and (CompareText(ExtractFileDir(Desinst), Carpeta) = 0) then
     begin
-      Exec(Desinst, '/S _?=' + Carpeta, '', SW_SHOW, ewWaitUntilTerminated, Codigo);
-      DeleteFile(Desinst);
-      RemoveDir(Carpeta);
+      { _?= hace que el desinstalador de NSIS espere (no se copia a otra carpeta) y deja solo a sí mismo; ShellExec:
+        pide permiso si hace falta. El desinstalador y la carpeta vacía se borran solo si FreeCAD ya no figura. }
+      ShellExec('', Desinst, '/S _?=' + Carpeta, '', SW_SHOW, ewWaitUntilTerminated, Codigo);
+      if not RegKeyExists(HKCU, CLAVE_FC) and not FileExists(Carpeta + '\bin\FreeCAD.exe') then
+      begin
+        DeleteFile(Desinst);
+        RemoveDir(Carpeta);
+      end;
     end;
   end;
 end;

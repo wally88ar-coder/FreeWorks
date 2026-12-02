@@ -205,10 +205,199 @@ def prueba():
     assert os.listdir(mod) == []
     mal = list(args)
     mal[mal.index("--freeworks") + 1] = danado
-    assert ins.main(mal) == 2
+    assert ins.main(mal) == ins.COD_ERROR
     with open(salida, encoding="utf-8") as fh:
         res = json.load(fh)
     assert res["ok"] is False and "dañado" in res["error"], res
+    with open(salida + ".txt", encoding="mbcs") as fh:  # lo que lee el instalador (página de códigos de Windows)
+        assert "dañado" in fh.read()
+
+    # --- revisión del 01/12 (agente revisor) ---
+    # falla a mitad (FreeWorks con package.xml de otro: pasa la revisión previa, falla al ponerlo): no queda nada
+    mod = nuevo_mod(base, "a_mitad")
+    reg = os.path.join(base, "a_mitad", "registro.json")
+    ajeno = hacer_zip(os.path.join(malos, "ajeno.zip"), {"Otro-main/package.xml": PKG % ("Otro", "1")})
+    try:
+        ins.instalar(mod, reg, sm, nx, ajeno, h)
+        raise AssertionError("instaló un FreeWorks que no es")
+    except ins.ErrorInstalacion:
+        pass
+    assert contenido(mod) == ([], []), contenido(mod)
+    assert not os.path.exists(reg), "anotó en el registro algo que sacó"
+    assert sorted(os.listdir(os.path.dirname(mod))) == ["AdditionalPythonPackages", "Mod"], \
+        os.listdir(os.path.dirname(mod))  # ni temporales al lado de Mod
+    # al reemplazar FreeWorks, nada queda adentro de Mod (FreeCAD cargaría dos), y un resto viejo no confunde
+    mod = nuevo_mod(base, "reemplazo")
+    reg = os.path.join(base, "reemplazo", "registro.json")
+    resto = os.path.join(mod, "FreeWorks.anterior-20261201")
+    os.makedirs(resto)
+    with open(os.path.join(resto, "package.xml"), "w", encoding="utf-8") as fh:
+        fh.write(PKG % ("FreeWorks", "0.11.0"))
+    ins.instalar(mod, reg, sm, nx, fw, h)
+    r = ins.instalar(mod, reg, sm, nx, fw2, h)
+    assert r["hecho"] == ["FreeWorks (actualizado)"], r
+    assert sorted(os.listdir(mod)) == ["FreeWorks", "FreeWorks.anterior-20261201", "sheetmetal"], os.listdir(mod)
+    assert sorted(os.listdir(os.path.dirname(mod))) == ["AdditionalPythonPackages", "Mod"], \
+        os.listdir(os.path.dirname(mod))
+    # manifest roto: no frena ni se toca
+    mod = nuevo_mod(base, "manifest_roto")
+    with open(os.path.join(mod, "manifest.json"), "w", encoding="utf-8") as fh:
+        fh.write("{roto")
+    r = ins.instalar(mod, os.path.join(base, "manifest_roto", "registro.json"), sm, nx, fw, h)
+    assert "SheetMetal" in r["hecho"]
+    with open(os.path.join(mod, "manifest.json"), encoding="utf-8") as fh:
+        assert fh.read() == "{roto"
+    # lo ajeno en Mod y en la carpeta de paquetes sobrevive a instalar y desinstalar; networkx queda si queda un
+    # SheetMetal del usuario que lo usa
+    mod = nuevo_mod(base, "ajeno")
+    reg = os.path.join(base, "ajeno", "registro.json")
+    os.makedirs(os.path.join(mod, "OtroBanco"))
+    paquetes = ins.carpeta_paquetes(mod)
+    os.makedirs(os.path.join(paquetes, "otra_lib"))
+    ins.instalar(mod, reg, sm, nx, fw, h)
+    propio = os.path.join(mod, "SheetMetal-del-usuario")  # aparece después (lo instaló el usuario)
+    os.makedirs(propio)
+    with open(os.path.join(propio, "package.xml"), "w", encoding="utf-8") as fh:
+        fh.write(PKG % ("SheetMetal Workbench", "0.9"))
+    r = ins.desinstalar(reg)
+    assert "networkx" not in r["sacado"] and r["avisos"], r
+    assert sorted(os.listdir(mod)) == ["OtroBanco", "SheetMetal-del-usuario"], os.listdir(mod)
+    assert sorted(os.listdir(paquetes)) == ["networkx", "networkx-3.6.1.dist-info", "otra_lib"], os.listdir(paquetes)
+    # registros que faltan, rotos o tocados a mano: no se saca nada
+    victima = os.path.join(base, "victima")
+    os.makedirs(os.path.join(victima, "FreeWorks"))
+    os.makedirs(os.path.join(victima, "sheetmetal"))
+    for i, contenido_reg in enumerate((None, "{roto", json.dumps({"mod": victima, "instalado": {
+            "freeworks": True, "sheetmetal": True, "networkx": ["..", "/x", "C:\\Windows"]}}),
+            json.dumps({"mod": 5, "instalado": []}))):
+        reg = os.path.join(base, "reg_raro%d.json" % i)
+        if contenido_reg is not None:
+            with open(reg, "w", encoding="utf-8") as fh:
+                fh.write(contenido_reg)
+        r = ins.desinstalar(reg)
+        assert r["sacado"] == [], (i, r)
+    assert sorted(os.listdir(victima)) == ["FreeWorks", "sheetmetal"], "borró fuera de una carpeta Mod"
+    # rutas con espacios y tildes, por la línea de comandos
+    mod = nuevo_mod(base, "José Núñez con espacios")
+    reg = os.path.join(base, "José Núñez con espacios", "app", "registro.json")
+    args = ["instalar", "--mod", mod, "--registro", reg, "--sheetmetal", sm, "--networkx", nx, "--freeworks", fw,
+            "--salida", os.path.join(base, "José Núñez con espacios", "resultado.json")]
+    assert ins.main(args) == 0
+    assert sorted(os.listdir(mod)) == ["FreeWorks", "sheetmetal"]
+    import configparser
+    ini = configparser.ConfigParser(interpolation=None)
+    ini.read(os.path.splitext(reg)[0] + ".ini", encoding="mbcs")
+    assert ini["registro"]["mod"] == os.path.normpath(mod) and ini["registro"]["freeworks"] == "1", dict(ini["registro"])
+    assert ini["registro"]["networkx"] == "networkx|networkx-3.6.1.dist-info", dict(ini["registro"])
+    assert ins.main(["desinstalar", "--registro", reg]) == 0 and os.listdir(mod) == []
+
+    # --- casos del agente atacante (01/12) ---
+    def escribir(ruta, texto):
+        os.makedirs(os.path.dirname(ruta), exist_ok=True)
+        with open(ruta, "w", encoding="utf-8") as fh:
+            fh.write(texto)
+
+    # desinstalar dos veces: lo que el usuario puso después no se toca
+    mod = nuevo_mod(base, "dos_veces")
+    reg = os.path.join(base, "dos_veces", "registro.json")
+    ins.instalar(mod, reg, sm, nx, fw, h)
+    ins.desinstalar(reg)
+    escribir(os.path.join(mod, "FreeWorks", "package.xml"), PKG % ("FreeWorks", "0.20"))
+    escribir(os.path.join(mod, "sheetmetal", "package.xml"), PKG % ("SheetMetal Workbench", "0.9"))
+    paquetes = ins.carpeta_paquetes(mod)
+    escribir(os.path.join(paquetes, "networkx", "__init__.py"), "# del usuario\n")
+    r = ins.desinstalar(reg)
+    assert r["sacado"] == [], r
+    assert sorted(os.listdir(mod)) == ["FreeWorks", "sheetmetal"] and os.listdir(paquetes) == ["networkx"]
+
+    # lo que el usuario cambió por algo suyo (sin el package.xml de lo instalado) no se borra
+    mod = nuevo_mod(base, "cambiado")
+    reg = os.path.join(base, "cambiado", "registro.json")
+    ins.instalar(mod, reg, sm, nx, fw, h)
+    for n in ("FreeWorks", "sheetmetal"):
+        shutil.rmtree(os.path.join(mod, n))
+        escribir(os.path.join(mod, n, "mio.txt"), "mío")
+    r = ins.desinstalar(reg)
+    assert "FreeWorks" not in r["sacado"] and "SheetMetal" not in r["sacado"], r
+    assert all(os.path.isfile(os.path.join(mod, n, "mio.txt")) for n in ("FreeWorks", "sheetmetal"))
+
+    # solo lectura: se saca igual; un archivo abierto: se avisa y no se cuenta como sacado
+    mod = nuevo_mod(base, "trabado")
+    reg = os.path.join(base, "trabado", "registro.json")
+    ins.instalar(mod, reg, sm, nx, fw, h)
+    os.chmod(os.path.join(mod, "sheetmetal", "InitGui.py"), 0o444)
+    abierto = open(os.path.join(mod, "FreeWorks", "InitGui.py"), "rb")
+    try:
+        r = ins.desinstalar(reg)
+    finally:
+        abierto.close()
+    assert "SheetMetal" in r["sacado"] and not os.path.exists(os.path.join(mod, "sheetmetal")), r
+    assert "FreeWorks" not in r["sacado"] and any("No se pudo sacar FreeWorks" in a for a in r["avisos"]), r
+    assert not os.path.exists(os.path.join(os.path.dirname(mod), ins.TEMPORAL))
+
+    # una carpeta FreeWorks del usuario que no es FreeWorks: no se reemplaza (ni se pierde lo suyo)
+    mod = nuevo_mod(base, "carpeta_ajena")
+    escribir(os.path.join(mod, "FreeWorks", "trabajo.py"), "# mío\n")
+    r = ins.instalar(mod, os.path.join(base, "carpeta_ajena", "registro.json"), sm, nx, fw, h)
+    assert not any(x.startswith("FreeWorks") for x in r["hecho"]) and any("no es una instalación" in a
+                                                                            for a in r["avisos"]), r
+    assert os.listdir(os.path.join(mod, "FreeWorks")) == ["trabajo.py"]
+
+    # huella vacía o mal escrita: no se instala
+    for mala in ("", "abc", None):
+        mod = nuevo_mod(base, "huella_%r" % (mala,))
+        try:
+            ins.instalar(mod, os.path.join(os.path.dirname(mod), "r.json"), sm, nx, fw,
+                         {"sheetmetal": mala, "networkx": h["networkx"]})
+            raise AssertionError("instaló con la huella %r" % (mala,))
+        except ins.ErrorInstalacion:
+            pass
+        assert contenido(mod) == ([], []), mala
+
+    # dist-info de networkx del usuario y renglón de SheetMetal que ya estaba en el manifest: no se pisan ni se sacan
+    mod = nuevo_mod(base, "previos")
+    reg = os.path.join(base, "previos", "registro.json")
+    paquetes = ins.carpeta_paquetes(mod)
+    escribir(os.path.join(paquetes, "networkx-3.6.1.dist-info", "METADATA"), "del usuario")
+    escribir(os.path.join(mod, "manifest.json"), json.dumps({"sheetmetal": {"addon_id": "sheetmetal", "suyo": 1}}))
+    ins.instalar(mod, reg, sm, nx, fw, h)
+    with open(os.path.join(paquetes, "networkx-3.6.1.dist-info", "METADATA"), encoding="utf-8") as fh:
+        assert fh.read() == "del usuario"
+    ins.desinstalar(reg)
+    assert os.listdir(paquetes) == ["networkx-3.6.1.dist-info"], os.listdir(paquetes)
+    with open(os.path.join(mod, "manifest.json"), encoding="utf-8") as fh:
+        assert json.load(fh)["sheetmetal"]["suyo"] == 1
+
+    # <name> comentado: no confunde
+    comentado = '<?xml version="1.0"?>\n<package>\n<!-- <name>Otro</name> -->\n<name>FreeWorks</name>\n</package>\n'
+    fw_com = hacer_zip(os.path.join(malos, "fw_com.zip"), {"FreeWorks-release/package.xml": comentado})
+    mod = nuevo_mod(base, "comentado")
+    escribir(os.path.join(mod, "Copia-dev", "package.xml"), comentado)
+    r = ins.instalar(mod, os.path.join(base, "comentado", "r.json"), sm, nx, fw_com, h)
+    assert any("desarrollo" in a for a in r["avisos"]) and "FreeWorks" not in os.listdir(mod), r
+
+    # zip de GitHub con algo suelto en la raíz, o dos raíces: no es el esperado
+    for nombre, archivos in (("suelto", {"FreeWorks-release/package.xml": PKG % ("FreeWorks", "1"), "suelto.txt": "x"}),
+                             ("dos", {"FreeWorks-release/package.xml": PKG % ("FreeWorks", "1"),
+                                      "Otra/package.xml": PKG % ("FreeWorks", "1")})):
+        z = hacer_zip(os.path.join(malos, nombre + ".zip"), archivos)
+        mod = nuevo_mod(base, "raiz_" + nombre)
+        try:
+            ins.instalar(mod, os.path.join(base, "raiz_" + nombre, "r.json"), sm, nx, z, h)
+            raise AssertionError("aceptó el zip " + nombre)
+        except ins.ErrorInstalacion as e:
+            assert "no es el esperado" in str(e), str(e)
+        assert contenido(mod) == ([], [])
+
+    # una carpeta que no es Mod: no se instala ahí
+    otra = os.path.join(base, "Documentos")
+    os.makedirs(otra)
+    try:
+        ins.instalar(otra, os.path.join(base, "r_doc.json"), sm, nx, fw, h)
+        raise AssertionError("instaló en una carpeta que no es Mod")
+    except ins.ErrorInstalacion:
+        pass
+    assert os.listdir(otra) == [] and not os.path.exists(os.path.join(base, "AdditionalPythonPackages"))
     shutil.rmtree(base, ignore_errors=True)
 
 

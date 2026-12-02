@@ -16,6 +16,9 @@ Casos (qué tiene que pasar):
   B. otra vez: termina bien, no duplica nada, actualiza FreeWorks.
   C. desinstalar: saca todo lo que puso (complementos, íconos, entrada, carpeta del programa).
   D. bajada que falla (FreeWorks con una dirección rota) y E. huella distinta (SheetMetal): no instala nada.
+  G. el ayudante rechaza lo bajado después de poner SheetMetal y networkx: no queda nada y su mensaje llega.
+  H. desinstalar sin el Python de FreeCAD (FreeCAD ya desinstalado): saca lo mismo, desde Inno.
+  Lo ajeno en Mod y en la carpeta de paquetes tiene que sobrevivir a todo. Cada corrida tiene 5 minutos de tope.
   --ventana (solo si no hay otro FreeCAD de prueba abierto): F. abre FreeCAD 1.1.4 con la configuración de la
      prueba como lo haría el ícono y revisa que arranque en FreeWorks, en castellano, con SheetMetal andando y el
      repositorio en el Administrador de complementos, que el Administrador vea FreeWorks instalado y al día.
@@ -48,9 +51,13 @@ def caso(nombre, ok, detalle=""):
 
 def correr(exe, carpeta):
     os.makedirs(carpeta, exist_ok=True)
-    r = subprocess.run([exe, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CARPETA=" + carpeta,
-                        "/LOG=" + os.path.join(carpeta, "inno-%d.log" % int(time.time() * 1000))], timeout=900)
-    return r.returncode
+    proc = subprocess.Popen([exe, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CARPETA=" + carpeta,
+                             "/LOG=" + os.path.join(carpeta, "inno-%d.log" % int(time.time() * 1000))])
+    try:
+        return proc.wait(timeout=300)
+    except subprocess.TimeoutExpired:  # colgado: se corta ESE proceso (y lo que lanzó), nunca otro
+        subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True)
+        return "colgado"
 
 
 def hay_clave():
@@ -212,11 +219,17 @@ def main():
 
     # A. limpia
     a = os.path.join(base, "A")
-    codigo = correr(exe, a)
     mod, paq = mod_de(a), paquetes_de(a)
+    # lo ajeno (otro complemento, otra biblioteca) tiene que sobrevivir a instalar y desinstalar
+    os.makedirs(os.path.join(mod, "OtroBanco"))
+    os.makedirs(os.path.join(paq, "otra_lib"))
+    codigo = correr(exe, a)
     caso("A termina bien", codigo == 0, codigo)
-    caso("A complementos", sorted(os.listdir(mod)) == ["FreeWorks", "sheetmetal"] if os.path.isdir(mod) else False,
-         os.listdir(mod) if os.path.isdir(mod) else "no hay Mod")
+    caso("A complementos", sorted(os.listdir(mod)) == ["FreeWorks", "OtroBanco", "sheetmetal"]
+         if os.path.isdir(mod) else False, os.listdir(mod) if os.path.isdir(mod) else "no hay Mod")
+    caso("A nada al lado de Mod", sorted(os.listdir(os.path.dirname(mod))) == ["AdditionalPythonPackages", "Mod"],
+         os.listdir(os.path.dirname(mod)))
+    caso("A resumen para desinstalar sin Python", os.path.isfile(os.path.join(a, "app", "registro.ini")))
     caso("A networkx", os.path.isfile(os.path.join(paq, "networkx", "__init__.py")))
     pk = os.path.join(mod, "FreeWorks", "package.xml")
     caso("A FreeWorks es la publicada (%s)" % publicada, os.path.isfile(pk) and
@@ -272,15 +285,35 @@ def main():
 
     # C. desinstalar
     caso("C desinstala", desinstalar(a))
-    caso("C saca los complementos", os.path.isdir(mod) and os.listdir(mod) == [], os.listdir(mod) if os.path.isdir(mod) else "")
-    caso("C saca networkx", os.path.isdir(paq) and os.listdir(paq) == [], os.listdir(paq) if os.path.isdir(paq) else "")
+    caso("C saca los complementos (y deja lo ajeno)", os.path.isdir(mod) and os.listdir(mod) == ["OtroBanco"],
+         os.listdir(mod) if os.path.isdir(mod) else "")
+    caso("C saca networkx (y deja lo ajeno)", os.path.isdir(paq) and os.listdir(paq) == ["otra_lib"],
+         os.listdir(paq) if os.path.isdir(paq) else "")
     caso("C saca los íconos", not any(os.path.exists(os.path.join(a, d, "FreeWorks.lnk")) for d in ("escritorio", "inicio")))
     caso("C saca la carpeta del programa", not os.path.exists(os.path.join(a, "app")),
          os.listdir(os.path.join(a, "app")) if os.path.exists(os.path.join(a, "app")) else "")
 
-    # D. bajada que falla, E. huella distinta: nada instalado
+    # H. desinstalar sin el Python de FreeCAD (el usuario desinstaló FreeCAD antes): saca lo mismo, desde Inno
+    hh = os.path.join(base, "H")
+    caso("H instala", correr(exe, hh) == 0)
+    ini_h = os.path.join(hh, "app", "instalado.ini")
+    if os.path.isfile(ini_h):
+        texto = open(ini_h, encoding="mbcs").read()
+        import re as _re
+        with open(ini_h, "w", encoding="mbcs") as fh:
+            fh.write(_re.sub(r"(?m)^python=.*$", lambda _m: r"python=C:\no-existe\python.exe", texto))
+    caso("H desinstala", desinstalar(hh))
+    caso("H sin Python saca los complementos", os.path.isdir(mod_de(hh)) and os.listdir(mod_de(hh)) == [],
+         os.listdir(mod_de(hh)) if os.path.isdir(mod_de(hh)) else "")
+    caso("H sin Python saca networkx", os.path.isdir(paquetes_de(hh)) and os.listdir(paquetes_de(hh)) == [],
+         os.listdir(paquetes_de(hh)) if os.path.isdir(paquetes_de(hh)) else "")
+
+    # D. bajada que falla, E. huella distinta, G. el ayudante rechaza lo bajado (FreeWorks que no es FreeWorks:
+    # falla después de poner SheetMetal y networkx): nada instalado, nada sin desinstalador
+    sm_url = json.load(open(os.path.join(AQUI, "fuentes.json"), encoding="utf-8"))["sheetmetal"]["url"]
     for letra, cambios in (("D", {"FWUrl": "https://github.com/wally88ar-coder/FreeWorks/archive/refs/heads/no-existe.zip"}),
-                           ("E", {"SMSha": "0" * 64})):
+                           ("E", {"SMSha": "0" * 64}),
+                           ("G", {"FWUrl": sm_url})):
         exe_malo = armar.armar(prueba=True, cambios=cambios, salida_nombre="Instalar-FreeWorks-prueba-" + letra)
         c = os.path.join(base, letra)
         codigo = correr(exe_malo, c)
@@ -288,6 +321,13 @@ def main():
         caso("%s no instala nada" % letra, not os.path.exists(mod_de(c)) or os.listdir(mod_de(c)) == [],
              os.listdir(mod_de(c)) if os.path.exists(mod_de(c)) else "")
         caso("%s sin entrada para desinstalar" % letra, not hay_clave())
+        caso("%s nada al lado de Mod" % letra, not os.path.isdir(os.path.dirname(mod_de(c))) or
+             sorted(os.listdir(os.path.dirname(mod_de(c)))) in ([], ["Mod"], ["AdditionalPythonPackages", "Mod"]),
+             os.listdir(os.path.dirname(mod_de(c))) if os.path.isdir(os.path.dirname(mod_de(c))) else "")
+        if letra == "G":
+            logs = [os.path.join(c, n) for n in os.listdir(c) if n.startswith("inno-")]
+            texto = open(logs[0], encoding="utf-8", errors="replace").read() if logs else ""
+            caso("G el mensaje del ayudante llega al instalador", "no es el esperado" in texto, texto[-600:])
         if hay_clave():
             desinstalar(c)
 

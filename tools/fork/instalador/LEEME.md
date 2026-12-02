@@ -48,3 +48,12 @@ https://github.com/wally88ar-coder/FreeWorks/releases/latest/download/Instalar-F
   PC del amigo (decisión del usuario).
 - Si hay otro FreeCAD 1.1.x que no es la 1.1.4, pide desinstalarlo (el instalador de FreeCAD en silencio no se
   probó en ese caso). Otro FreeCAD de otra serie (26.3) queda al lado.
+- El instalador de FreeCAD en silencio hace todo lo que viene marcado: asocia los .FCStd a la 1.1.4 (se los saca a
+  una 26.3 que hubiera) y deja también su ícono "FreeCAD 1.1". Su desinstalador saca esa asociación. No hay forma de
+  desmarcarlo por línea de comandos (guion NSIS de 1.1.4, revisado el 01/12).
+- Al crear `%APPDATA%\FreeCAD\v1-1\Mod` antes del primer arranque, FreeCAD usa esa carpeta y no ofrece traer la
+  configuración de un FreeCAD 1.0 anterior (ApplicationDirectories.cpp de 1.1.4: la carpeta de versión más nueva gana).
+  Para un amigo sin FreeCAD no importa.
+- "Ejecutar como administrador" con otra cuenta instala todo en el perfil de esa otra cuenta.
+- Revisado por un agente revisor y un agente atacante (01/12); sus hallazgos están arreglados y con prueba, salvo
+  estos límites.
