@@ -97,7 +97,7 @@ def prueba():
         "FreeWorks-release/InitGui.py": "# fw 0.14\n"})
     antes = contenido(mod)
     r = ins.instalar(mod, reg, sm, nx, fw2, h, {"nuestro": False, "carpeta": "X", "desinstalador": "X"})
-    assert r["hecho"] == ["FreeWorks (actualizado)"], r
+    assert r["hecho"] == ["FreeWorks (actualizado)"] and r["avisos"] == [], r  # lo suyo no es "ya estaba"
     assert contenido(mod) == antes, (antes, contenido(mod))
     with open(os.path.join(mod, "FreeWorks", "package.xml"), encoding="utf-8") as fh:
         assert "0.14.0" in fh.read()
@@ -286,7 +286,7 @@ def prueba():
     assert sorted(os.listdir(mod)) == ["FreeWorks", "sheetmetal"]
     import configparser
     ini = configparser.ConfigParser(interpolation=None)
-    ini.read(os.path.splitext(reg)[0] + ".ini", encoding="mbcs")
+    ini.read(os.path.splitext(reg)[0] + ".ini", encoding="utf-16")
     assert ini["registro"]["mod"] == os.path.normpath(mod) and ini["registro"]["freeworks"] == "1", dict(ini["registro"])
     assert ini["registro"]["networkx"] == "networkx|networkx-3.6.1.dist-info", dict(ini["registro"])
     assert ins.main(["desinstalar", "--registro", reg]) == 0 and os.listdir(mod) == []
@@ -388,6 +388,42 @@ def prueba():
         except ins.ErrorInstalacion as e:
             assert "no es el esperado" in str(e), str(e)
         assert contenido(mod) == ([], [])
+
+    # segunda vuelta del atacante: registro tocado hacia la Mod de otra versión (con lo suyo, bien armado) o con
+    # paquetes de Python ajenos en la lista de networkx: no se borra nada
+    otra_mod = os.path.join(base, "otra_version", "FreeCAD", "v1-0", "Mod")
+    escribir(os.path.join(otra_mod, "FreeWorks", "package.xml"), PKG % ("FreeWorks", "0.10"))
+    escribir(os.path.join(otra_mod, "sheetmetal", "package.xml"), PKG % ("SheetMetal Workbench", "0.8"))
+    reg = os.path.join(base, "tocado.json")
+    escribir(reg, json.dumps({"mod": otra_mod, "instalado": {"freeworks": True, "sheetmetal": True,
+                                                              "networkx": ["networkx"]}}))
+    assert ins.desinstalar(reg)["sacado"] == [] and sorted(os.listdir(otra_mod)) == ["FreeWorks", "sheetmetal"]
+    mod = nuevo_mod(base, "paquetes_ajenos")
+    paquetes = ins.carpeta_paquetes(mod)
+    for n in ("numpy", "nx", "networkx_extra", "networkx-2.8.dist-info"):
+        os.makedirs(os.path.join(paquetes, n))
+    escribir(os.path.join(paquetes, "otro.pth"), "x")
+    escribir(reg, json.dumps({"mod": mod, "instalado": {"networkx": ["numpy", "nx", "networkx_extra", "otro.pth",
+                                                                     "networkx-2.8.dist-info", "sitecustomize.py"]}}))
+    ins.desinstalar(reg)
+    # solo lo que tiene forma de networkx (networkx, networkx-N.dist-info) se acepta de la lista
+    assert sorted(os.listdir(paquetes)) == ["networkx_extra", "numpy", "nx", "otro.pth"], os.listdir(paquetes)
+    # registro guardado con BOM: se lee; lo que no se pudo sacar queda anotado y sale en la corrida siguiente
+    mod = nuevo_mod(base, "bom")
+    reg = os.path.join(base, "bom", "registro.json")
+    ins.instalar(mod, reg, sm, nx, fw, h)
+    with open(reg, encoding="utf-8") as fh:
+        texto = fh.read()
+    with open(reg, "w", encoding="utf-8-sig") as fh:
+        fh.write(texto)
+    abierto = open(os.path.join(mod, "FreeWorks", "InitGui.py"), "rb")
+    try:
+        r = ins.desinstalar(reg)
+    finally:
+        abierto.close()
+    assert "SheetMetal" in r["sacado"] and "FreeWorks" not in r["sacado"], r
+    r = ins.desinstalar(reg)
+    assert r["sacado"] == ["FreeWorks"] and os.listdir(mod) == [], (r, os.listdir(mod))
 
     # una carpeta que no es Mod: no se instala ahí
     otra = os.path.join(base, "Documentos")

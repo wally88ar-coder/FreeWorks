@@ -114,6 +114,22 @@ def nombre_suelto(n):
     return bool(n) and n not in (".", "..") and not any(c in n for c in "/\\:") and n == n.strip()
 
 
+def nombre_networkx(n):
+    """Lo único que desinstalar acepta borrar de la carpeta de paquetes: networkx y su dist-info (atacante, 01/12)."""
+    return isinstance(n, str) and (n == NETWORKX or re.fullmatch(NETWORKX + r"-[0-9][0-9A-Za-z.]*\.dist-info", n) is not None)
+
+
+def mod_valida(mod_dir):
+    """Una carpeta Mod de FreeCAD 1.1 (...\v1-1\Mod), absoluta, de verdad (no un enlace ni un junction)."""
+    if not isinstance(mod_dir, str) or not os.path.isabs(mod_dir):
+        return False
+    normal = os.path.normpath(mod_dir)
+    padre = os.path.dirname(normal)
+    if os.path.basename(normal) != "Mod" or os.path.basename(padre).lower() != "v1-1":
+        return False
+    return os.path.isdir(normal) and os.path.normcase(os.path.realpath(normal)) == os.path.normcase(normal)
+
+
 def revisar_huella(ruta, esperada, que):
     """esperada None = no se revisa (llamada sin huellas); una huella vacía o mal escrita es un error."""
     if esperada is None:
@@ -140,7 +156,7 @@ def revisar_zip(ruta, que, debe_tener, una_raiz=False):
         if n.startswith(("/", "\\")) or ".." in partes or ":" in n:
             raise ErrorInstalacion("El archivo de %s trae rutas raras; no se instala." % que)
     planos = [n.replace("\\", "/") for n in nombres]
-    if una_raiz and (len({n.split("/", 1)[0].lower() for n in planos}) != 1 or any("/" not in n for n in planos)):
+    if una_raiz and (len({n.split("/", 1)[0] for n in planos}) != 1 or any("/" not in n for n in planos)):
         raise ErrorInstalacion("El archivo bajado de %s no es el esperado." % que)
     if debe_tener not in planos and not any(n.count("/") == 1 and n.split("/", 1)[1] == debe_tener for n in planos):
         raise ErrorInstalacion("El archivo bajado de %s no es el esperado." % que)
@@ -178,7 +194,7 @@ def poner(origen, destino, trabajo):
 def leer_registro(registro):
     if registro and os.path.isfile(registro):
         try:
-            with open(registro, encoding="utf-8") as fh:
+            with open(registro, encoding="utf-8-sig") as fh:
                 datos = json.load(fh)
             if isinstance(datos, dict):
                 return datos
@@ -202,10 +218,11 @@ def escribir_registro(registro, datos):
         "paquetes": carpeta_paquetes(mod) if mod else "",
         "freeworks": "1" if inst.get("freeworks") else "0",
         "sheetmetal": "1" if inst.get("sheetmetal") else "0",
-        "networkx": "|".join(n for n in (inst.get("networkx") or []) if nombre_suelto(n)),
+        "networkx": "|".join(n for n in (inst.get("networkx") or []) if nombre_networkx(n)),
     }
-    with open(os.path.splitext(registro)[0] + ".ini", "w", encoding="mbcs" if os.name == "nt" else "utf-8",
-              errors="replace") as fh:
+    # UTF-16 con BOM: Windows (GetPrivateProfileStringW, lo que usa Inno) lo lee con cualquier letra del nombre de
+    # usuario; en la página de códigos se perdían las que no están (revisión del 01/12)
+    with open(os.path.splitext(registro)[0] + ".ini", "w", encoding="utf-16") as fh:
         ini.write(fh)
 
 
@@ -318,7 +335,8 @@ def instalar(mod_dir, registro, sheetmetal_zip, networkx_whl, freeworks_zip, hue
         # SheetMetal
         ya = hay_sheetmetal(mod_dir)
         if ya:
-            avisos.append("SheetMetal ya estaba instalado (%s): se deja como está." % os.path.basename(ya))
+            if reg["instalado"].get("sheetmetal") is not True:  # el que puso este instalador no es noticia
+                avisos.append("SheetMetal ya estaba instalado (%s): se deja como está." % os.path.basename(ya))
         else:
             raiz = extraer_raiz(sheetmetal_zip, os.path.join(trabajo, "sm"), "SheetMetal")
             if nombre_paquete(raiz) != SHEETMETAL_NAME:
@@ -331,7 +349,8 @@ def instalar(mod_dir, registro, sheetmetal_zip, networkx_whl, freeworks_zip, hue
         # networkx (una rueda de Python es un zip: se extrae tal cual en la carpeta de paquetes)
         paquetes = carpeta_paquetes(mod_dir)
         if os.path.isfile(os.path.join(paquetes, NETWORKX, "__init__.py")):
-            avisos.append("networkx ya estaba instalado: se deja como está.")
+            if not reg["instalado"].get("networkx"):
+                avisos.append("networkx ya estaba instalado: se deja como está.")
         else:
             os.makedirs(paquetes, exist_ok=True)
             destino_nx = os.path.join(trabajo, "nx")
@@ -406,22 +425,25 @@ def desinstalar(registro):
     mod_dir = reg.get("mod")
     inst = reg.get("instalado") if isinstance(reg.get("instalado"), dict) else {}
     sacado, avisos = [], []
-    if not isinstance(mod_dir, str) or not os.path.isabs(mod_dir) \
-            or os.path.basename(os.path.normpath(mod_dir)) != "Mod" or not os.path.isdir(mod_dir):
+    if not mod_valida(mod_dir):
         return {"sacado": sacado, "avisos": ["No se encontró qué había instalado: no se sacó nada."], "registro": reg}
+
+    queda = {}
 
     def sacar(ruta, que):
         if _borrar(ruta):
             sacado.append(que)
         else:
+            queda[que.lower()] = "parcial"  # ya se reconoció como lo instalado; puede haber quedado a medias
             avisos.append("No se pudo sacar %s (%s): puede tener un archivo abierto. Bórrelo a mano." % (que, ruta))
 
     fw = os.path.join(mod_dir, FREEWORKS)
-    if inst.get("freeworks") is True and os.path.isdir(fw) and not es_desarrollo(fw) \
-            and nombre_paquete(fw) == FREEWORKS:
+    if os.path.isdir(fw) and not es_desarrollo(fw) and (
+            (inst.get("freeworks") is True and nombre_paquete(fw) == FREEWORKS) or inst.get("freeworks") == "parcial"):
         sacar(fw, "FreeWorks")
     sm = os.path.join(mod_dir, SHEETMETAL_ID)
-    if inst.get("sheetmetal") is True and os.path.isdir(sm) and nombre_paquete(sm) == SHEETMETAL_NAME:
+    if os.path.isdir(sm) and ((inst.get("sheetmetal") is True and nombre_paquete(sm) == SHEETMETAL_NAME)
+                              or inst.get("sheetmetal") == "parcial"):
         sacar(sm, "SheetMetal")
         if inst.get("manifest") is True:
             _sacar_manifest(mod_dir)
@@ -431,16 +453,16 @@ def desinstalar(registro):
             avisos.append("networkx queda: lo usa el SheetMetal que sigue instalado.")
         else:
             paquetes = carpeta_paquetes(mod_dir)
-            quedan = [n for n in nx if isinstance(n, str) and nombre_suelto(n)
-                      and not _borrar(os.path.join(paquetes, n))]
+            quedan = [n for n in nx if nombre_networkx(n) and not _borrar(os.path.join(paquetes, n))]
             if quedan:
+                queda["networkx"] = quedan
                 avisos.append("No se pudo sacar todo networkx (%s)." % ", ".join(quedan))
             else:
                 sacado.append("networkx")
     _borrar(os.path.join(os.path.dirname(mod_dir), TEMPORAL))  # restos de una instalación cortada
     if registro and os.path.isfile(registro):
         vacio = dict(reg)
-        vacio["instalado"] = {}
+        vacio["instalado"] = queda  # lo que no se pudo sacar se intenta de nuevo la próxima vez
         escribir_registro(registro, vacio)
     return {"sacado": sacado, "avisos": avisos, "registro": reg}
 

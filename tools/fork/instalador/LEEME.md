@@ -55,5 +55,12 @@ https://github.com/wally88ar-coder/FreeWorks/releases/latest/download/Instalar-F
   configuración de un FreeCAD 1.0 anterior (ApplicationDirectories.cpp de 1.1.4: la carpeta de versión más nueva gana).
   Para un amigo sin FreeCAD no importa.
 - "Ejecutar como administrador" con otra cuenta instala todo en el perfil de esa otra cuenta.
+- Al desinstalar se saca networkx si lo puso el instalador y no queda ningún SheetMetal; si otro complemento lo
+  usaba, el Administrador de complementos no lo vuelve a poner solo (reinstalar ese complemento lo arregla).
+- "FreeCAD está abierto" mira todos los FreeCAD de la PC, también uno de otra cuenta de Windows.
+- Un FreeCAD 26.3 instalado después, sin configuración propia, toma la de `v1-1` (con FreeWorks adentro), como hace
+  FreeCAD con cualquier configuración anterior.
+- Sin el Python de FreeCAD, el desinstalador saca lo mismo desde `registro.ini` pero deja el renglón de SheetMetal en
+  el `manifest.json` del Administrador (inofensivo).
 - Revisado por un agente revisor y un agente atacante (01/12); sus hallazgos están arreglados y con prueba, salvo
   estos límites.
