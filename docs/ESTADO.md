@@ -9,6 +9,12 @@ código (después solo cambió el registro de `correr.py`). Instructivo para ami
 "Cómo instalar FreeWorks", https://claude.ai/artifact/HtSm6jBTQwSE3DZwWtSKmb (FreeCAD 1.1.4, SheetMetal,
 FreeWorks por Repositorios personalizados con rama release). **Sin probar en una PC limpia.** Pendiente: el
 Administrador de complementos muestra el README del original (en alemán).
+**Instalador con un clic (pedido del usuario, 1/12): plan escrito, esperando su aprobación, sin código.**
+Documento "Plan: instalador de FreeWorks con un clic", https://claude.ai/artifact/JvhjHeaidCMTgwh4RBdbGG
+(Inno Setup; FreeCAD 1.1.4 en silencio con `/S`, verificado en su guion NSIS de 1.1.4; SheetMetal fijo en la
+versión probada, porque no publica versiones; FreeWorks de la rama release; el repositorio para actualizaciones
+lo agrega FreeWorks en first_run; 7 decisiones para el usuario en una tabla). Área sin estándares de calidad:
+avisado, las pruebas del plan son sus reglas.
 
 **Noche del 30/11 al 1/12 (22:25 a 06:30, trabajo solo).**
 - **#142 (matrices con muchas copias que se pisan congelan FreeCAD), ARREGLADA** (ad345a1, 7a59e8d, f3e1b14;
