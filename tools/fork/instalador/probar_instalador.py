@@ -3,7 +3,7 @@
 # SPDX-FileCopyrightText: 2026 wally88ar-coder
 """
 Prueba del instalador de verdad (el .exe, en modo de prueba), antes de cada entrega que lo toque y de cada versión:
-    D:/Freecad/bin/python.exe -I tools/fork/instalador/probar_instalador.py [--ventana]
+    D:/Freecad/bin/python.exe -I tools/fork/instalador/probar_instalador.py [--ventana] [--rama master]
 
 Necesita internet (baja de verdad SheetMetal, networkx y FreeWorks) y FreeCAD 1.1.4 instalado. Todo va a una carpeta
 temporal: nunca la configuración ni el FreeCAD del usuario. Lo único que toca afuera es la entrada "FreeWorks
@@ -22,6 +22,8 @@ Casos (qué tiene que pasar):
   --ventana (solo si no hay otro FreeCAD de prueba abierto): F. abre FreeCAD 1.1.4 con la configuración de la
      prueba como lo haría el ícono y revisa que arranque en FreeWorks, en castellano, con SheetMetal andando y el
      repositorio en el Administrador de complementos, que el Administrador vea FreeWorks instalado y al día.
+  --rama NOMBRE: instala FreeWorks de esa rama (ya subida) en vez de release: para probar lo que va a salir antes de
+     publicarlo (release todavía tiene la versión anterior).
 """
 
 import json
@@ -77,8 +79,8 @@ def acceso(lnk):
     return (lineas + ["", ""])[:2]
 
 
-def version_publicada():
-    url = "https://raw.githubusercontent.com/wally88ar-coder/FreeWorks/release/package.xml"
+def version_publicada(rama="release"):
+    url = "https://raw.githubusercontent.com/wally88ar-coder/FreeWorks/%s/package.xml" % rama
     with urllib.request.urlopen(url, timeout=30) as r:
         texto = r.read().decode("utf-8")
     import re
@@ -214,8 +216,12 @@ def main():
     if hay_clave():
         print("ABORTO: ya hay un 'FreeWorks (prueba)' instalado (de una corrida anterior); desinstalarlo primero.")
         return 2
-    exe = armar.armar(prueba=True)
-    publicada = version_publicada()
+    # --rama NOMBRE: FreeWorks de esa rama en vez de release (para probar, antes de publicar, lo que va a salir)
+    rama = sys.argv[sys.argv.index("--rama") + 1] if "--rama" in sys.argv else "release"
+    cambios = None if rama == "release" else {
+        "FWUrl": "https://github.com/wally88ar-coder/FreeWorks/archive/refs/heads/%s.zip" % rama}
+    exe = armar.armar(prueba=True, cambios=cambios)
+    publicada = version_publicada(rama)
 
     # A. limpia
     a = os.path.join(base, "A")
