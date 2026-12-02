@@ -4,6 +4,8 @@ Neueste Version oben. / Newest version first.
 
 ## Unveröffentlicht / Unreleased
 
+## 0.13.0 — 2026-12-02
+
 **Fork (wally88ar-coder, español)**
 - **Instalador con un clic (01/12):** `Instalar-FreeWorks.exe` (Inno Setup, `tools/fork/instalador/`), adjunto a la
   página de cada versión. Si falta, baja e instala FreeCAD 1.1.4; pone SheetMetal (versión probada), networkx y la

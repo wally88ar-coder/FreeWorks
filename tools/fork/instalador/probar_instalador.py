@@ -175,8 +175,8 @@ def medir():
         res["administrador"] = {"visto": bool(fw)}
         if fw:
             a = fw[0]
-            res["administrador"]["estado"] = str(a.status())
-            res["administrador"]["instalada"] = str(a.installed_version)
+            res["administrador"]["estado"] = getattr(a.status(), "name", str(a.status()))
+            res["administrador"]["instalada"] = str(a.installed_version).strip()
             # lo que hace el Administrador al buscar actualizaciones sin git: comparar con el package.xml publicado
             import urllib.request
             url = "https://raw.githubusercontent.com/wally88ar-coder/FreeWorks/release/package.xml"
@@ -185,7 +185,7 @@ def medir():
             c = UpdateChecker()
             c.git_manager = None  # la PC del amigo no tiene git
             c.check_package(a)
-            res["administrador"]["despues_de_buscar"] = str(a.status())
+            res["administrador"]["despues_de_buscar"] = getattr(a.status(), "name", str(a.status()))
     except Exception:
         res["error"] = traceback.format_exc()
 
