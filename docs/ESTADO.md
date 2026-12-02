@@ -1,5 +1,42 @@
 # Estado del fork
 
+**2/12 madrugada (trabajo solo, /goal hasta las 07:00): instalador con un clic HECHO y versión 0.13.0 PUBLICADA.**
+- **El .exe:** https://github.com/wally88ar-coder/FreeWorks/releases/latest/download/Instalar-FreeWorks.exe
+  (enlace fijo a la última; página: https://github.com/wally88ar-coder/FreeWorks/releases/tag/v0.13.0). Rama
+  release y etiqueta v0.13.0 en 6b3cfc3. El instructivo "Cómo instalar FreeWorks" (enlace abajo) ahora empieza
+  por "bajá esto y hacé doble clic", y la instalación a mano queda como alternativa.
+- **Qué hay:** `tools/fork/instalador/` (ver su LEEME): Inno Setup 6.7.4 + ayudante en Python de FreeCAD
+  (toda la lógica, con prueba rápida `prueba_instalador_ayudante`), `fuentes.json` con versiones fijas y huellas
+  (FreeCAD 1.1.4, SheetMetal c505f5e, networkx 3.6.1; FreeWorks = la última de release), `armar.py` y
+  `probar_instalador.py`. `swui/fork/first_run.py` agrega el repositorio (rama release) al Administrador de
+  complementos una vez por configuración, solo si FreeWorks está en Mod/FreeWorks (prueba
+  `prueba_repositorio_primer_arranque`). Revisado dos veces por un agente revisor y dos por un agente atacante.
+- **Probado (por Claude):** prueba de carga OK; batería rápida 49/49; batería completa sobre b99fd45
+  (21:41 a 00:57): 172 BIEN + #137 CONOCIDO. first_run cambió durante la corrida (arreglos del revisor), así que
+  se repitieron `prueba_ventana_primer_arranque` y la rápida sobre el código final: BIEN. El `.exe` de verdad en
+  modo de prueba (carpeta aparte, nunca la configuración ni el FreeCAD del usuario): 44/44 contra master y
+  otra vez 44/44 contra la 0.13.0 ya publicada. Cubre instalar limpio, otra vez (actualiza), desinstalar, desinstalar
+  sin Python, bajada rota, huella distinta y archivo equivocado (no queda nada), y lo ajeno sobrevive. Con
+  ventana: el ícono abre FreeCAD en FreeWorks, en castellano, con SheetMetal y networkx 3.6.1, el repositorio en el
+  Administrador, y el Administrador ve FreeWorks "al día" (con versión vieja: "hay actualización"). El enlace fijo baja
+  el mismo archivo (misma huella).
+  Primera corrida con ventana: 4 fallas en el Administrador. Causa: release era 0.12.0, sin el código del
+  repositorio, y la sonda leía mal el estado. Se agregó `--rama` para probar lo que va a salir antes de publicarlo.
+- **Sin probar** (no se puede en esta PC, que ya tiene FreeCAD 1.1.4): bajar e instalar FreeCAD en silencio, los
+  avisos de Windows (SmartScreen, permisos), "FreeCAD está abierto", el bloqueo con otro 1.1.x, los íconos reales del
+  escritorio y del menú Inicio, y el desinstalador de FreeCAD. Ficha #143.
+- **Qué tenés que hacer vos en la PC de tu amigo:** (1) bajar el .exe del enlace de arriba; (2) doble clic; si
+  aparece "Windows protegió su PC": Más información > Ejecutar de todas formas; (3) mirar que baje e instale
+  FreeCAD (unos 10 min) y aceptar los avisos de Windows que salgan; (4) abrir el ícono FreeWorks del escritorio:
+  tiene que arrancar en FreeWorks, en castellano; probar una brida base (chapa); (5) contarme qué quedó en el
+  escritorio (¿también un ícono "FreeCAD 1.1"? #144) y si algo falló. Si falla: correr
+  `Instalar-FreeWorks.exe /LOG=C:\instalar.log` y traer ese archivo y `%LOCALAPPDATA%\FreeWorks\resultado.txt`.
+  (6) Opcional: desinstalar desde Configuración > Aplicaciones > FreeWorks y ver que no quede nada.
+- **Fichas nuevas:** #143 (prueba en Windows limpio), #144 (FreeCAD en silencio asocia .FCStd y deja su ícono),
+  #145 (no se ofrece migrar desde FreeCAD 1.0), #146 (README en alemán en el Administrador).
+- Límites conocidos: en `tools/fork/instalador/LEEME.md` (sin firma digital, "ejecutar como administrador" con
+  otra cuenta, networkx al desinstalar, etc.).
+
 **1/12 noche: versión 0.12.0 publicada** (pedido del usuario, para que un amigo instale FreeWorks). Rama
 "release" y etiqueta v0.12.0 en dbcb09c (la 0.11.0 había quedado 279 commits atrás, sin la revisión de errores
 ni el arreglo de instalación de cero #101); página con las novedades en castellano:
@@ -8,8 +45,8 @@ https://github.com/wally88ar-coder/FreeWorks/releases/tag/v0.12.0. Antes: prueba
 código (después solo cambió el registro de `correr.py`). Instructivo para amigos (documento de Claude):
 "Cómo instalar FreeWorks", https://claude.ai/artifact/HtSm6jBTQwSE3DZwWtSKmb (FreeCAD 1.1.4, SheetMetal,
 FreeWorks por Repositorios personalizados con rama release). **Sin probar en una PC limpia.** Pendiente: el
-Administrador de complementos muestra el README del original (en alemán).
-**Instalador con un clic (pedido del usuario, 1/12): plan escrito, esperando su aprobación, sin código.**
+Administrador de complementos muestra el README del original (en alemán), #146.
+**Instalador con un clic (pedido del usuario, 1/12): plan escrito y aprobado el 1/12 (hecho el 2/12, ver arriba).**
 Documento "Plan: instalador de FreeWorks con un clic", https://claude.ai/artifact/JvhjHeaidCMTgwh4RBdbGG
 (Inno Setup; FreeCAD 1.1.4 en silencio con `/S`, verificado en su guion NSIS de 1.1.4; SheetMetal fijo en la
 versión probada, porque no publica versiones; FreeWorks de la rama release; el repositorio para actualizaciones
