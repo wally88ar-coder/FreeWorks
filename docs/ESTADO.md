@@ -1,5 +1,15 @@
 # Estado del fork
 
+**1/12 noche: versión 0.12.0 publicada** (pedido del usuario, para que un amigo instale FreeWorks). Rama
+"release" y etiqueta v0.12.0 en dbcb09c (la 0.11.0 había quedado 279 commits atrás, sin la revisión de errores
+ni el arreglo de instalación de cero #101); página con las novedades en castellano:
+https://github.com/wally88ar-coder/FreeWorks/releases/tag/v0.12.0. Antes: prueba de carga OK y batería rápida
+47/47; la completa no se repitió porque pasó esa madrugada (02:20, 171 BIEN + #137 CONOCIDO) sobre el mismo
+código (después solo cambió el registro de `correr.py`). Instructivo para amigos (documento de Claude):
+"Cómo instalar FreeWorks", https://claude.ai/artifact/HtSm6jBTQwSE3DZwWtSKmb (FreeCAD 1.1.4, SheetMetal,
+FreeWorks por Repositorios personalizados con rama release). **Sin probar en una PC limpia.** Pendiente: el
+Administrador de complementos muestra el README del original (en alemán).
+
 **Noche del 30/11 al 1/12 (22:25 a 06:30, trabajo solo).**
 - **#142 (matrices con muchas copias que se pisan congelan FreeCAD), ARREGLADA** (ad345a1, 7a59e8d, f3e1b14;
   subido el 1/12 02:20 tras la batería completa: 172 pruebas, 171 BIEN y #137 CONOCIDO; la de campos de pieza,
