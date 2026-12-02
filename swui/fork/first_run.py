@@ -19,7 +19,16 @@ asistente) y, solo si "Usar siempre FreeWorks" está activo:
   - Esc nunca sale del croquis, como SW (decisión del usuario del 21/11; #111): apaga la casilla nativa del croquis
     "Esc puede salir del modo de edición" (LeaveSketchWithEscape), una sola vez por configuración: si después el
     usuario la vuelve a prender en Preferencias > Croquis, queda prendida.
+
+Y siempre (aunque no se use siempre FreeWorks), desde el instalador con un clic (01/12, plan aprobado por el usuario):
+  - el repositorio de FreeWorks (rama "release") en los Repositorios personalizados del Administrador de complementos,
+    para que avise las versiones nuevas a quien lo instaló con el instalador o copiando la carpeta. Una sola vez por
+    configuración, si falta, y solo si FreeWorks está en la carpeta de complementos con el nombre "FreeWorks" (como
+    lo deja el Administrador): una copia de desarrollo (otra carpeta, como la del usuario) no lo agrega, porque el
+    Administrador ofrecería instalar una segunda copia.
 """
+
+import os
 
 import FreeCAD
 
@@ -35,6 +44,57 @@ ESC_LEAVES = "LeaveSketchWithEscape"  # casilla nativa "Esc puede salir del modo
 ESC_DONE = "FirstRunSketchEsc"  # se apaga UNA vez por configuración (21/11)
 ESC_CHANGED = "FirstRunSketchEscChanged"  # la apagó FreeWorks (no el usuario): solo entonces se vuelve a prender
 HIDDEN_TOOLBARS = ("File", "Edit", "Clipboard", "Workbench", "Macro", "View", "Individual Views", "Structure", "Help")
+ADDONS = "User parameter:BaseApp/Preferences/Addons"  # preferencias del Administrador de complementos (1.1.4)
+CUSTOM_REPOS = "CustomRepositories"  # renglones "url rama" (addonmanager_workers_startup._get_custom_addons)
+REPO_URL = "https://github.com/wally88ar-coder/FreeWorks"
+REPO_BRANCH = "release"
+INSTALLED_NAME = "FreeWorks"  # carpeta que usa el Administrador (último pedazo de la URL)
+REPO_DONE = "FirstRunRepository"  # se revisa UNA vez por configuración
+
+
+def _same_repo(url):
+    """¿Esta URL es la del repositorio de FreeWorks? Como la normaliza el Administrador: sin "/" final, sin ".git";
+    además sin distinguir mayúsculas (GitHub no las distingue)."""
+    url = url.strip().rstrip("/").split(".git")[0].lower()
+    return url == REPO_URL.lower()
+
+
+def merge_repository(text):
+    """Texto de CustomRepositories con el repositorio de FreeWorks agregado. None si ya estaba (con cualquier rama):
+    lo que eligió el usuario no se toca."""
+    lines = [ln for ln in (text or "").split("\n") if ln.strip()]
+    for ln in lines:
+        if _same_repo(ln.strip().split(" ")[0]):
+            return None
+    lines.append("%s %s" % (REPO_URL, REPO_BRANCH))
+    return "\n".join(lines)
+
+
+def installed_as_addon(package_dir=None, mod_dir=None):
+    """¿FreeWorks está en la carpeta de complementos del usuario con el nombre que usa el Administrador?"""
+    if package_dir is None:
+        package_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    if mod_dir is None:
+        mod_dir = os.path.join(FreeCAD.getUserAppDataDir(), "Mod")
+    package_dir = os.path.normcase(os.path.normpath(package_dir))
+    return package_dir == os.path.normcase(os.path.normpath(os.path.join(mod_dir, INSTALLED_NAME)))
+
+
+def apply_repository(package_dir=None, mod_dir=None, own=None, addons=None):
+    """El repositorio de FreeWorks en el Administrador de complementos (ver arriba). True si lo agregó.
+    own / addons: grupos de parámetros (por omisión los de FreeCAD; las pruebas pasan unos propios)."""
+    own = own if own is not None else FreeCAD.ParamGet(OWN)
+    if own.GetBool(REPO_DONE, False):
+        return False
+    if not installed_as_addon(package_dir, mod_dir):
+        return False  # copia de desarrollo: no se marca hecho, por si después se instala bien
+    own.SetBool(REPO_DONE, True)
+    addons = addons if addons is not None else FreeCAD.ParamGet(ADDONS)
+    merged = merge_repository(addons.GetString(CUSTOM_REPOS, ""))
+    if merged is None:
+        return False
+    addons.SetString(CUSTOM_REPOS, merged)
+    return True
 
 
 def apply():
@@ -42,6 +102,11 @@ def apply():
     from swui.fork import always_swui
 
     changed = []
+    try:
+        if apply_repository():
+            changed.append("repositorio")
+    except Exception as exc:  # nunca frena el arranque
+        FreeCAD.Console.PrintLog("[SWUI fork] repositorio de FreeWorks: %s\n" % exc)
     if not always_swui.enabled():
         return changed
     general = FreeCAD.ParamGet(GENERAL)
