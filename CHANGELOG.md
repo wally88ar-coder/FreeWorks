@@ -4,6 +4,16 @@ Neueste Version oben. / Newest version first.
 
 ## Unveröffentlicht / Unreleased
 
+## 0.13.1 — 2026-12-02
+
+**Fork (wally88ar-coder, español)**
+- **Instalador: elegir la carpeta (02/12, pedido de un amigo que ya lo usó):** la primera vez que hay que instalar
+  FreeCAD, el instalador muestra la página "Seleccione la carpeta de destino". Propone
+  `%LOCALAPPDATA%\Programs\FreeWorks` y se puede elegir otra (por ejemplo `D:\FreeWorks`). FreeCAD 1.1.4 se
+  instala adentro, en una subcarpeta nueva. Al actualizar usa la misma sin preguntar. Avisa en castellano, antes de
+  bajar nada, si en la carpeta no se puede escribir sin ser administrador o si está dentro de la configuración de
+  FreeCAD. FreeWorks y SheetMetal siguen yendo a la configuración de FreeCAD, que es donde FreeCAD los busca.
+
 ## 0.13.0 — 2026-12-02
 
 **Fork (wally88ar-coder, español)**
