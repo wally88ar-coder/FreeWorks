@@ -1,5 +1,29 @@
 # Estado del fork
 
+**Noche del 2 al 3/12 (trabajo solo, /goal hasta las 07:00): batería completa con cobertura + fuzzing de campos
+con 12 casos. Todo BIEN salvo #137 (conocido). Sin fichas nuevas.**
+- **Batería completa con cobertura** sobre 9729c12 (22:48 a 02:10, 3 h 22 min): **174 pruebas, 173 BIEN y #137
+  CONOCIDO** (la misma de siempre: Ctrl+Y en el ensamblaje da 88950 en vez de 89000; comentado en la ficha con el
+  registro). Lo que había dado #129 a #131 pasó bien (reglas de croquis con Equidistanciar, mono de configuraciones,
+  azar de soldadas, mono de ensamblaje), en una sola corrida.
+- **Mapa de cobertura** (`docs/MAPA_PRUEBAS.md`): 54 % de las líneas, igual que el 30/11. Nuevo arriba: "Qué no
+  tocan las pruebas" en castellano, por herramienta, con el riesgo de cada hueco y los 5 a cubrir primero
+  (configuraciones en chapa, Mover cara, Medir, Reparar referencias / "¿Qué es incorrecto?", planos: crear y
+  exportar PDF/DXF). Sin pruebas nuevas (pedido del usuario): es la propuesta. `correr.py` ahora conserva esa lista al
+  regenerar el mapa (entre marcas `<!-- a mano -->`; probado regenerando dos veces una copia: queda una vez).
+- **Fuzzing de campos con 12 casos por panel** (antes 6): 02:10 a 02:59. `prueba_ventana_campos_otros` BIEN (27 min)
+  y `prueba_ventana_campos_pieza` BIEN (22 min), dentro de su tope de 40 min.
+- **Limpieza:** borrado el "Pendiente para la próxima corrida de noche (28/11)" del LEEME de pruebas y de "Falta /
+  ideas pendientes" (ya había corrido el 30/11; #128 a #131 cerradas; la captura de Chapa la aprobó el usuario el 28/11).
+- **Duda anotada (decidida por Claude):** las pruebas rápidas del corredor abren FreeCADCmd **sin** `-u` (así está
+  hecho `correr.py` desde el 08/11), y según lo visto el 18/11 eso regraba el `user.cfg` del usuario al salir, aunque
+  sin cambiarle el contenido. Esta noche no se tocó el corredor por eso: se guardó una copia del `user.cfg` antes y se
+  comparó la huella después de cada tanda: **quedó idéntico**. Si se quiere, darle a FreeCADCmd también una copia
+  de la configuración es un cambio chico en `correr.py` (no hecho: pedirlo).
+- Un solo FreeCAD de prueba a la vez (cada uno se cierra solo al terminar; el corredor corta por su PID solo al que
+  se pasa de tiempo, y esta noche ninguno se pasó); al final de cada tanda, la lista de procesos sin ningún FreeCAD.
+  SolidWorks no se abrió.
+
 **2/12 noche: #139, #141 y #142 probados con el mouse** (FreeCAD de prueba con -u, copias en
 `D:/PruebaMouse2911/mouse0212`; la pieza de #142 armada por guion, la prueba con el mouse).
 - **#139 confirmado:** el Gabinete guardado roto abre con `Fondo.?Face21`; Recalcular → `Fondo.Face21`, los 9 desarrollos
@@ -3882,9 +3906,6 @@ Etapas:
   cinta del addon; sin fecha).
 
 ## Falta / ideas pendientes
-- **Próxima corrida de noche (anotado el 28/11):** correr lo que no llegó (fuzzing de campos y mapa de
-  cobertura), volver a mirar #128 a #131 y la captura de Chapa por aprobar. Detalle en
-  `tools/fork/pruebas/LEEME.md` > "La corrida de noche" > "Pendiente para la próxima corrida de noche".
 - **Clic derecho como SW** (pedido del usuario 15/11, con 4 capturas de su SW 2018: componente en
   el árbol y en la vista del ensamblaje, operación en el árbol y cara en la vista de la pieza).
   **Análisis hecho el 15/11, sin código; esperando decisiones del usuario.** Medido en FreeCAD 1.1.4
