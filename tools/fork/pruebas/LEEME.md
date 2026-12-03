@@ -172,7 +172,8 @@ Material abiertos con un panel abierto (error conocido #3; en croquis no aplica)
   caracteres como "∞". Reglas: sin errores de Python ni ventanas colgadas; lo aceptado es válido y
   se deshace exacto; Cancelar deja todo igual. Probado el 09/11 con ventana: bien en los ~45
   paneles; con un error metido a propósito (el Redondeo aceptando un radio imposible) falla.
-  Casos por panel: FW_CASOS_CAMPOS (2 en cada entrega, ~5 min por prueba; 6 de noche). Los
+  Casos por panel: FW_CASOS_CAMPOS (2 en cada entrega, ~5 min por prueba; 6 de noche; con 12, el
+  03/12: 27 min `_otros` y 22 min `_pieza`, dentro del tope de 40 min de cada una). Los
   paneles sin campos (Simetría, Eje, Punto, Combinar...) controlan solo el Cancelar. Las
   herramientas de entidades del croquis dejan el croquis abierto al Aceptar (como SW): ahí se
   sale del croquis y se controla que nada quede con error (el Ctrl+Z adentro del croquis lo
@@ -299,25 +300,14 @@ D:/Freecad/bin/python.exe tools/fork/pruebas/noche.py --hasta 07:30
 D:/Freecad/bin/python.exe tools/fork/pruebas/noche.py --prueba --sin-ventana   (para ver que anda)
 ```
 
-### Pendiente para la próxima corrida de noche (anotado el 28/11, pedido del usuario)
+Lo que no llega a correr en una noche (`noche.py` no saltea tandas) se corre a mano: el fuzzing de
+campos con `FW_CASOS_CAMPOS=<casos> correr.py solo_ventana campos` (con 12 casos tarda ~50 min; con
+más, si una prueba no entra en los 40 min de su tope, subir `FW_TIEMPO_VENTANA=<segundos>`) y el mapa con `correr.py completa --cobertura`.
 
-La noche del 27 al 28/11 (00:58 a 06:43, lanzada después de la batería completa, informe
-`noche/2026-11-28_0058.md`) no alcanzó el tiempo. La próxima vez:
-
-1. **Correr lo que no llegó:** "4b. Fuzzing de campos" (~90 min) y "5. Mapa de cobertura de todo
-   FreeWorks" (~90 min o más). `noche.py` no tiene cómo saltear tandas: o se lanza más temprano
-   (la del 28/11 arrancó a la 01:00 con tope 06:45 y el mono solo se llevó 175 min), o se corren
-   a mano con `correr.py solo_ventana campos` (con `FW_CASOS_CAMPOS=6`) y
-   `correr.py completa --cobertura`.
-2. **Volver a mirar lo que falló esa noche** (cada una con su ficha):
-   - #128 mono de configuraciones: nombre al azar repetido (error de la prueba; arreglarla antes);
-   - #129 Equidistanciar en reglas de croquis (¿intermitente?);
-   - #130 azar de soldadas: se pasó de 900 s en "sigue al esqueleto (tope)";
-   - #131 mono de ensamblaje: se pasó de tiempo (¿lo mismo que #91?).
-3. **Capturas:** `cinta_03_Chapa` cambió por el botón "Muescas de plegado"; hasta que el usuario
-   apruebe la nueva, `prueba_ventana_capturas` va a seguir dando FALLA.
-
-Cuando se hagan, borrar esta sección (y su renglón en `docs/ESTADO.md` > "Falta / ideas pendientes").
+**Mapa de cobertura** (`docs/MAPA_PRUEBAS.md`): la tabla la escribe `correr.py`; la lista en
+castellano "Qué no tocan las pruebas", entre las marcas `<!-- a mano: desde acá -->` y
+`<!-- a mano: hasta acá -->`, se escribe a mano y se conserva al regenerar (ponerla al día cuando
+cambian mucho los números).
 
 Tarea programada de Windows (la registra el usuario, o Claude con su permiso):
 

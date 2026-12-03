@@ -209,6 +209,31 @@ def veredicto(res):
     return "CONOCIDO" if res.get("conocido") else "FALLA"
 
 
+A_MANO = ("<!-- a mano: desde acá -->", "<!-- a mano: hasta acá -->")
+
+
+def bloque_a_mano(ruta):
+    """Los renglones entre las dos marcas A_MANO del mapa anterior (marcas incluidas), o []."""
+    try:
+        with open(ruta, encoding="utf-8-sig") as fh:
+            renglones = [r.rstrip() for r in fh.read().splitlines()]
+    except OSError:
+        return []
+    except ValueError:  # no es UTF-8 (guardado en ANSI por un editor)
+        print("\nAVISO: %s no está en UTF-8: se pierde la lista escrita a mano (está en git)" % ruta)
+        return []
+    limpios = [r.strip() for r in renglones]
+    try:
+        desde = limpios.index(A_MANO[0])
+        hasta = limpios.index(A_MANO[1], desde)
+    except ValueError:
+        if any("a mano:" in r for r in renglones):
+            print("\nAVISO: las marcas '<!-- a mano -->' de %s están rotas: se pierde la lista escrita a mano "
+                  "(está en git)" % ruta)
+        return []
+    return [A_MANO[0]] + renglones[desde + 1:hasta] + [A_MANO[1]]
+
+
 def mapa_cobertura(tmp):
     sys.path.insert(0, HERRAMIENTAS)
     import coverage
@@ -248,7 +273,14 @@ def mapa_cobertura(tmp):
               "", "| Módulo | Líneas | Probadas | % |", "|---|---:|---:|---:|"]
     for rel, n, h in filas:
         lineas.append("| `%s` | %d | %d | %.0f |" % (rel, n, h, 100.0 * h / n))
-    with open(os.environ.get("FW_MAPA") or os.path.join(ADDON, "docs", "MAPA_PRUEBAS.md"), "w", encoding="utf-8") as fh:
+    destino = os.environ.get("FW_MAPA") or os.path.join(ADDON, "docs", "MAPA_PRUEBAS.md")
+    # la lista en castellano "Qué no tocan las pruebas" se escribe a mano (2/12): se conserva al regenerar,
+    # antes de la tabla, para no perderla en la corrida siguiente
+    a_mano = bloque_a_mano(destino)
+    if a_mano:
+        tabla = lineas.index("| Módulo | Líneas | Probadas | % |")
+        lineas[tabla:tabla] = a_mano + [""]
+    with open(destino, "w", encoding="utf-8") as fh:
         fh.write("\n".join(lineas) + "\n")
     print("\nMapa de cobertura: docs/MAPA_PRUEBAS.md (%.0f %% de las líneas)" % (100.0 * hechas / max(total, 1)))
 
