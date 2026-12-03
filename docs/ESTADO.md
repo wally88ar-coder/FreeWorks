@@ -1,5 +1,9 @@
 # Estado del fork
 
+**2/12: el instalador 0.13.0 anduvo en la PC del amigo** (informado por el usuario: "anduvo perfecto, lo pudo
+instalar"; queda probado bajar e instalar FreeCAD en silencio). Falta saber íconos (#144), avisos y desinstalar (#143).
+Pedido del amigo: **elegir la carpeta de instalación**; plan propuesto al usuario, esperando aprobación.
+
 **2/12 madrugada (trabajo solo, /goal hasta las 07:00): instalador con un clic HECHO y versión 0.13.0 PUBLICADA.**
 - **El .exe:** https://github.com/wally88ar-coder/FreeWorks/releases/latest/download/Instalar-FreeWorks.exe
   (enlace fijo a la última; página: https://github.com/wally88ar-coder/FreeWorks/releases/tag/v0.13.0). Rama
