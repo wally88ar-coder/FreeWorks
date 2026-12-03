@@ -6,7 +6,9 @@
   sin error; Aplanar usa el existente (siguen 9).
 - **#141 no se reproduce (cerrada):** Desdoblar en el lateral, rectángulo, Salir → Corte-Desdoblado1; Aplanar muestra el
   agujero; "Editar croquis sobre el desarrollo" muestra la chapa SIN el agujero (la de antes del corte) y al salir vuelve
-  a plegar sin errores. Único detalle: FreeCAD avisa en inglés que el vínculo sale del alcance → **#147** (chico).
+  a plegar sin errores. Único detalle: FreeCAD avisa en inglés que el vínculo sale del alcance → **#147**, cerrada
+  como límite conocido por **decisión del usuario (2/12): dejarlo así**. Medido: armar el vínculo por el contenedor
+  (como #139) saca el aviso pero el desarrollo da error (SheetMetal solo lee Cuerpo.Cara, no Cuerpo.Operación.Cara).
 - **#142 confirmado:** Matriz circular de un agujero Ø6 con 200 instancias: el aviso sale en menos de 3 s; con 8, OK
   deja los 8 agujeros.
 
