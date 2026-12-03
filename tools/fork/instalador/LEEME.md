@@ -4,7 +4,11 @@ Plan aprobado por el usuario el 01/12/2026 (documento "Plan: instalador de FreeW
 https://claude.ai/artifact/JvhjHeaidCMTgwh4RBdbGG).
 
 Doble clic en `Instalar-FreeWorks.exe` en Windows 10/11 de 64 bits: si falta, baja e instala FreeCAD 1.1.4
-(para el usuario, en `%LOCALAPPDATA%\Programs\FreeCAD 1.1`); pone SheetMetal (versión probada), networkx y la
+(para el usuario, en una subcarpeta nueva `FreeCAD 1.1.4` de la carpeta que se elige en la página "Seleccione la
+carpeta de destino", desde 0.13.1; por defecto `%LOCALAPPDATA%\Programs\FreeWorks`). La página sale solo la primera
+vez y solo si hay que instalar FreeCAD; se rechaza, antes de bajar nada, una carpeta sin permiso de escritura o
+dentro de `%APPDATA%\FreeCAD`. Las instalaciones de 0.13.0 siguen con `%LOCALAPPDATA%\FreeWorks` y su FreeCAD en
+`%LOCALAPPDATA%\Programs\FreeCAD 1.1.4`. Pone SheetMetal (versión probada), networkx y la
 última versión publicada de FreeWorks (rama `release`) donde los pone el Administrador de complementos; deja el
 ícono **FreeWorks** en el escritorio y en el menú Inicio. El desinstalador (Agregar o quitar programas > FreeWorks)
 saca todo lo que puso él: FreeCAD y SheetMetal solo si los instaló él. No toca la configuración de FreeCAD: el
@@ -54,6 +58,11 @@ https://github.com/wally88ar-coder/FreeWorks/releases/latest/download/Instalar-F
 - Al crear `%APPDATA%\FreeCAD\v1-1\Mod` antes del primer arranque, FreeCAD usa esa carpeta y no ofrece traer la
   configuración de un FreeCAD 1.0 anterior (ApplicationDirectories.cpp de 1.1.4: la carpeta de versión más nueva gana).
   Para un amigo sin FreeCAD no importa.
+- Carpeta elegida (0.13.1): el control de "dentro de la configuración de FreeCAD" compara el texto de la ruta
+  (normaliza / y ..); una unión (junction) o un nombre corto 8.3 que apunte ahí no se detecta. Con /DIR= por línea
+  de comandos al actualizar se usa esa carpeta nueva (la página no lo permite). Sin probar acá (FreeCAD ya está
+  instalado en esta PC): FreeCAD instalado de verdad en la carpeta elegida, y el reintento después de una falla
+  (vuelve a usar la carpeta que tiene `instalado.ini` al lado del FreeCAD que puso él).
 - "Ejecutar como administrador" con otra cuenta instala todo en el perfil de esa otra cuenta.
 - Al desinstalar se saca networkx si lo puso el instalador y no queda ningún SheetMetal; si otro complemento lo
   usaba, el Administrador de complementos no lo vuelve a poner solo (reinstalar ese complemento lo arregla).

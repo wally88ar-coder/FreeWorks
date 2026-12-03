@@ -16,6 +16,9 @@
   #error "Armar con armar.py"
 #endif
 
+; lo que ocupa FreeCAD 1.1.4 instalado (2,2 GB medido el 02/12 en esta PC) con margen, en bytes
+#define EspacioFreeCAD "2500000000"
+
 #ifdef Prueba
   #define AppIdTexto "FreeWorksPrueba"
   #define Nombre "FreeWorks (prueba)"
@@ -35,9 +38,15 @@ AppSupportURL=https://github.com/wally88ar-coder/FreeWorks/issues
 #ifdef Prueba
 DefaultDirName={param:CARPETA|C:\FreeWorksPrueba}\app
 #else
-DefaultDirName={localappdata}\FreeWorks
+DefaultDirName={localappdata}\Programs\FreeWorks
 #endif
-DisableDirPage=yes
+; carpeta a elección (pedido de un amigo, 02/12): FreeCAD va adentro (FreeCAD 1.1.4\). La página sale solo la primera
+; vez (auto: al actualizar se usa la anterior) y solo si hay que instalar FreeCAD (ShouldSkipPage).
+DisableDirPage=auto
+AppendDefaultDirName=yes
+AllowRootDirectory=no
+AllowUNCPath=no
+ExtraDiskSpaceRequired={#EspacioFreeCAD}
 DisableProgramGroupPage=yes
 DisableReadyMemo=yes
 PrivilegesRequired=lowest
@@ -196,18 +205,65 @@ begin
     Result := ExpandConstant('{userappdata}') + '\FreeCAD\v1-1\Mod';
 end;
 
-{ Carpeta nueva para FreeCAD: el instalador de FreeCAD en silencio VACÍA la carpeta si ya tiene algo. }
+{ Carpeta nueva para FreeCAD, adentro de la que eligió el usuario: el instalador de FreeCAD en silencio VACÍA la
+  carpeta si ya tiene algo, así que nunca se le pasa una que exista. }
 function CarpetaParaFreeCAD(): String;
 var
   I: Integer;
 begin
-  Result := ExpandConstant('{localappdata}') + '\Programs\FreeCAD {#FCVersion}';
+  Result := ExpandConstant('{app}') + '\FreeCAD {#FCVersion}';
   I := 2;
-  while DirExists(Result) do
+  { también si hay un ARCHIVO con ese nombre (revisión del atacante, 02/12) }
+  while DirExists(Result) or FileExists(Result) do
   begin
-    Result := ExpandConstant('{localappdata}') + '\Programs\FreeCAD {#FCVersion} (' + IntToStr(I) + ')';
+    Result := ExpandConstant('{app}') + '\FreeCAD {#FCVersion} (' + IntToStr(I) + ')';
     I := I + 1;
   end;
+end;
+
+{ ¿Se puede escribir en la carpeta elegida? Crea lo que falte, escribe un archivo de prueba y deja todo como estaba
+  (si el usuario después vuelve atrás y elige otra, no queda una carpeta vacía de más). }
+function SePuedeEscribir(Dir: String): Boolean;
+var
+  Faltan: TArrayOfString;
+  D, Archivo: String;
+  N, I: Integer;
+begin
+  N := 0;
+  D := RemoveBackslashUnlessRoot(Dir);
+  while (D <> '') and not DirExists(D) do
+  begin
+    SetArrayLength(Faltan, N + 1);
+    Faltan[N] := D;
+    N := N + 1;
+    if ExtractFileDir(D) = D then
+      Break;
+    D := ExtractFileDir(D);
+  end;
+  Archivo := AddBackslash(Dir) + 'freeworks-prueba-escritura.tmp';
+  Result := ForceDirectories(Dir) and SaveStringToFile(Archivo, 'x', False) and FileExists(Archivo);
+  DeleteFile(Archivo);
+  for I := 0 to N - 1 do
+    RemoveDir(Faltan[I]);
+end;
+
+{ Problema con la carpeta elegida ('' si está bien). }
+function ProblemaCarpeta(Dir: String): String;
+var
+  Config: String;
+begin
+  Result := '';
+  { la misma carpeta escrita de otra forma (barras /, con ..) no se escapa del control }
+  StringChangeEx(Dir, '/', '\', True);
+  Dir := ExpandFileName(Dir);
+  { adentro de la configuración de FreeCAD (Mod\FreeWorks es donde va el banco): al actualizar se borraría el
+    desinstalador. Se compara con \ al final para que "FreeCAD2" no cuente como "FreeCAD". }
+  Config := AddBackslash(ExpandConstant('{userappdata}') + '\FreeCAD');
+  if Pos(Uppercase(Config), Uppercase(AddBackslash(Dir))) = 1 then
+    Result := 'Esa carpeta es la de la configuración de FreeCAD. Elija otra, por ejemplo D:\FreeWorks.'
+  else if not SePuedeEscribir(Dir) then
+    Result := 'No se puede escribir en ' + Dir + ': hace falta ser administrador, o esa unidad no está disponible.' + #13#10 + #13#10 +
+              'Elija otra carpeta, por ejemplo D:\FreeWorks o la que viene propuesta.';
 end;
 
 { ¿Está abierto FreeCAD? (por WMI; si no se puede preguntar, se sigue) }
@@ -260,17 +316,59 @@ begin
 end;
 
 procedure InitializeWizard();
+var
+  Diferencia: Integer;
 begin
+  { la página de la carpeta: qué va ahí y qué no (el texto es más largo que el original: se baja lo de abajo) }
+  WizardForm.SelectDirBrowseLabel.Caption :=
+    'En esta carpeta se instala FreeCAD {#FCVersion}, que ocupa unos 2 GB. FreeWorks y SheetMetal van ' +
+    'siempre a la carpeta de configuración de FreeCAD (dentro de AppData), que es donde FreeCAD los busca.' + #13#10 + #13#10 +
+    'Para continuar, haga clic en Siguiente. Si desea elegir otra carpeta (por ejemplo en el disco D:), haga clic en Examinar.';
+  Diferencia := WizardForm.AdjustLabelHeight(WizardForm.SelectDirBrowseLabel);
+  WizardForm.DirEdit.Top := WizardForm.DirEdit.Top + Diferencia;
+  WizardForm.DirBrowseButton.Top := WizardForm.DirBrowseButton.Top + Diferencia;
+  { reintento después de una falla (revisor, 02/12): la primera vez se instaló FreeCAD en la carpeta elegida pero no
+    terminó (no hay instalación anterior registrada) y ahora la página se saltea porque FreeCAD ya está: se vuelve a
+    usar esa carpeta, la que tiene nuestro instalado.ini al lado de FreeCAD, para que FreeCAD se siga sacando al
+    desinstalar. }
+  if (not Prueba()) and BuscarFreeCAD()
+     and not FileExists(AddBackslash(WizardForm.DirEdit.Text) + 'instalado.ini')
+     and (GetIniString('FreeWorks', 'freecad_nuestro', '0', ExtractFileDir(FCCarpeta) + '\instalado.ini') = '1')
+     and (CompareText(GetIniString('FreeWorks', 'freecad_carpeta', '', ExtractFileDir(FCCarpeta) + '\instalado.ini'),
+                      FCCarpeta) = 0) then
+    WizardForm.DirEdit.Text := ExtractFileDir(FCCarpeta);
+
   PaginaBajada := CreateDownloadPage('Bajando lo necesario', 'Bajando FreeCAD, SheetMetal y FreeWorks...', nil);
   PaginaTrabajo := CreateOutputMarqueeProgressPage('Instalando', 'Esto puede tardar unos minutos.');
+end;
+
+{ La página de la carpeta: solo si hay que instalar FreeCAD (si ya está, en la carpeta quedarían solo el
+  desinstalador y archivos chicos). En modo de prueba sale siempre, para poder probar el control de la carpeta. }
+function ShouldSkipPage(PageID: Integer): Boolean;
+begin
+  { sin FreeCADNuestroAnterior: lee la carpeta del programa, que acá todavía no está elegida (al actualizar, DisableDirPage=auto ya la
+    saltea) }
+  Result := (PageID = wpSelectDir) and (not Prueba()) and BuscarFreeCAD();
 end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;
 var
   Intento: Integer;
   Listo: Boolean;
+  Problema: String;
 begin
   Result := True;
+  { la carpeta elegida, al tocar Siguiente y otra vez antes de bajar nada (en silencio, con /DIR=, no hay página) }
+  if (CurPageID = wpSelectDir) or (CurPageID = wpReady) then
+  begin
+    Problema := ProblemaCarpeta(WizardDirValue());
+    if Problema <> '' then
+    begin
+      SuppressibleMsgBox(Problema, mbError, MB_OK, IDOK);
+      Result := False;
+      Exit;
+    end;
+  end;
   if CurPageID <> wpReady then
     Exit;
   PaginaBajada.Clear;

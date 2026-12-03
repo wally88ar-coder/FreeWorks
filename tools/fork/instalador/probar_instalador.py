@@ -18,6 +18,9 @@ Casos (qué tiene que pasar):
   D. bajada que falla (FreeWorks con una dirección rota) y E. huella distinta (SheetMetal): no instala nada.
   G. el ayudante rechaza lo bajado después de poner SheetMetal y networkx: no queda nada y su mensaje llega.
   H. desinstalar sin el Python de FreeCAD (FreeCAD ya desinstalado): saca lo mismo, desde Inno.
+  I. carpeta elegida (con espacios y ñ, como en su página): el programa va ahí, al actualizar sigue ahí, desinstalar
+     la saca. J. sin permiso de escritura (Archivos de programa) y K. adentro de la configuración de FreeCAD: avisa,
+     no instala nada ni crea la carpeta. (Instalar FreeCAD de verdad en la carpeta elegida no se puede probar acá.)
   Lo ajeno en Mod y en la carpeta de paquetes tiene que sobrevivir a todo. Cada corrida tiene 5 minutos de tope.
   --ventana (solo si no hay otro FreeCAD de prueba abierto): F. abre FreeCAD 1.1.4 con la configuración de la
      prueba como lo haría el ícono y revisa que arranque en FreeWorks, en castellano, con SheetMetal andando y el
@@ -51,10 +54,11 @@ def caso(nombre, ok, detalle=""):
     return ok
 
 
-def correr(exe, carpeta):
+def correr(exe, carpeta, dir_programa=None):
     os.makedirs(carpeta, exist_ok=True)
+    extra = ["/DIR=" + dir_programa] if dir_programa else []  # la carpeta elegida, como en su página
     proc = subprocess.Popen([exe, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CARPETA=" + carpeta,
-                             "/LOG=" + os.path.join(carpeta, "inno-%d.log" % int(time.time() * 1000))])
+                             "/LOG=" + os.path.join(carpeta, "inno-%d.log" % int(time.time() * 1000))] + extra)
     try:
         return proc.wait(timeout=300)
     except subprocess.TimeoutExpired:  # colgado: se corta ESE proceso (y lo que lanzó), nunca otro
@@ -72,9 +76,12 @@ def hay_clave():
 
 def acceso(lnk):
     """Destino e ícono de un acceso directo (.lnk), con WScript.Shell."""
-    ps = ("$s=(New-Object -ComObject WScript.Shell).CreateShortcut('%s'); "
+    # en UTF-8: con la página de códigos de la consola una ñ en la ruta llegaba cambiada (02/12)
+    ps = ("[Console]::OutputEncoding=[Text.Encoding]::UTF8; "
+          "$s=(New-Object -ComObject WScript.Shell).CreateShortcut('%s'); "
           "Write-Output $s.TargetPath; Write-Output $s.IconLocation" % lnk.replace("'", "''"))
-    out = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True).stdout
+    out = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, encoding="utf-8",
+                         errors="replace").stdout
     lineas = out.strip().splitlines()
     return (lineas + ["", ""])[:2]
 
@@ -100,13 +107,13 @@ def paquetes_de(c):
     return os.path.join(c, "appdata", "FreeCAD", "v1-1", "AdditionalPythonPackages", "py311")
 
 
-def desinstalar(c):
-    unins = os.path.join(c, "app", "unins000.exe")
+def desinstalar(c, app=None):
+    unins = os.path.join(app or os.path.join(c, "app"), "unins000.exe")
     if not os.path.isfile(unins):
         return False
     subprocess.run([unins, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"], timeout=300)
     for _ in range(120):  # el desinstalador de Inno se copia a temporales y sigue desde ahí
-        if not hay_clave() and not os.path.exists(os.path.join(c, "app", "unins000.exe")):
+        if not hay_clave() and not os.path.exists(unins):
             return True
         time.sleep(0.5)
     return False
@@ -313,6 +320,70 @@ def main():
          os.listdir(mod_de(hh)) if os.path.isdir(mod_de(hh)) else "")
     caso("H sin Python saca networkx", os.path.isdir(paquetes_de(hh)) and os.listdir(paquetes_de(hh)) == [],
          os.listdir(paquetes_de(hh)) if os.path.isdir(paquetes_de(hh)) else "")
+
+    # I. carpeta elegida por el usuario (pedido del amigo, 02/12), con espacios y ñ: todo lo del programa va ahí (y
+    # FreeCAD iría adentro); otra vez sin elegir: sigue en la misma; desinstalar la saca
+    i = os.path.join(base, "I")
+    elegida = os.path.join(i, "Programas con espacios y ñ", "FreeWorks")
+    caso("I instala en la carpeta elegida", correr(exe, i, elegida) == 0)
+    caso("I el programa queda en la elegida", all(os.path.isfile(os.path.join(elegida, n)) for n in
+                                                   ("unins000.exe", "instalado.ini", "FreeWorks.ico", "registro.ini")),
+         os.listdir(elegida) if os.path.isdir(elegida) else "no está")
+    caso("I nada en la carpeta de siempre", not os.path.exists(os.path.join(i, "app")))
+    caso("I complementos en Mod (no en la elegida)", os.path.isdir(os.path.join(mod_de(i), "FreeWorks")) and
+         not os.path.exists(os.path.join(elegida, "FreeWorks")))
+    lnk = os.path.join(i, "escritorio", "FreeWorks.lnk")
+    destino, icono = acceso(lnk) if os.path.isfile(lnk) else ("", "")
+    caso("I el ícono anda", os.path.normcase(destino) == os.path.normcase(os.path.join(FREECAD, "bin", "FreeCAD.exe"))
+         and os.path.normcase(icono).startswith(os.path.normcase(os.path.join(elegida, "FreeWorks.ico"))), (destino, icono))
+    caso("I otra vez (actualizar) termina bien", correr(exe, i) == 0)
+    caso("I al actualizar sigue en la elegida", os.path.isfile(os.path.join(elegida, "unins000.exe")) and
+         not os.path.exists(os.path.join(i, "app")))
+    caso("I desinstala", desinstalar(i, elegida))
+    caso("I saca la carpeta elegida", not os.path.exists(elegida),
+         os.listdir(elegida) if os.path.isdir(elegida) else "")
+    caso("I saca los complementos", os.path.isdir(mod_de(i)) and os.listdir(mod_de(i)) == [],
+         os.listdir(mod_de(i)) if os.path.isdir(mod_de(i)) else "")
+
+    # L. carpeta que ya existe, con cosas del usuario y caracteres raros (& y llaves): instala, y al desinstalar lo
+    # del usuario sigue ahí (solo se saca lo que puso el instalador)
+    ll = os.path.join(base, "L")
+    trabajo = os.path.join(ll, "Trabajo & {cosas} ñ")
+    os.makedirs(os.path.join(trabajo, "subcarpeta del usuario"))
+    with open(os.path.join(trabajo, "testigo.txt"), "w", encoding="utf-8") as fh:
+        fh.write("del usuario")
+    caso("L instala en una carpeta con cosas", correr(exe, ll, trabajo) == 0)
+    caso("L el programa queda ahí", os.path.isfile(os.path.join(trabajo, "unins000.exe")) and
+         os.path.isfile(os.path.join(mod_de(ll), "FreeWorks", "package.xml")))
+    caso("L desinstala", desinstalar(ll, trabajo))
+    caso("L lo del usuario sigue", os.path.isfile(os.path.join(trabajo, "testigo.txt")) and
+         os.path.isdir(os.path.join(trabajo, "subcarpeta del usuario")) and
+         sorted(os.listdir(trabajo)) == ["subcarpeta del usuario", "testigo.txt"],
+         os.listdir(trabajo) if os.path.isdir(trabajo) else "no está")
+
+    # J. carpeta donde no se puede escribir sin ser administrador y K. adentro de la configuración de FreeCAD
+    # (Mod\FreeWorks es donde va el banco): no instala nada, no crea la carpeta y no queda entrada
+    pf = os.environ.get("ProgramFiles", r"C:\Program Files")
+    config = os.path.join(os.environ["APPDATA"], "FreeCAD", "FreeWorksPruebaNoDebeExistir")
+    # K2: la misma, escrita de otra forma (barras /, mayúsculas, con ..)
+    rodeo = (os.environ["LOCALAPPDATA"] + "\\..\\Roaming\\FREECAD\\FreeWorksPruebaNoDebeExistir").replace("\\", "/")
+    for letra, mala in (("J", os.path.join(pf, "FreeWorksPruebaNoDebeExistir")), ("K", config), ("K2", rodeo)):
+        c = os.path.join(base, letra)
+        ya_estaba = os.path.exists(mala)
+        codigo = correr(exe, c, mala)
+        caso("%s no termina bien" % letra, codigo != 0, codigo)
+        caso("%s no crea la carpeta" % letra, ya_estaba or not os.path.exists(mala))
+        caso("%s no instala nada" % letra, not os.path.exists(mod_de(c)) or os.listdir(mod_de(c)) == [],
+             os.listdir(mod_de(c)) if os.path.exists(mod_de(c)) else "")
+        caso("%s sin entrada para desinstalar" % letra, not hay_clave())
+        logs = [os.path.join(c, n) for n in os.listdir(c) if n.startswith("inno-")]
+        texto = open(logs[0], encoding="utf-8", errors="replace").read() if logs else ""
+        caso("%s avisa por qué" % letra, ("hace falta ser administrador" if letra == "J" else
+                                         "configuración de FreeCAD") in texto, texto[-600:])
+        if hay_clave():  # si igual instaló, que no quede nada (y menos en la configuración de FreeCAD)
+            desinstalar(c, mala)
+        if not ya_estaba and letra.startswith("K") and os.path.isdir(config):
+            shutil.rmtree(config, ignore_errors=True)
 
     # D. bajada que falla, E. huella distinta, G. el ayudante rechaza lo bajado (FreeWorks que no es FreeWorks:
     # falla después de poner SheetMetal y networkx): nada instalado, nada sin desinstalador
