@@ -2,7 +2,26 @@
 
 **2/12: el instalador 0.13.0 anduvo en la PC del amigo** (informado por el usuario: "anduvo perfecto, lo pudo
 instalar"; queda probado bajar e instalar FreeCAD en silencio). Falta saber íconos (#144), avisos y desinstalar (#143).
-Pedido del amigo: **elegir la carpeta de instalación**; plan propuesto al usuario, esperando aprobación.
+Pedido del amigo: **elegir la carpeta de instalación** → plan aprobado por el usuario y **HECHO: versión 0.13.1
+PUBLICADA** (2/12 noche; commits 05e53f6 y 56afbc8, rama release y etiqueta v0.13.1,
+https://github.com/wally88ar-coder/FreeWorks/releases/tag/v0.13.1; el enlace fijo baja el mismo .exe, misma huella).
+- Qué hace: la primera vez que hay que instalar FreeCAD sale la página "Seleccione la carpeta de destino" (propone
+  `%LOCALAPPDATA%\Programs\FreeWorks`); FreeCAD va adentro, en una subcarpeta nueva (nunca una que exista ni un archivo
+  con ese nombre). Al actualizar usa la misma sin preguntar. Antes de bajar nada rechaza en castellano una carpeta sin
+  permiso de escritura (o una unidad que no está) y una dentro de `%APPDATA%\FreeCAD`. Pide 2,5 GB libres (FreeCAD
+  1.1.4 ocupa 2,2 GB en esta PC). FreeWorks y SheetMetal siguen en la configuración de FreeCAD. Quien tenga 0.13.0
+  sigue con sus carpetas.
+- Probado (por Claude): el .exe de verdad en modo de prueba, casos nuevos I (carpeta con espacios y ñ, actualizar,
+  desinstalar), L (carpeta con cosas del usuario y & {}: sobreviven), J, K, K2 (sin permiso; configuración de FreeCAD,
+  también escrita con / y ..); 73 casos con ventana contra master: 72 BIEN y la única FALLA era la esperada antes de
+  publicar (el Administrador veía 0.13.1 instalada contra 0.13.0 publicada); **después de publicar, 73/73 BIEN** con
+  ventana contra la 0.13.1 publicada (el Administrador la ve al día). Con el mouse en el instalador de prueba:
+  la página se ve bien (texto entero, 2,34 GB) y elegir `C:\Program Files\FreeWorks` da el aviso y no crea nada.
+  Revisor (un error real: un reintento después de una falla perdía la carpeta del FreeCAD que puso él; arreglado) y
+  atacante (casos agregados; arreglados: archivo con el nombre de la subcarpeta, rutas con / y ..). Batería rápida
+  49/49. La completa no se corrió: no cambió código de FreeWorks, solo el instalador y su prueba.
+- **Sin probar** (esta PC ya tiene FreeCAD): instalar FreeCAD de verdad en la carpeta elegida (lo prueba el amigo) y el
+  reintento después de una falla. Límites en `tools/fork/instalador/LEEME.md`.
 
 **2/12 madrugada (trabajo solo, /goal hasta las 07:00): instalador con un clic HECHO y versión 0.13.0 PUBLICADA.**
 - **El .exe:** https://github.com/wally88ar-coder/FreeWorks/releases/latest/download/Instalar-FreeWorks.exe
