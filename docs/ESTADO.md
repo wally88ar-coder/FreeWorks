@@ -1,5 +1,15 @@
 # Estado del fork
 
+**2/12 noche: #139, #141 y #142 probados con el mouse** (FreeCAD de prueba con -u, copias en
+`D:/PruebaMouse2911/mouse0212`; la pieza de #142 armada por guion, la prueba con el mouse).
+- **#139 confirmado:** el Gabinete guardado roto abre con `Fondo.?Face21`; Recalcular → `Fondo.Face21`, los 9 desarrollos
+  sin error; Aplanar usa el existente (siguen 9).
+- **#141 no se reproduce (cerrada):** Desdoblar en el lateral, rectángulo, Salir → Corte-Desdoblado1; Aplanar muestra el
+  agujero; "Editar croquis sobre el desarrollo" muestra la chapa SIN el agujero (la de antes del corte) y al salir vuelve
+  a plegar sin errores. Único detalle: FreeCAD avisa en inglés que el vínculo sale del alcance → **#147** (chico).
+- **#142 confirmado:** Matriz circular de un agujero Ø6 con 200 instancias: el aviso sale en menos de 3 s; con 8, OK
+  deja los 8 agujeros.
+
 **2/12: el instalador 0.13.0 anduvo en la PC del amigo** (informado por el usuario: "anduvo perfecto, lo pudo
 instalar"; queda probado bajar e instalar FreeCAD en silencio). Falta saber íconos (#144), avisos y desinstalar (#143).
 Pedido del amigo: **elegir la carpeta de instalación** → plan aprobado por el usuario y **HECHO: versión 0.13.1
