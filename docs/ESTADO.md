@@ -3,7 +3,7 @@
 **Madrugada del 5/12 (sigue la de 26.3; el usuario autorizó Hypothesis y pidió que Claude haga las pruebas con
 mouse): pruebas al azar en 26.3 HECHAS; pruebas con mouse NO (falta permiso desde la PC).**
 - Hypothesis 6.170.15 para Python 3.13 bajada de PyPI (sha256 verificado) e instalada SOLO en
-  `D:\FreeCAD-26.3-mesa\herr\pkgs` (la cp311 vieja, a `herriejo_cp311`; la del usuario en %LOCALAPPDATA%, intacta).
+  `D:\FreeCAD-26.3-mesa\herr\pkgs` (la cp311 vieja, a `herr\viejo_cp311`; la del usuario en %LOCALAPPDATA%, intacta).
 - **32 pruebas al azar en 26.3: 26 BIEN.** Fallas: `prueba_azar_croquis` (#149), `prueba_ventana_campos_otros`,
   `prueba_ventana_ensamblaje_rehacer_forma` y `prueba_ventana_mono_ensamblaje` (las tres #148; el mono se pasaba de
   600 s achicando, con FW_ACHICAR=0 falla en 101 s), y dos NUEVAS: **#155** (soldadas: marco a tope armado de cero
@@ -12,7 +12,7 @@ mouse): pruebas al azar en 26.3 HECHAS; pruebas con mouse NO (falta permiso desd
   1.1.4 esta misma noche. Lista de 44: el renglón 32 pasa a "se rompió" (#156): 26 / 6 / 4 / 2 / 6. Costo total
   estimado: 6 a 9 días. Informe, COMPAT_26.3.md (rama) y comentarios en #148 y #149, actualizados.
 - **Pruebas con mouse (renglones 8, 9, 12, 15, 30): sin hacer.** El FreeCAD de prueba
-  (`D:\FreeCAD-26.3-pruebainreecad.exe`) es otro programa que el "FreeCAD" aprobado (el 1.1.4), y SolidWorks
+  (`D:\FreeCAD-26.3-prueba\bin\freecad.exe`) es otro programa que el "FreeCAD" aprobado (el 1.1.4), y SolidWorks
   necesita "sldworks.exe": esas aprobaciones solo se dan en la app de Claude de la PC, y el usuario estaba por control
   remoto. Pendiente: que las apruebe estando en la PC; la pieza de prueba queda en `D:\FreeCAD-26.3-mesa\mouse`.
 
