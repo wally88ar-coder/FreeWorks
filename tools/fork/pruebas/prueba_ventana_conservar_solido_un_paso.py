@@ -44,7 +44,8 @@ def prueba():
     assert tocar(rechazar=False), "no encontré Aceptar"
     p.un_paso("Conservar sólido", db.LABEL, antes)
     nuevo_texto = informe()[largo:]
-    assert "allowed scope" not in nuevo_texto, "#122: FreeCAD avisó un vínculo fuera de la pieza: %s" % (
+    # 26.3 cambió el texto del aviso: "... links are out of scope ..."
+    assert "allowed scope" not in nuevo_texto and "out of scope" not in nuevo_texto, "#122: FreeCAD avisó un vínculo fuera de la pieza: %s" % (
         [r for r in nuevo_texto.splitlines() if "scope" in r][:2])
     nuevos = [p.pdoc.getObject(n) for n in p.cuerpos() - antes]
     assert len(nuevos) == 1 and len(nuevos[0].Shape.Solids) == 1, "Conservar no dejó un Cuerpo con un pedazo"

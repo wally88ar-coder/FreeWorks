@@ -73,6 +73,8 @@ def prueba():
     pp.Angle = 360
     for n, aviso in ((8, ""), (50, ""), (200, "se pisan"), (1001, "demasiadas")):
         pp.Occurrences = n
+        if pp.Occurrences != n:
+            continue  # FreeCAD 26.3 ya no deja pasar de su tope (1000 por omisión): lo trae nativo
         texto = pl.problem_for(pp)
         assert (aviso in texto) if aviso else not texto, (
             "circular de %d: el aviso es %r (#142)" % (n, texto))
@@ -210,7 +212,8 @@ def prueba():
     assert "demasiadas" in pl.problem_for(lp), "99 x 11 = 1089 no dio el aviso de demasiadas (#90)"
     lp.Occurrences2 = 1
     lp.Occurrences = 1001
-    assert "demasiadas" in pl.problem_for(lp), "1001 no dio el aviso de demasiadas (#90)"
+    if lp.Occurrences == 1001:  # FreeCAD 26.3 ya no deja pasar de su tope (1000 por omisión)
+        assert "demasiadas" in pl.problem_for(lp), "1001 no dio el aviso de demasiadas (#90)"
     # Sólidos (la pieza entera): la caja de la pieza de antes
     lp.TransformMode = "Whole shape"
     lp.Occurrences = 60

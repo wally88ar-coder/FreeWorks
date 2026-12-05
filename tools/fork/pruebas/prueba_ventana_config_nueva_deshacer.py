@@ -19,7 +19,8 @@ E = {}
 def contenido(doc):
     from swui.fork import configurations as cf
     t = cf.table(doc)
-    return {c: t.getContents(c) for c in t.getUsedCells()} if t is not None else {}
+    # sin las celdas vacías: FreeCAD 26.3 deja "usada" (vacía) una celda escrita y deshecha; el contenido es igual
+    return {c: t.getContents(c) for c in t.getUsedCells() if t.getContents(c) != ""} if t is not None else {}
 
 
 def caras_arriba(obj):
