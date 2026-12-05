@@ -1,5 +1,20 @@
 # Estado del fork
 
+**Mediodía del 5/12: comparación de lo nativo de 26.3 contra FreeWorks HECHA (renglones 14, 33 y 38 de
+COMPAT_26.3.md, rama compat-26.3; sondas m_masa_gui, n_matriz_comp y o_autocompletar en la mesa).**
+- **Propiedades físicas (#161, mediano, decide el usuario):** masa, volumen, área, CDG y momentos iguales a
+  FreeWorks (también con dos materiales). Pero la nativa da los productos de inercia con el **signo opuesto a SW**
+  (pieza en L: nativa +8,1; FreeWorks −8,1; SW 2018 −3,0 con densidad 1000 = −8,1 en aluminio, leído por la
+  interfaz de programación de SW), no da momentos en el origen ni ejes principales y tiene títulos en inglés. Sin
+  material usa 1000 kg/m³ como SW (FreeWorks 0, decisión del 31/10). FreeWorks hoy cede a ella en 26.3:
+  **propuesta de Claude, no ceder** (chico). Duda anotada: ¿mantener 0 sin material o pasar a 1000 como SW?
+- **Matriz de componentes:** la nativa de 26.3 (Part_LinkArrayLinear dentro del ensamblaje) es otra cosa: copias
+  nuevas de la pieza desde el origen de la pieza, no sigue a la semilla, su 1.ª copia queda encima de la semilla;
+  se ubica con relaciones sobre una copia. La de FreeWorks sigue a la semilla como SW y no cede: está bien así.
+  Sin comparar con el mouse en SW (desde el control remoto no se puede dar permiso a SW).
+- **Autocompletado de expresiones:** anda en 1.1.4 y 26.3 con las variables de Ecuaciones; 26.3 mejor ("Lar"
+  ya propone VariablesGlobales.Largo).
+
 **Mañana del 5/12 (usuario en la PC): pruebas con mouse de 26.3 HECHAS (renglones 8, 9, 12, 15, 30), cada una en
 26.3, en un 1.1.4 de prueba (configuración copiada en `D:\FreeCAD-26.3-mesa\mouse11`) y en SW 2018.**
 - Nuevas de 26.3: **#157** (mediano, croquis: el panel de relaciones sale suelto como "Beziehungen" y el de Mover
