@@ -517,20 +517,76 @@ def _busy():
 
 
 def widget_kind(w):
-    """'Tree' si w es el árbol de FreeCAD, 'View' si es la vista 3D; si no, None."""
-    try:
-        for _i in range(5):
-            if w is None:
-                return None
-            name = w.metaObject().className()
-            if name == "Gui::TreeWidget":
-                return "Tree"
-            if name == "Gui::View3DInventor":
-                return "View"
-            w = w.parent()
-    except Exception:
+    """'Tree' si w es el árbol de FreeCAD, 'View' si es la vista 3D; si no, None (fc_internals)."""
+    from swui.fork import fc_internals as fci
+
+    return fci.widget_kind(w)
+
+
+# --- Chequeo de compatibilidad (fase 6): el ancla del clic derecho -------------------------------------------------
+
+CHECK = "ancla_menu"
+_anchor_seen = {"keys": None, "where": None, "kind": None}
+
+
+def _check_anchor():
+    """Lo decide el primer clic derecho en el árbol sobre una operación: en 1.1.4 ahí siempre está el ancla
+    (Std_Placement) antes de la cual FreeWorks pone lo suyo; en 26.3 no (#151): sin ancla no entra nada."""
+    from swui.fork import fc_internals as fci
+
+    keys, where, kind = _anchor_seen["keys"], _anchor_seen["where"], _anchor_seen["kind"]
+    if keys is None or where != "Tree" or kind != "feature":
         return None
-    return None
+    anchor = fci.context_anchor(where)
+    if anchor in keys:
+        return True
+    return (False, "en el clic derecho del árbol sobre una operación no está el comando ancla %s" % anchor,
+            "comandos del menú: %s" % ", ".join(keys[:40]))
+
+
+def register_check():
+    try:
+        from swui.fork import compat_check
+
+        compat_check.register(
+            CHECK, "Clic derecho estilo SW (árbol y vista)",
+            "el comando ancla del menú del clic derecho de FreeCAD (árbol: Std_Placement; vista: Std_ViewFitAll)",
+            "el clic derecho de FreeCAD tal cual", check=_check_anchor, issue="#151")
+    except Exception:
+        pass
+
+
+def menu_ok():
+    """¿Se arma el clic derecho estilo SW? (False si el chequeo del ancla dijo que no anda)."""
+    try:
+        from swui.fork import compat_check
+
+        return compat_check.enabled(CHECK)
+    except Exception:
+        return True
+
+
+def context_anchor(recipient):
+    """Comando antes del cual los manipuladores de menú (feature_tree, mates_sw, config_asm) insertan lo suyo, o
+    None si no hay que insertar nada (otro menú, o el chequeo del ancla dijo que no anda: queda el de FreeCAD)."""
+    if not menu_ok():
+        return None
+    from swui.fork import fc_internals as fci
+
+    return fci.context_anchor(recipient)
+
+
+def _note_anchor(where, ctx, keys):
+    """Anota lo que trajo el menú y corre el chequeo del ancla (solo la primera vez que se puede decidir)."""
+    try:
+        from swui.fork import compat_check
+
+        if compat_check.state(CHECK) is not None:
+            return
+        _anchor_seen.update(keys=list(keys), where=where, kind=getattr(ctx, "kind", None))
+        compat_check.use(CHECK)
+    except Exception:
+        pass
 
 
 def selection_entries():
@@ -1005,7 +1061,7 @@ def arrange(menu):
     Arma el menú del clic derecho (el árbol o la vista) con la tabla. True si lo arregló (lo viejo de
     feature_tree ya no hace falta); False si no es un clic derecho del árbol o la vista.
     """
-    if not _in_workbench() or menu.property("swui_cm"):
+    if not _in_workbench() or menu.property("swui_cm") or not menu_ok():
         return False
     where = _last["where"]
     if where is None or time.time() - _last["t"] > WINDOW or not _menu_parent_ok(menu):
@@ -1026,6 +1082,9 @@ def arrange(menu):
         if k not in by_key:
             by_key[k] = a
             keys.append(k)
+    _note_anchor(where, ctx, keys)
+    if not menu_ok():
+        return False  # sin el ancla, el menú queda el de FreeCAD (lo nativo)
     groups, behind, removed = place(keys, ctx, where, has_selection=bool(entries))
     last_decision.clear()
     last_decision.update(where=where, kind=ctx.kind, keys=keys, groups=groups, behind=behind, removed=removed)

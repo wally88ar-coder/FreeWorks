@@ -71,8 +71,9 @@ MOVE_UP = "SWUI_MoveUp"
 MOVE_DOWN = "SWUI_MoveDown"
 REPAIR = "SWUI_RepairReferences"  # repair_refs.COMMAND (solo en el menú si la operación tiene error)
 
-# Ancla del menú: lo nuestro va antes de este comando (arriba de todo).
-ANCHOR = {"Tree": "Std_Placement", "View": "Std_ViewFitAll"}
+# Ancla del menú: lo nuestro va antes de este comando (arriba de todo). Vive en fc_internals (fase 6); se usa
+# con context_menus.context_anchor(), que da None si el chequeo del ancla dijo que no anda.
+from swui.fork.fc_internals import CONTEXT_ANCHOR as ANCHOR  # noqa: E402
 FREEZE = "Std_ToggleFreeze"
 
 _menu = None
@@ -1132,12 +1133,14 @@ class _MenuManipulator:
 
     def modifyContextMenu(self, recipient):
         try:
-            if recipient not in ANCHOR or not _in_workbench():
+            from swui.fork import context_menus as cm
+
+            anchor = cm.context_anchor(recipient)
+            if anchor is None or not _in_workbench():
                 return []
             commands = menu_commands(selected())
             if not commands:
                 return []
-            anchor = ANCHOR[recipient]
             return [{"insert": c, "menuItem": anchor} for c in commands + ["Separator"]]
         except Exception:
             FreeCAD.Console.PrintLog("[SWUI fork] Menú del árbol:\n%s\n" % traceback.format_exc())
@@ -1382,6 +1385,12 @@ def install():
             FreeCADGui.addCommand(name, cls())
         except Exception:
             pass  # ya registrado
+    try:
+        from swui.fork import context_menus
+
+        context_menus.register_check()
+    except Exception:
+        pass
     if _menu is None and hasattr(FreeCADGui, "addWorkbenchManipulator"):
         _menu = _MenuManipulator()
         FreeCADGui.addWorkbenchManipulator(_menu)

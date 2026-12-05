@@ -1,0 +1,460 @@
+# -*- coding: utf-8 -*-
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# SPDX-FileCopyrightText: 2026 wally88ar-coder
+"""
+Chequeo de compatibilidad con la versión de FreeCAD (fase 6, paso 2; plan en docs/ESTADO.md > Decisiones).
+
+Cada función de FreeWorks que depende de algo interno de FreeCAD (ver docs/COMPAT_INVENTARIO.md) registra acá
+su chequeo con `register()`: qué usa, qué queda si falla (lo nativo) y una función corta que dice si anda. El
+chequeo corre al arrancar (`when="arranque"`, un rato después de que se arma la ventana) o la primera vez que se
+usa la función (`when="primer_uso"`, la función llama `use(clave)`). Si falla:
+  - la función se apaga sola (`enabled(clave)` da False) y queda la herramienta de FreeCAD;
+  - avisa UNA vez por versión de FreeCAD, en castellano, sin frenar nada;
+  - deja el detalle técnico en el informe (FreeWorks > Compatibilidad con FreeCAD...).
+Un chequeo que se cae (excepción) NO apaga la función ni frena el arranque: queda "no se pudo chequear" en el
+informe. En una versión de FreeCAD no probada sale además un aviso al arrancar, una sola vez por versión, con un
+botón para ver el informe.
+
+Lo que devuelve un chequeo: True (anda), None (no se puede decidir ahora: se vuelve a probar en el próximo uso),
+False o (False, motivo, detalle) (no anda).
+"""
+
+import time
+import traceback
+
+import FreeCAD
+
+PARAMS = "User parameter:BaseApp/Preferences/Mod/SWUI/Compat"
+COMMAND = "SWUI_CompatReport"
+# versiones de FreeCAD en las que se probó todo FreeWorks (mayor.menor.parche)
+TESTED_VERSIONS = ("1.1.4",)
+STARTUP_DELAY_MS = 2500  # los chequeos de arranque, después de que FreeCAD terminó de armar la ventana
+
+OK, FAIL, ERROR = "anda", "no anda", "no se pudo chequear"
+
+_registry = {}  # clave -> dict (ver register)
+_state = {"startup_ms": None, "startup_done": False, "install_ms": None, "timer": None, "dialogs": []}
+# las pruebas cambian esto por una función que guarda el texto en vez de mostrar una ventana
+notice_hook = None
+
+
+# --- Versión -------------------------------------------------------------------------------------------------
+
+
+def freecad_version():
+    """"1.1.4" (mayor.menor.parche) o "" si no se puede leer."""
+    try:
+        v = FreeCAD.Version()
+        return ".".join(str(x) for x in v[:3])
+    except Exception:
+        return ""
+
+
+def version_tested(version=None):
+    return (version if version is not None else freecad_version()) in TESTED_VERSIONS
+
+
+# --- Registro ------------------------------------------------------------------------------------------------
+
+
+def register(key, label, depends, fallback, check=None, when="primer_uso", issue=""):
+    """
+    Registrar el chequeo de una función. `label`: nombre para el usuario ("Panel de relaciones del croquis");
+    `depends`: qué usa de FreeCAD por dentro; `fallback`: qué queda si falla; `check`: función sin argumentos
+    (ver arriba); `when`: "arranque" o "primer_uso"; `issue`: ficha de GitHub relacionada ("#157"). Registrar
+    otra vez la misma clave la reemplaza conservando lo ya chequeado.
+    """
+    old = _registry.get(key, {})
+    _registry[key] = {"key": key, "label": label, "depends": depends, "fallback": fallback, "check": check,
+                      "when": when, "issue": issue, "state": old.get("state"), "reason": old.get("reason", ""),
+                      "detail": old.get("detail", ""), "ms": old.get("ms")}
+    return _registry[key]
+
+
+def registered():
+    return dict(_registry)
+
+
+def entry(key):
+    return _registry.get(key)
+
+
+def enabled(key):
+    """¿La función sigue prendida? False solo si su chequeo dijo que no anda."""
+    e = _registry.get(key)
+    return e is None or e["state"] != FAIL
+
+
+def state(key):
+    e = _registry.get(key)
+    return e["state"] if e is not None else None
+
+
+def use(key):
+    """La función se va a usar: corre su chequeo si todavía no dio resultado. Devuelve enabled(key)."""
+    e = _registry.get(key)
+    if e is None:
+        return True
+    if e["state"] is None:
+        run(key)
+    return e["state"] != FAIL
+
+
+def run(key):
+    """Correr el chequeo ya (aunque ya tenga resultado). Nunca lanza una excepción."""
+    e = _registry.get(key)
+    if e is None or e["check"] is None:
+        return None
+    t0 = time.perf_counter()
+    try:
+        res = e["check"]()
+    except Exception:
+        e["state"], e["reason"], e["detail"] = ERROR, "el chequeo se cayó", traceback.format_exc()
+        e["ms"] = (time.perf_counter() - t0) * 1000.0
+        FreeCAD.Console.PrintLog("[FreeWorks] Chequeo '%s' no se pudo hacer:\n%s\n" % (key, e["detail"]))
+        return e["state"]
+    e["ms"] = (time.perf_counter() - t0) * 1000.0
+    if res is None:
+        return None
+    if res is True:
+        ok(key)
+    else:
+        reason, detail = "", ""
+        if isinstance(res, tuple):
+            reason = res[1] if len(res) > 1 else ""
+            detail = res[2] if len(res) > 2 else ""
+        fail(key, reason or "el chequeo dio que no", detail)
+    return e["state"]
+
+
+def ok(key):
+    e = _registry.get(key)
+    if e is not None:
+        e["state"], e["reason"], e["detail"] = OK, "", ""
+
+
+def fail(key, reason, detail=""):
+    """Apagar la función (queda lo nativo) y avisar una vez por versión de FreeCAD."""
+    e = _registry.get(key)
+    if e is None:
+        return
+    first = e["state"] != FAIL
+    e["state"], e["reason"], e["detail"] = FAIL, reason, detail
+    if not first:
+        return
+    FreeCAD.Console.PrintLog("[FreeWorks] '%s' apagado en FreeCAD %s: %s\n%s\n"
+                             % (key, freecad_version(), reason, detail))
+    _store_report_later()
+    if _already_notified(key):
+        return
+    _mark_notified(key)
+    notify("FreeWorks: «%s» no anda con esta versión de FreeCAD (%s), así que queda apagado y se usa lo de "
+           "FreeCAD: %s.\n\nEl detalle técnico está en FreeWorks > Compatibilidad con FreeCAD..."
+           % (e["label"], freecad_version(), e["fallback"]), key=key)
+
+
+def reset(key=None):
+    """Para las pruebas: olvidar el resultado de un chequeo (o de todos)."""
+    for k, e in _registry.items():
+        if key is None or k == key:
+            e["state"], e["reason"], e["detail"], e["ms"] = None, "", "", None
+
+
+# --- Avisos --------------------------------------------------------------------------------------------------
+
+
+def _params():
+    return FreeCAD.ParamGet(PARAMS)
+
+
+def _already_notified(key):
+    try:
+        return _params().GetString("Avisado_" + key, "") == freecad_version()
+    except Exception:
+        return False
+
+
+def _mark_notified(key):
+    try:
+        _params().SetString("Avisado_" + key, freecad_version())
+    except Exception:
+        pass
+
+
+def _gui_up():
+    try:
+        import FreeCADGui
+
+        return FreeCAD.GuiUp and FreeCADGui.getMainWindow() is not None
+    except Exception:
+        return False
+
+
+def notify(text, key="", with_report=False, title="FreeWorks"):
+    """Aviso en castellano que no frena nada (ventana no modal). Sin ventana (FreeCADCmd), al Informe."""
+    if notice_hook is not None:
+        try:
+            notice_hook(text, key, with_report)
+        except Exception:
+            pass
+        return
+    if not _gui_up():
+        FreeCAD.Console.PrintMessage(text + "\n")
+        return
+    try:
+        _show_notice(text, with_report, title)
+    except Exception:
+        FreeCAD.Console.PrintMessage(text + "\n")
+
+
+def _show_notice(text, with_report, title):
+    import FreeCADGui
+    from swui.compat import QtCore, QtWidgets
+
+    box = QtWidgets.QMessageBox(FreeCADGui.getMainWindow())
+    box.setObjectName("SWUI_CompatNotice")
+    box.setWindowTitle(title)
+    box.setIcon(QtWidgets.QMessageBox.Icon.Information)
+    box.setText(text)
+    box.setWindowModality(QtCore.Qt.WindowModality.NonModal)
+    box.setAttribute(QtCore.Qt.WidgetAttribute.WA_DeleteOnClose, True)
+    if with_report:
+        see = box.addButton("Ver qué no anda", QtWidgets.QMessageBox.ButtonRole.ActionRole)
+        see.clicked.connect(lambda: QtCore.QTimer.singleShot(0, show_report))
+    box.addButton("Cerrar", QtWidgets.QMessageBox.ButtonRole.RejectRole)
+    _state["dialogs"] = [d for d in _state["dialogs"] if _alive(d)] + [box]
+    box.show()
+
+
+def _alive(widget):
+    try:
+        widget.objectName()
+        return True
+    except Exception:
+        return False
+
+
+def version_warning_due():
+    """¿Hay que avisar que esta versión de FreeCAD no está probada? (una sola vez por versión)"""
+    ver = freecad_version()
+    if not ver or version_tested(ver):
+        return False
+    try:
+        return _params().GetString("VersionAvisada", "") != ver
+    except Exception:
+        return True
+
+
+def warn_version():
+    """El aviso de versión no probada, si corresponde. Devuelve True si avisó."""
+    if not version_warning_due():
+        return False
+    ver = freecad_version()
+    try:
+        _params().SetString("VersionAvisada", ver)
+    except Exception:
+        pass
+    bad = [e for e in _registry.values() if e["state"] == FAIL]
+    lines = ["FreeWorks se probó con FreeCAD %s y esta es la versión %s." % (", ".join(TESTED_VERSIONS), ver),
+             "Lo que no ande con esta versión se apaga solo y queda la herramienta de FreeCAD."]
+    if bad:
+        lines.append("Ya se encontró que no anda: %s." % ", ".join("«%s»" % e["label"] for e in bad))
+    else:
+        lines.append("Por ahora no se encontró nada que no ande (algunas cosas se revisan recién al usarlas).")
+    lines.append("Este aviso sale una sola vez para esta versión.")
+    notify("\n\n".join(lines), key="version", with_report=True, title="FreeWorks: versión de FreeCAD no probada")
+    return True
+
+
+# --- Arranque ------------------------------------------------------------------------------------------------
+
+
+def run_startup():
+    """Corre los chequeos de arranque (cada uno protegido) y después el aviso de versión. Nunca lanza."""
+    t0 = time.perf_counter()
+    for key, e in list(_registry.items()):
+        if e["when"] == "arranque" and e["state"] is None:
+            try:
+                run(key)
+            except Exception:
+                pass
+    _state["startup_ms"] = (time.perf_counter() - t0) * 1000.0
+    _state["startup_done"] = True
+    if not version_tested() or any(e["state"] in (FAIL, ERROR) for e in _registry.values()):
+        _store_report_later()  # solo si hay algo que contar: no se reescribe la configuración en cada arranque
+    try:
+        warn_version()
+    except Exception:
+        FreeCAD.Console.PrintLog("[FreeWorks] Aviso de versión:\n%s\n" % traceback.format_exc())
+
+
+def startup_ms():
+    """Lo que tardaron los chequeos de arranque, en milisegundos (None si todavía no corrieron)."""
+    return _state["startup_ms"]
+
+
+# --- Informe -------------------------------------------------------------------------------------------------
+
+
+def report_text():
+    """Informe técnico: versión, cada chequeo con su resultado y el entorno (para pegar en una ficha)."""
+    ver = freecad_version()
+    lines = ["FreeWorks: compatibilidad con FreeCAD", "=" * 40,
+             "FreeCAD: %s (%s)" % (ver or "?", "probada" if version_tested(ver) else "NO probada; probadas: "
+                                   + ", ".join(TESTED_VERSIONS)),
+             "Chequeos de arranque: %s" % ("%.0f ms" % _state["startup_ms"] if _state["startup_ms"] is not None
+                                           else "todavía no corrieron"),
+             ""]
+    order = {FAIL: 0, ERROR: 1, None: 2, OK: 3}
+    for e in sorted(_registry.values(), key=lambda x: (order.get(x["state"], 2), x["key"])):
+        st = e["state"] or ("sin usar todavía" if e["when"] == "primer_uso" else "sin chequear")
+        lines.append("[%s] %s (%s)%s" % (st, e["label"], e["key"], " " + e["issue"] if e["issue"] else ""))
+        lines.append("    usa: %s" % e["depends"])
+        lines.append("    si falla: %s" % e["fallback"])
+        if e["reason"]:
+            lines.append("    motivo: %s" % e["reason"])
+        if e["detail"]:
+            lines += ["    " + x for x in str(e["detail"]).strip().splitlines()[-12:]]
+    try:
+        from swui.compat import collect_environment
+
+        lines += ["", "Entorno", "-" * 40]
+        rows = collect_environment()
+        width = max(len(a) for a, _b in rows) if rows else 0
+        lines += ["%-*s : %s" % (width, a, b) for a, b in rows]
+    except Exception:
+        pass
+    return "\n".join(lines)
+
+
+def _store_report():
+    _state["store_pending"] = False
+    try:
+        _params().SetString("UltimoInforme", report_text()[:20000])
+    except Exception:
+        FreeCAD.Console.PrintLog("[FreeWorks] Informe de compatibilidad:\n%s\n" % traceback.format_exc())
+
+
+def _store_report_later():
+    """Guardar el informe (con el entorno, que tarda) fuera de lo que se mide y del clic del usuario."""
+    if _state.get("store_pending"):
+        return
+    _state["store_pending"] = True
+    if _gui_up():
+        try:
+            from swui.compat import QtCore
+
+            QtCore.QTimer.singleShot(0, _store_report)
+        except Exception:
+            pass
+
+
+def flush_report():
+    """Guardar ya el informe pendiente (sin ventana no hay reloj que lo haga; también para las pruebas)."""
+    if _state.get("store_pending"):
+        _store_report()
+
+
+def show_report():
+    """Ventana con el informe y un botón para copiarlo."""
+    text = report_text()
+    FreeCAD.Console.PrintMessage("\n" + text + "\n")
+    if not _gui_up():
+        return text
+    import FreeCADGui
+    from swui.compat import QtWidgets
+
+    dlg = QtWidgets.QDialog(FreeCADGui.getMainWindow())
+    dlg.setObjectName("SWUI_CompatReportDialog")
+    dlg.setWindowTitle("Compatibilidad con FreeCAD")
+    dlg.resize(680, 480)
+    lay = QtWidgets.QVBoxLayout(dlg)
+    field = QtWidgets.QPlainTextEdit(text)
+    field.setReadOnly(True)
+    font = field.font()
+    font.setFamily("Consolas")
+    field.setFont(font)
+    lay.addWidget(field)
+    row = QtWidgets.QHBoxLayout()
+    copy = QtWidgets.QPushButton("Copiar")
+    close = QtWidgets.QPushButton("Cerrar")
+    row.addWidget(copy)
+    row.addStretch(1)
+    row.addWidget(close)
+    lay.addLayout(row)
+
+    def do_copy():
+        QtWidgets.QApplication.clipboard().setText(text)
+        copy.setText("Copiado")
+
+    copy.clicked.connect(do_copy)
+    close.clicked.connect(dlg.close)
+    _state["dialogs"] = [d for d in _state["dialogs"] if _alive(d)] + [dlg]
+    dlg.show()
+    return text
+
+
+class _ReportCommand:
+    def GetResources(self):
+        return {"MenuText": "Compatibilidad con FreeCAD...",
+                "ToolTip": "Qué funciones de FreeWorks andan con esta versión de FreeCAD y cuáles quedaron "
+                           "apagadas (con lo de FreeCAD en su lugar); con botón para copiar el informe."}
+
+    def IsActive(self):
+        return True
+
+    def Activated(self):
+        show_report()
+
+
+# --- Chequeos de arranque propios (lo que no es de una función sola) --------------------------------------------
+
+
+def _check_tree():
+    from swui.fork import fc_internals as fci
+
+    if fci.main_window() is None:
+        return None
+    if fci.tree_widgets():
+        return True
+    return False, "no se encontró el árbol de FreeCAD (%s)" % fci.TREE_CLASS, ""
+
+
+def _check_task_view():
+    from swui.fork import fc_internals as fci
+
+    if fci.main_window() is None:
+        return None
+    if fci.task_view() is not None:
+        return True
+    return False, "no se encontró el panel de Tareas de FreeCAD (%s)" % fci.TASK_VIEW_CLASS, ""
+
+
+def _register_base():
+    register("arbol", "Árbol de operaciones estilo SW", "la clase Gui::TreeWidget del árbol de FreeCAD",
+             "el árbol de FreeCAD tal cual", check=_check_tree, when="arranque", issue="#151")
+    register("panel_tareas_vista", "Paneles dentro del panel de Tareas",
+             "la clase Gui::TaskView::TaskView del panel de Tareas", "los paneles de FreeCAD tal cual",
+             check=_check_task_view, when="arranque", issue="#157")
+
+
+def install():
+    """Registrar el comando y programar los chequeos de arranque. Va primero en swui.fork.install."""
+    t0 = time.perf_counter()
+    try:
+        import FreeCADGui
+
+        FreeCADGui.addCommand(COMMAND, _ReportCommand())
+    except Exception:
+        pass  # ya registrado o sin interfaz
+    _register_base()
+    if _gui_up() and _state["timer"] is None:
+        from swui.compat import QtCore
+
+        timer = QtCore.QTimer()
+        timer.setSingleShot(True)
+        timer.setInterval(STARTUP_DELAY_MS)
+        timer.timeout.connect(run_startup)
+        timer.start()
+        _state["timer"] = timer
+    _state["install_ms"] = (time.perf_counter() - t0) * 1000.0

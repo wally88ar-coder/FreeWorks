@@ -1097,13 +1097,54 @@ class MirrorPanel(EntityPanel):
 
 
 def _host():
-    """El panel del croquis (TaskPanel del panel Tareas), o None."""
-    try:
-        from swui import sketch_relations
-
-        return sketch_relations._task_panel()
-    except Exception:
+    """El panel del croquis (TaskPanel del panel Tareas), o None (también si el chequeo de compatibilidad dijo que
+    en esta versión de FreeCAD no se encuentra: queda lo nativo)."""
+    if not panel_check_use():
         return None
+    from swui.fork import fc_internals as fci
+
+    return fci.task_panel()
+
+
+# --- Chequeo de compatibilidad (fase 6): ¿se encuentra dónde van los paneles dentro del panel de Tareas? --------
+
+CHECK = "panel_tareas"
+
+
+def _check_task_panel():
+    """None mientras no haya un panel abierto (no se puede decidir); True si con un panel abierto se encuentra el
+    TaskPanel de FreeCAD; no anda si no (26.3, #157: el panel de relaciones y las herramientas quedaban sueltos)."""
+    from swui.fork import fc_internals as fci
+
+    if fci.main_window() is None or not FreeCADGui.Control.activeDialog() or fci.task_view() is None:
+        return None  # sin panel abierto o sin panel de Tareas (eso lo mira el chequeo de arranque)
+    if fci.task_panel() is not None:
+        return True
+    return (False, "con un panel abierto, no se encontró dónde van los paneles dentro del panel de Tareas "
+            "(%s)" % fci.TASK_PANEL_CLASS, fci.task_area_description())
+
+
+def _register_check():
+    try:
+        from swui.fork import compat_check
+
+        compat_check.register(
+            CHECK, "Paneles de FreeWorks dentro del croquis (relaciones, simetría, mover, copiar...)",
+            "el TaskPanel de FreeCAD dentro del panel de Tareas (fc_internals.task_panel)",
+            "sin panel de relaciones (quedan las restricciones de FreeCAD) y las herramientas de entidades de "
+            "FreeCAD en lugar de las de FreeWorks", check=_check_task_panel, issue="#157")
+    except Exception:
+        pass
+
+
+def panel_check_use():
+    """¿Se pueden poner paneles dentro del panel de Tareas? (corre el chequeo la primera vez)."""
+    try:
+        from swui.fork import compat_check
+
+        return compat_check.use(CHECK)
+    except Exception:
+        return True
 
 
 def open_panel(cls):
@@ -1124,9 +1165,14 @@ def open_panel(cls):
                         picked.append(geo)
     except Exception:
         pass
+    host = _host()
+    if host is None and not panel_check_use():
+        # el chequeo dijo que en esta versión de FreeCAD no hay lugar dentro del panel de Tareas: nada suelto,
+        # quien llama usa la herramienta de FreeCAD
+        _state["panel"] = None
+        return None
     panel = cls(sketch)
     _state["panel"] = panel
-    host = _host()
     if host is not None:
         layout = host.layout()
         if hasattr(layout, "insertWidget"):
@@ -1134,6 +1180,7 @@ def open_panel(cls):
         else:
             layout.addWidget(panel.widget)
     else:
+        # sin panel de Tareas reconocible y sin poder decidir (no debería pasar en FreeCAD real): como antes
         panel.widget.setWindowFlags(QtCore.Qt.Tool)
         panel.widget.show()
     try:
@@ -1194,8 +1241,10 @@ def panel_class(spec):
 
 
 class _ToolCommand:
-    def __init__(self, icon, menu, tip, spec):
+    def __init__(self, icon, menu, tip, spec, native=None):
         self.icon, self.menu, self.tip, self.spec = icon, menu, tip, spec
+        # la herramienta de FreeCAD que queda si el panel no se puede poner (chequeo de compatibilidad)
+        self.native = native or icon
 
     def GetResources(self):
         return {"Pixmap": self.icon, "MenuText": self.menu, "ToolTip": self.tip, "CmdType": "ForEdit"}
@@ -1205,7 +1254,8 @@ class _ToolCommand:
 
     def Activated(self):
         try:
-            open_panel(panel_class(self.spec))
+            if open_panel(panel_class(self.spec)) is None and editing_sketch() is not None                     and not panel_check_use():
+                FreeCADGui.runCommand(self.native)
         except Exception:
             FreeCAD.Console.PrintError("[SWUI fork] %s:\n%s\n" % (self.menu, traceback.format_exc()))
 
@@ -1229,6 +1279,7 @@ def _wrap_relations():
 
     refresh._swui_entities = True
     sketch_relations.refresh = refresh
+    _wrap_relations_host()
     try:
         timer = sketch_relations._timer
         if timer is not None:
@@ -1236,6 +1287,27 @@ def _wrap_relations():
             timer.timeout.connect(lambda: sketch_relations.refresh())
     except Exception:
         pass
+
+
+def _wrap_relations_host():
+    """El panel de relaciones (del original) busca dónde ponerse con fc_internals y el chequeo "panel_tareas": si
+    el chequeo dijo que no se encuentra el lugar dentro del panel de Tareas, no aparece (antes quedaba suelto en un
+    panel aparte, "Beziehungen": #157)."""
+    from swui import sketch_relations
+
+    if getattr(sketch_relations._ensure_panel, "_swui_compat", False):
+        return
+    original = sketch_relations._ensure_panel
+
+    def ensure_panel():
+        if not panel_check_use():
+            sketch_relations._hide()
+            return None
+        return original()
+
+    ensure_panel._swui_compat = True
+    sketch_relations._ensure_panel = ensure_panel
+    sketch_relations._task_panel = _host
 
 
 REPLACE = {native: cmd for cmd, native, *_r in TOOLS if native}
@@ -1273,9 +1345,10 @@ def install():
     global _installed
     if _installed:
         return
+    _register_check()
     for cmd, _native, icon, menu, tip, spec in TOOLS:
         try:
-            FreeCADGui.addCommand(cmd, _ToolCommand(icon, menu, tip, spec))
+            FreeCADGui.addCommand(cmd, _ToolCommand(icon, menu, tip, spec, _native))
         except Exception:
             pass  # ya registrado
     install_ribbon()

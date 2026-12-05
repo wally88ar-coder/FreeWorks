@@ -1150,13 +1150,14 @@ class _ConfigCmd(_Command):
 class _Menu:
     def modifyContextMenu(self, recipient):
         try:
-            from swui.fork import feature_tree as ft
+            from swui.fork import context_menus as cm
 
-            if recipient not in ft.ANCHOR or not _in_workbench() or picked_component() is None:
+            anchor = cm.context_anchor(recipient)
+            if anchor is None or not _in_workbench() or picked_component() is None:
                 return []
             cmds = [c for c, k in ((CONFIG_CMD, _ConfigCmd), (SUPPRESS_CMD, _Suppress), (UNSUPPRESS_CMD, _Unsuppress))
                     if k().target() is not None]
-            return [{"insert": c, "menuItem": ft.ANCHOR[recipient]} for c in cmds + (["Separator"] if cmds else [])]
+            return [{"insert": c, "menuItem": anchor} for c in cmds + (["Separator"] if cmds else [])]
         except Exception:
             return []
 

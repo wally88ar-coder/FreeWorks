@@ -20,6 +20,13 @@ MENU = "LikeSolidWorks UI"
 def install(workbench=None):
     """Enganchar los agregados del fork. Cada uno protegido por separado."""
     try:
+        # primero: el registro de chequeos de compatibilidad (fase 6) que usan los demás al instalarse
+        from swui.fork import compat_check
+
+        compat_check.install()
+    except Exception:
+        FreeCAD.Console.PrintError("[SWUI fork] Compatibilidad con FreeCAD:\n%s\n" % traceback.format_exc())
+    try:
         # sin el aviso "Referencia" de FreeCAD: antes que panel_guard (corre después de que
         # este cancela el panel abierto) y antes de que se arme la cinta
         from swui.fork import cross_body

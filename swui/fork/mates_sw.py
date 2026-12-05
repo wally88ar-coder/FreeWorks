@@ -2049,13 +2049,15 @@ class _MateCommand:
 class _Manipulator:
     def modifyContextMenu(self, recipient):
         try:
-            if recipient not in ("Tree", "View") or not _in_swui():
+            from swui.fork import context_menus as cm
+
+            anchor = cm.context_anchor(recipient)
+            if anchor is None or not _in_swui():
                 return []
             asm, comp = selected_component()
             if comp is None:
                 return []
             commands = [FLOAT if grounded_joint(asm, comp) is not None else FIX, VIEW_MATES, "Separator"]
-            anchor = "Std_Placement" if recipient == "Tree" else "Std_ViewFitAll"
             return [{"insert": c, "menuItem": anchor} for c in commands]
         except Exception:
             return []

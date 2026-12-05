@@ -78,58 +78,75 @@ def _front_name():
 
 
 def task_view():
-    """El panel de Tareas de FreeCAD (aunque esté en la pestaña de atrás), o None. Se busca una vez y se recuerda:
-    recorrer todos los widgets en cada vuelta del reloj es caro."""
-    from swui.compat import QtWidgets
+    """El panel de Tareas de FreeCAD (aunque esté en la pestaña de atrás), o None (se busca en fc_internals)."""
+    from swui.fork import fc_internals as fci
 
-    tv = _state.get("tv")
-    if tv is not None:
-        try:
-            tv.objectName()
-            return tv
-        except RuntimeError:
-            _state["tv"] = None
-    mw = FreeCADGui.getMainWindow()
-    for w in mw.findChildren(QtWidgets.QWidget):
-        try:
-            if w.metaObject().className() == "Gui::TaskView::TaskView":
-                _state["tv"] = w
-                return w
-        except RuntimeError:
-            continue
-    return None
+    return fci.task_view()
 
 
 def panel_buttons():
     """{"accept": botón, "reject": botón} del panel abierto (los que tiene y están habilitados). También con la
     pestaña Modelo al frente: la esquina sigue mostrando ✓ y ✗ (en SW, igual). Son los botones de abajo del panel
     (los de FreeCAD, en TaskEditControl); un cuadro de botones de adentro del panel solo si no hay otro."""
-    from swui.compat import QtWidgets
-
-    out = {}
     if not FreeCADGui.Control.activeDialog():
-        return out
-    tv = task_view()
-    if tv is None:
-        return out
-    box_cls = QtWidgets.QDialogButtonBox
-    roles = {box_cls.ButtonRole.AcceptRole: "accept", box_cls.ButtonRole.YesRole: "accept",
-             box_cls.ButtonRole.RejectRole: "reject", box_cls.ButtonRole.NoRole: "reject"}
-    boxes = [bx for bx in tv.findChildren(box_cls) if bx.isVisibleTo(tv)]
+        return {}
+    from swui.fork import fc_internals as fci
 
-    def own(bx):
-        try:
-            return "TaskEditControl" in bx.parentWidget().metaObject().className()
-        except Exception:
-            return False
+    tv = fci.task_view()
+    return fci.panel_button_roles(tv) if tv is not None else {}
 
-    boxes.sort(key=lambda bx: 0 if own(bx) else 1)
-    for box in boxes[:1]:
-        for b in box.buttons():
-            key = roles.get(box.buttonRole(b))
-            if key and key not in out and b.isVisibleTo(tv) and b.isEnabled():
-                out[key] = b
-    return out
+
+# --- Chequeo de compatibilidad (fase 6): en FreeCAD 1.1.4 el panel del croquis no tiene Aceptar ---------------
+
+CHECK = "esquina_croquis"
+
+
+def _check_sketch_panel():
+    """None hasta que haya un croquis abierto con su panel armado; True si el panel del croquis tiene solo Cerrar
+    (1.1.4); no anda si trae Aceptar (26.3, #152): la esquina mostraría ✓/✗ en vez de Salir/Cancelar croquis."""
+    from swui.fork import fc_internals as fci
+
+    _view, sketch = sketch_in_edit()
+    if sketch is None or not FreeCADGui.Control.activeDialog():
+        return None
+    roles = fci.edit_control_roles()
+    if not roles:
+        return None
+    if "accept" in roles:
+        return (False, "el panel del croquis trae el botón Aceptar (en 1.1.4 solo Cerrar)",
+                "botones de abajo del panel del croquis: %s" % sorted(
+                    "%s=%s" % (k, b.text()) for k, b in roles.items()))
+    return True
+
+
+def _register_check():
+    try:
+        from swui.fork import compat_check
+
+        compat_check.register(
+            CHECK, "Esquina de confirmación", "los botones de abajo del panel del croquis (TaskEditControl)",
+            "sin esquina de confirmación: se usan los botones del panel de Tareas", check=_check_sketch_panel,
+            issue="#152")
+    except Exception:
+        pass
+
+
+def _corner_ok():
+    try:
+        from swui.fork import compat_check
+
+        return compat_check.enabled(CHECK)
+    except Exception:
+        return True
+
+
+def _corner_use():
+    try:
+        from swui.fork import compat_check
+
+        return compat_check.use(CHECK)
+    except Exception:
+        return True
 
 
 def _doc(name):
@@ -191,6 +208,8 @@ def mode(front=None):
     front = front or _front_name()
     buttons = panel_buttons() if _panel_here(front) else {}
     _view_doc, sketch = sketch_in_edit(front)
+    if sketch is not None and not _corner_use():
+        return None, None
     # el panel propio del croquis (TaskDlgEditSketch) no tiene Aceptar: es el croquis, no un panel
     if buttons and "accept" in buttons:
         return "panel", buttons
@@ -229,7 +248,7 @@ def _in_freeworks():
 def actions(front=None):
     """[(clave, ícono, nombre, función)] de los botones a mostrar ahora (vacía: nada). Solo en FreeWorks: en los
     bancos de FreeCAD (con "Usar siempre FreeWorks" apagado) no hay esquina."""
-    if not enabled() or not _in_freeworks():
+    if not enabled() or not _in_freeworks() or not _corner_ok():
         return []
     kind, what = mode(front)
     if kind == "panel":
@@ -683,6 +702,7 @@ class _CornerCommand:
 
 
 def install():
+    _register_check()
     try:
         FreeCADGui.addCommand(COMMAND, _CornerCommand())
     except Exception:

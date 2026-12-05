@@ -453,6 +453,7 @@ def menus():
             E("Guardar también STEP", "SWUI_AlsoSaveStep"),
             E("Chequear carpeta...", "SWUI_CheckFolder"),
             E("Diagnóstico", "SWUI_Diagnostics"),
+            E("Compatibilidad con FreeCAD...", "SWUI_CompatReport"),
             S("Idioma", _language_items()),
             S("IA", [
                 E("Puente IA", "SWUI_IABridge"),
