@@ -57,6 +57,36 @@ FreeCAD, leer módulos internos de otros bancos, contar con un comportamiento qu
   preferencias de FreeCAD. Al 5/12: 58 módulos con señales; deuda de 58 módulos / 130 señales (tras la revisión, la vigía ve también `__import__`, `setattr`, alias y nombres sueltos) (el paso 3 la baja).
 - **Comandos nativos** `prueba_comandos_nativos` (lista de 1.1.4 en `datos/comandos_1.1.4.txt`) y, con ventana,
   contra el FreeCAD que corre (`prueba_ventana_compat_1_1_4`).
-- Límite que sigue: el escáner no ve nombres armados con variables ni búsquedas por `objectName` de docks de
-  FreeCAD ("Report view", "Tree view"); tampoco el `cls.activateWorkbench` de sketch_edit (lo marca por importar
-  `Show`).
+- Límite que sigue: el escáner no ve nombres armados con variables; tampoco el `cls.activateWorkbench` de
+  sketch_edit (lo marca por importar `Show`). Los nombres sueltos de piezas internas ("TaskEditControl", "Report
+  view", "ComboView"...) sí, desde la revisión (`nombre:`).
+
+### Revisión del paso 2 (5/12, agente que no lo escribió; recibió el código, no las conclusiones)
+Sobre 6809deb. Arreglos en b116d0e; cada uno con su prueba (`prueba_compat_marco`, `prueba_vigia_enganches`,
+`prueba_ventana_compat_1_1_4`).
+
+| # | Hallazgo | Qué se hizo |
+|---|---|---|
+| 1 | Los chequeos de arranque (`arbol`, `panel_tareas_vista`) no apagaban nada, y si el panel de Tareas no se encontraba el panel de relaciones podía salir suelto (flotando) | Esos dos solo avisan (`warn_only`, el texto dice "puede no andar bien", no "quedó apagado"); `panel_tareas` falla si falló `panel_tareas_vista`; `open_panel` nunca deja un panel suelto (caso 3d de la prueba con ventana) |
+| 2 | Con la esquina apagada por el chequeo, Editar pieza quedaba sin salida | `corner_available()`: vuelve la barra "Editando pieza — Salir" |
+| 3 | La esquina decidía con una sola mirada (un panel a medio armar podía apagarla) | Decide con dos miradas seguidas, entre 0,4 y 5 s; una línea al Informe por sesión cuando ya se avisó |
+| 4 | La medida del arranque no incluía el aviso de versión, y armar el informe (entorno) era lento | La medida incluye el aviso; el informe se guarda después (QTimer 0) y sin el entorno |
+| 5 | Con el ancla del menú en falla, el clic derecho quedaba a medias (se ordenaba igual) | Con `ancla_menu` en falla no se toca el menú (árbol, vista, componente plegado) |
+| 6 | En una versión no probada salían dos ventanas al arrancar | Modo silencioso durante el arranque: UNA ventana, que nombra lo que falló |
+| 7 | Algunas búsquedas podían lanzar excepción (botón ya borrado) | `try` en `_box_roles` y en las búsquedas de `fc_internals` |
+| 8 | `task_panel` buscaba solo en el dock | Primero dentro del TaskView (incluido él mismo si es el área), después el dock |
+| 9 | El panel de relaciones de posición del ensamblaje depende del mismo chequeo y el aviso no lo nombraba | El texto del chequeo `panel_tareas` lo nombra |
+| 10 | El escáner no veía `__import__("X")`, `setattr` sobre atributos, alias armados después, `sys.modules[...]`, nombres sueltos | Agregado (trampa2 en la prueba vigía); encontró 20 señales más, anotadas en la deuda; las propiedades públicas (`doc.Label`) no son falsa alarma; una constante CHECK sin `register()` no cuenta |
+| 11 | A las pruebas les faltaban casos | `doc.isTouched()` al final, caso 3d, la prueba del marco restaura `_state`, caso `warn_only` |
+| 12 | Detalles de texto y comentarios | Corregidos |
+
+No arreglados (chicos, anotados): una misma señal repetida dentro de un módulo ya anotado no se cuenta; el chequeo
+del ancla mira solo el árbol (un cambio en el menú de la vista 3D no lo ve); `View3DInventor` queda bajo la clave
+`ancla_menu` aunque `widget_kind` lo use para algo más.
+
+**ruff** (5/12): el enganche corre los errores seguros (E9, F63, F7, F82) sobre todo `swui` y `tools`: sin hallazgos.
+Con las reglas de error de pyflakes (F, B023, RUF059) sobre los 16 archivos tocados en el paso 2 había 6 avisos:
+uno nuevo (variable sin usar en `prueba_ventana_compat_1_1_4`, corregido) y 5 de antes del paso 2 (git blame: 27/10
+a 17/11): un import sin usar en sketch_entities, variables sin usar en config_asm, edit_part y mates_sw, y una
+función en un bucle en context_menus que se usa en la misma vuelta (no es error). Se dejan para cuando se toquen esos módulos (no se cambia código ya probado por
+estilo).

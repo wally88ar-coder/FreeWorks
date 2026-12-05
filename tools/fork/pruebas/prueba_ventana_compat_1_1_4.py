@@ -80,7 +80,7 @@ def prueba():
     assert not faltan, "comandos que FreeWorks nombra y este FreeCAD no tiene: %s" % faltan
 
     # 2) primer uso
-    doc, body, sk0, pad = pieza()
+    doc, body, _sk0, pad = pieza()
     FreeCADGui.ActiveDocument.ActiveView.viewIsometric()
     FreeCADGui.SendMsgToActiveView("ViewFit")
     yield 600
