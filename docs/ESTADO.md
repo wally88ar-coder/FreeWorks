@@ -1,5 +1,29 @@
 # Estado del fork
 
+**Noche del 4 al 5/12 (trabajo solo, /goal): prueba de compatibilidad con FreeCAD 26.3. Informe para el usuario:
+"FreeWorks en FreeCAD 26.3: informe de compatibilidad", https://claude.ai/artifact/JoLYU1oUaW4XsNi1U88GT9.
+Resultados renglón por renglón en `docs/COMPAT_26.3.md` de la rama `compat-26.3` (subida).**
+- FreeCAD 26.3 portátil en `D:\FreeCAD-26.3-prueba` (sin instalar) y mesa de prueba propia en `D:\FreeCAD-26.3-mesa`
+  (configuración aparte, guiones "sondas" que corren lo mismo en 26.3 y 1.1.4, notas de la noche en `notas.md`).
+  Nada de FreeWorks se arregló; en la rama `compat-26.3` solo se adaptaron el corredor y 3 pruebas (pasan en 1.1.4).
+- **Batería en 26.3:** rápida 48/49 (falla #149); completa 108/174: 29 sin probar (Hypothesis cp311, 26.3 trae
+  Python 3.13), 33 por cosas rotas (#148 a #154), 2 por el "Fijo" que 26.3 agrega a la geometría de ensamblaje,
+  1 Combinar intermitente (repetida en 26.3: BIEN), 1 capturas (1 px), 2 adaptadas (ahora pasan).
+- **Lista de 44 renglones:** 26 andan igual, 5 se rompieron, 4 FreeCAD ya los trae, 3 cambiaron el aspecto, 6 sin
+  probar (mouse/teclado).
+- **Fichas abiertas (causa: FreeCAD 26.3):** #148 GRAVE (deshacer y paneles por documento al editar una pieza en el
+  ensamblaje: Cancelar y Ctrl+Z no vuelven, FreeCAD se puede colgar), #149 (Copiar/Escalar del croquis: error de
+  FreeCAD en addCopy), #150 (aristas del modelo: lo nativo engancha tapadas y no engancha con Línea), #151 (clic
+  derecho SW: ancla Std_Placement), #152 (esquina del croquis), #153 (transparencia: ShapeAppearance), #154
+  (Revolución/Ranura sin términos SW). Costo total estimado: 5 a 7 días.
+- El error de FreeCAD del Ángulo de salida SIGUE en 26.3 (el arreglo de FreeWorks hace falta y anda).
+- **Dudas anotadas (decididas por Claude, a confirmar):** no ceder a lo nativo las aristas del modelo en 26.3
+  (#150); la relación "Fijo" que 26.3 agrega a plano/eje/punto/matriz de ensamblaje se dejó como cambio de aspecto,
+  sin ficha; bajar Hypothesis para Python 3.13 necesita permiso; el primer guion (22:03 del 4/12) regrabó
+  `%APPDATA%\FreeCAD\v1-1\system.cfg` (contenido estándar de módulos, sin copia para comparar); borrar la carpeta
+  vacía `D:\FreeCAD-26.3-tmp` (no se pudo); guardar o borrar la mesa (~2 GB).
+- Un solo FreeCAD de prueba a la vez, cortados solo por PID; el FreeCAD del usuario no se tocó; SolidWorks no se abrió.
+
 **Noche del 2 al 3/12 (trabajo solo, /goal hasta las 07:00): batería completa con cobertura + fuzzing de campos
 con 12 casos. Todo BIEN salvo #137 (conocido). Sin fichas nuevas.**
 - **Batería completa con cobertura** sobre 9729c12 (22:48 a 02:10, 3 h 22 min): **174 pruebas, 173 BIEN y #137
@@ -3891,6 +3915,8 @@ Etapas:
 - Descartado: carpetas, reconstruir tras un error. Configuraciones: mucho después.
 
 ## FreeCAD 26.3 (la que antes se iba a llamar 1.2)
+- **Probada el 4-5/12/2026** (informe https://claude.ai/artifact/JoLYU1oUaW4XsNi1U88GT9, detalle en
+  `docs/COMPAT_26.3.md` de la rama `compat-26.3`): anda en casi todo; no pasarse hasta arreglar #148.
 - FreeCAD pasó a numerar por calendario (año.número): 26.3, 27.1 (rama 31/1/2027), 27.2, 27.3...
   Tres versiones por año.
 - Al 2026-10-25: versión de prueba RC2 (18/10), 4 errores que frenan la salida y varios errores
