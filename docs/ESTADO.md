@@ -4348,6 +4348,26 @@ Etapas:
   FreeCAD, no acepta caras). Resuelto con el panel propio.
 
 ## Decisiones
+- **Fase 6, chequeo de compatibilidad: plan ampliado y aprobado (usuario, 5/12/2026).** Sobre lo aprobado
+  el 31/10 (aviso de versión, chequeo al arrancar, diagnóstico completo), con lo aprendido en 26.3:
+  - Chequeo también **al primer uso** (los paneles solo existen al abrir el croquis o la operación): si
+    falla, lo nativo y un aviso una sola vez. Un chequeo que se cae nunca frena el arranque.
+  - **Diagnóstico completo**: FreeCAD aparte con configuración temporal (no toca los archivos del usuario),
+    pruebas de la batería (versión corta y completa), informe "anda / no anda" en castellano.
+  - **Funciones nuevas** (pedido del usuario): octava pregunta en las reglas de calidad (¿de qué depende,
+    cuál es su chequeo, qué queda si falla?); **módulo único** para lo interno de FreeCAD (como Qt por
+    `swui.compat`), que se arregla en un solo lugar cuando FreeCAD cambia; **prueba vigía** en la batería
+    rápida que rechaza un enganche interno sin chequeo registrado; inventario armado desde el registro;
+    "desde la versión X, ceder a lo nativo" declarado en cada función, y solo después de comparar lo
+    nativo (en 26.3, Propiedades físicas y aristas del modelo resultaron peores). Los módulos viejos
+    pasan al módulo único de a poco, empezando por los 12 que se rompen en 26.3.
+  - Examen: cada chequeo da BIEN en 1.1.4 y detecta su rotura real en 26.3 (mesa D:/FreeCAD-26.3-mesa).
+  - Capturas de referencia propias mientras haya SW.
+  - Qué tiene que pasar: en 1.1.4 arranca igual, sin avisos, menos de 1 s de demora; en una versión no
+    probada, aviso en castellano, lo que no pasa se apaga y queda lo nativo sin errores en el Informe,
+    con informe técnico a pedido.
+  - Orden y costo: inventario (1 día), aviso + marco + módulo único + prueba vigía (2 a 3 días), un
+    chequeo por enganche (2 a 3), diagnóstico (2), capturas (1). Entre 1,5 y 2 semanas.
 - **No actualizar a FreeCAD 26.3 (usuario, 5/12/2026).** Se sigue en 1.1.4; ver arriba el porqué y las
   condiciones para pasar de versión. Fichas de 26.3 abiertas, sin trabajar.
 - **#38, taladro / corte de ensamblaje (usuario, 11/11): opción (a) + avisos 1, 2 y 3.** La copia del

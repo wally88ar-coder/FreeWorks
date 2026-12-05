@@ -45,6 +45,9 @@ geometría real) y una sola prueba de geometría (`tools/fork/test_sketch_entiti
   5. ¿Y si abro otra herramienta (o Ecuaciones, Material, Suprimir) con el panel abierto?
   6. ¿Y con dos archivos abiertos?
   7. ¿Y si elijo algo raro (arco en vez de recta, cara curva, otro sólido, nada)?
+  8. ¿De qué cosa interna de FreeCAD depende, cuál es su chequeo y qué queda si falla? ("nada" si
+     solo usa objetos y comandos nativos; si depende, se registra el chequeo y la salida es lo
+     nativo. Agregada el 05/12/2026 con la fase 6, después de ver 12 roturas en FreeCAD 26.3.)
 - **No anotar que algo anda** (en ESTADO, en el checklist o al usuario) sin una prueba que lo
   muestre. Si no se probó, se dice "sin probar".
 - **Antes de cada entrega**: revisión del cambio por un agente que no lo escribió (recibe el

@@ -154,11 +154,19 @@ castellano, coma decimal; ver "Falta" en `docs/ESTADO.md`.
    al cambiar una pieza): relaciones SW, matriz y
    simetría de componentes, taladro/corte de ensamblaje, geometría de referencia. Plan y checklist
    en la sección Fase 5 del documento de checklists (enlace en `docs/ESTADO.md`).
-6. Chequeo de compatibilidad (fase aparte, decidido por el usuario 2026-10-31; sin empezar):
-   aviso de versión de FreeCAD no probada, chequeo rápido al arrancar (cada función que depende
-   de algo interno de FreeCAD registra su chequeo; si falla, se apaga sola y avisa en castellano
-   con un informe técnico) y diagnóstico completo a pedido con pruebas reales. Pensado para
-   cuando ya no haya SW: guardar capturas propias de cómo queda la interfaz como referencia.
+6. Chequeo de compatibilidad (fase aparte, decidido por el usuario 2026-10-31; plan ampliado y
+   aprobado 2026-12-05 con lo aprendido de 26.3; detalle en `docs/ESTADO.md` > Decisiones):
+   aviso de versión de FreeCAD no probada, chequeo rápido al arrancar Y al primer uso (cada función
+   que depende de algo interno de FreeCAD registra su chequeo; si falla, se apaga sola, queda lo
+   nativo y avisa una vez en castellano con un informe técnico; un chequeo que falla nunca frena el
+   arranque) y diagnóstico completo a pedido (FreeCAD aparte con configuración temporal, pruebas de
+   la batería, informe en castellano). Lo interno de FreeCAD pasa por UN módulo único (como Qt por
+   `swui.compat`); una prueba de la batería rápida rechaza enganches internos sin chequeo
+   registrado; el inventario de dependencias sale del registro; cada función puede declarar "desde
+   la versión X, ceder a lo nativo", solo después de comparar lo nativo. Los 12 errores reales de
+   26.3 (mesa D:/FreeCAD-26.3-mesa) son el examen: cada chequeo da BIEN en 1.1.4 y detecta su rotura
+   en 26.3. Capturas de referencia propias mientras haya SW. Orden: inventario, aviso + marco +
+   módulo único + prueba vigía, chequeos, diagnóstico, capturas (1,5 a 2 semanas).
 
 ## Forma de trabajo
 - Antes de tocar algo grande, explicar el plan al usuario en lenguaje simple (no es programador).
@@ -183,11 +191,12 @@ castellano, coma decimal; ver "Falta" en `docs/ESTADO.md`.
 
 ## Calidad: cometer menos errores (aprobado por el usuario 2026-11-08; detalle en `docs/PLAN_CALIDAD.md`)
 - **Antes de programar**, escribir en 2-3 renglones qué tiene que pasar; la prueba se arma con eso.
-- **Las 7 preguntas**, para toda herramienta nueva o cambiada, cada una con su prueba: ¿y si
+- **Las 8 preguntas**, para toda herramienta nueva o cambiada, cada una con su prueba: ¿y si
   cancelo? ¿deshago y rehago? ¿cambio una medida de algo anterior y recalculo? ¿guardo, cierro y
   abro (sin quedar "modificado", y sin FreeWorks)? ¿abro otra herramienta (Ecuaciones, Material,
   Suprimir...) con el panel abierto? ¿dos archivos abiertos? ¿elijo algo raro (arco, cara curva,
-  otro sólido, nada)?
+  otro sólido, nada)? ¿de qué cosa interna de FreeCAD depende, cuál es su chequeo y qué queda si falla
+  (lo nativo)? ("nada" si solo usa objetos y comandos nativos; agregada 2026-12-05, fase 6).
 - **Piezas comunes** (`swui/fork/safe_ops.py`): borrar una operación, empezar algo deshacible,
   registrar un panel, escuchas que no actúan al abrir o deshacer, guardar referencias a otro
   documento. No reescribirlas a mano en cada módulo; al tocar un módulo viejo, pasarlo a ellas.
