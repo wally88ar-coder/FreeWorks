@@ -1,5 +1,10 @@
 # Estado del fork
 
+**Fase 6, paso 1 (inventario) HECHO el 5/12** (`docs/COMPAT_INVENTARIO.md`): 14 familias de enganches, cada
+error de 26.3 cae en alguna; ningún comando nativo que nombra FreeWorks (250) desapareció en 26.3. Lo de
+comportamiento (deshacer, croquis, motor del ensamblaje) no se ve leyendo el código: va al diagnóstico.
+Próximo: paso 2 (aviso de versión, marco del chequeo, módulo único, prueba vigía), con su "qué tiene que pasar".
+
 **DECISIÓN DEL USUARIO (5/12/2026): NO SE ACTUALIZA A 26.3.** Se sigue en FreeCAD 1.1.4 para trabajar y
 desarrollar. Evaluación (ingeniería, confiabilidad, usuario): 12 cosas rotas en 26.3 (1 grave, #148), 7 a 10
 días de arreglos, poco para ganar (lo nativo nuevo es chico o peor que FreeWorks) y archivos que pasan a 26.3
