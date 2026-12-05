@@ -110,6 +110,9 @@ el código de FreeWorks y el de 26.3. Sin mouse. Investigar, no arreglar.
 
 ## Resultados (noche del 4 al 5/12/2026)
 
+**Decisión del usuario (5/12/2026): no se actualiza a 26.3; se sigue en 1.1.4.** Esta rama y la mesa quedan
+como banco de pruebas para la próxima versión.
+
 Informe para el usuario (documento de Claude, privado):
 https://claude.ai/artifact/JoLYU1oUaW4XsNi1U88GT9
 
