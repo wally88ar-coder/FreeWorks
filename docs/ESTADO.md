@@ -1,5 +1,31 @@
 # Estado del fork
 
+**Fase 6, paso 2 (goal del 5/12, en curso). Qué tiene que pasar, escrito ANTES de programar:**
+- (a) **Aviso de versión**: con una versión de FreeCAD que no es la probada (1.1.4), al arrancar sale UNA ventana en
+  castellano (no modal: no frena nada) que dice que esa versión no está probada y que lo que no ande se apaga solo; con
+  botón "Ver qué no anda" (abre el informe) y "Cerrar". La misma versión no la vuelve a mostrar (se recuerda en la
+  configuración). En 1.1.4 no sale nunca.
+- (b) **Marco del chequeo** (`swui/fork/compat_check.py`): cada función registra su chequeo (al arrancar o al primer
+  uso). Si falla: esa función se apaga por el resto de la sesión, queda lo nativo de FreeCAD, se avisa UNA vez por
+  versión en castellano (ventana no modal con "Ver informe") y queda el informe técnico (FreeWorks > Compatibilidad).
+  Un chequeo que se cae (error de programa) no apaga nada ni frena el arranque: queda anotado como "no se pudo
+  chequear". Todo lo que el marco hace al arrancar suma menos de 1 s (medido y anotado en el informe).
+- (c) **Módulo único** (`swui/fork/fc_internals.py`): el único lugar que sabe encontrar el panel de Tareas, sus
+  botones de abajo, el árbol, la vista 3D y el ancla del clic derecho. sketch_relations (desde afuera, sin editar el
+  original), sketch_entities, confirm_corner y context_menus (y los que ponen el ancla: feature_tree, mates_sw,
+  config_asm) lo usan. En 1.1.4 todo queda igual que hoy. Chequeos nuevos, al primer uso: panel del croquis dentro de
+  Tareas (#157: si no está, ni panel de relaciones ni panel suelto; las herramientas de entidades abren la nativa),
+  esquina en el croquis (#152: si los botones propios del croquis traen Aceptar, la esquina se apaga y quedan los
+  botones del panel), ancla del clic derecho (#151: si falta, queda el menú nativo). Al arrancar: árbol y panel de
+  Tareas presentes.
+- (d) **Prueba vigía** (batería rápida): busca en el código señales de enganche interno (clases internas de la
+  interfaz, módulos internos de otros bancos, funciones de FreeCAD reemplazadas, preferencias de FreeCAD). Un módulo
+  con señales y sin chequeo registrado falla; los de hoy quedan en una lista de deuda con lo que usa cada uno, y si
+  agregan algo nuevo, también falla. **Comandos nativos**: todo comando de FreeCAD que nombra FreeWorks existe en la
+  lista guardada de 1.1.4 (salvo los a propósito); con ventana, también en el FreeCAD que corre.
+- **En 26.3** (mesa): sale el aviso; al abrir un croquis y elegir algo, el chequeo de Tareas detecta #157 y la
+  esquina detecta #152, avisan una vez, queda lo nativo y el Informe queda sin errores.
+
 **Fase 6, paso 1 (inventario) HECHO el 5/12** (`docs/COMPAT_INVENTARIO.md`): 14 familias de enganches, cada
 error de 26.3 cae en alguna; ningún comando nativo que nombra FreeWorks (250) desapareció en 26.3. Lo de
 comportamiento (deshacer, croquis, motor del ensamblaje) no se ve leyendo el código: va al diagnóstico.
