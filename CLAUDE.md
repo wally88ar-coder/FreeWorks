@@ -167,6 +167,11 @@ castellano, coma decimal; ver "Falta" en `docs/ESTADO.md`.
    26.3 (mesa D:/FreeCAD-26.3-mesa) son el examen: cada chequeo da BIEN en 1.1.4 y detecta su rotura
    en 26.3. Capturas de referencia propias mientras haya SW. Orden: inventario, aviso + marco +
    módulo único + prueba vigía, chequeos, diagnóstico, capturas (1,5 a 2 semanas).
+   Hecho al 5/12: paso 1 (`docs/COMPAT_INVENTARIO.md`) y paso 2 (`swui/fork/fc_internals.py` = el módulo
+   único, `swui/fork/compat_check.py` = el marco, `prueba_vigia_enganches` + `prueba_comandos_nativos`;
+   en 26.3 detecta #157, #152 y #151 y deja lo nativo). Lo interno nuevo va a fc_internals con su
+   `compat_check.register`; si no, la vigía falla. Próximo: paso 3 (chequeos de la deuda), cuando el usuario
+   revise el paso 2.
 
 ## Forma de trabajo
 - Antes de tocar algo grande, explicar el plan al usuario en lenguaje simple (no es programador).

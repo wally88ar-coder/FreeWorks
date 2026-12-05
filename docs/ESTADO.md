@@ -1,6 +1,45 @@
 # Estado del fork
 
-**Fase 6, paso 2 (goal del 5/12, en curso). Qué tiene que pasar, escrito ANTES de programar:**
+**Fase 6, paso 2 HECHO el 5/12 (falta que lo revise el usuario; el paso 3 NO se empezó).**
+- Qué quedó: `swui/fork/fc_internals.py` (módulo único: panel de Tareas, botones del panel, árbol, vista, ancla del
+  clic derecho), `swui/fork/compat_check.py` (marco: registro, chequeo al arrancar y al primer uso, aviso una vez
+  por versión, informe en FreeWorks > Compatibilidad con FreeCAD..., aviso de versión no probada), y los chequeos
+  `arbol`, `panel_tareas_vista` (arranque), `panel_tareas` #157, `esquina_croquis` #152, `ancla_menu` #151 (primer
+  uso). Pasaron a usarlo sketch_relations (desde afuera), sketch_entities, confirm_corner, context_menus,
+  feature_tree, mates_sw y config_asm. Detalle en `docs/COMPAT_INVENTARIO.md` > Paso 2.
+- Probado (con prueba): en 1.1.4 arranca sin avisos; el marco + los chequeos de arranque tardan ~4 ms (medido en
+  `prueba_ventana_compat_1_1_4`); con croquis, panel de relaciones y Mover entidades dentro de Tareas, esquina y
+  clic derecho SW como siempre, los tres chequeos "anda"; fallas simuladas de 26.3 dejan lo nativo y avisan una
+  vez; Informe sin errores; el documento no queda modificado. En **26.3** (mesa, sonda `r_compat`): sale el aviso
+  de versión (una vez, con "Ver qué no anda" que abre el informe), se detectan **#157, #152 y #151**, Mover
+  entidades usa Sketcher_Translate, no sale el panel suelto "Beziehungen", la esquina queda apagada, el clic
+  derecho es el de FreeCAD, Informe sin errores. Pruebas nuevas: `prueba_compat_marco`, `prueba_vigia_enganches`,
+  `prueba_comandos_nativos` (rápidas) y `prueba_ventana_compat_1_1_4`. **Batería en 1.1.4**: rápida 52/52 (enganche);
+  completa sobre b116d0e: 178 pruebas, 176 BIEN, #137 conocido y 1 falla de la prueba nueva (usaba "#999" como
+  ficha falsa y `prueba_azar_conocidos` lo toma por una ficha de GitHub: cambiado a "ficha-X9", vuelta a correr
+  BIEN). En 26.3 el arranque con la ventana de aviso tardó 194 ms.
+- Las 8 preguntas: cancelar / deshacer / recalcular / guardar-abrir / otra herramienta / dos archivos: no aplican
+  (el marco no crea ni cambia objetos; la prueba con ventana verifica que el documento no queda modificado); algo
+  raro: los chequeos solo deciden con un panel abierto y en el árbol sobre una operación (si no, esperan); la
+  octava: dependen de las clases `Gui::TaskView::TaskView/TaskPanel`, `TaskEditControl`, `Gui::TreeWidget`,
+  `Gui::View3DInventor` y del ancla `Std_Placement`; si fallan, queda lo nativo (probado en 26.3).
+- Revisión por un agente que no lo escribió (5/12): 12 hallazgos, ninguno cambiaba 1.1.4; arreglados los que
+  importan (commit b116d0e): nunca panel suelto aunque el chequeo no haya decidido; con la esquina apagada por el
+  chequeo vuelve la barra "Editando pieza — Salir" (si no, no había salida); la esquina decide con dos miradas
+  seguidas; clic derecho sin ancla del todo nativo; UNA ventana al arrancar en versión no probada; los chequeos
+  de arranque (árbol, panel de Tareas) solo avisan y lo dicen así; informe guardado sin la parte lenta; vigía que
+  ve `__import__`, `setattr`, alias y nombres sueltos (encontró 20 enganches más, a la deuda: 58 módulos / 130
+  señales). Quedan anotados sin arreglar (chicos): una misma señal repetida en un módulo ya anotado no se cuenta;
+  el chequeo del ancla mira solo el árbol (un rename de la vista 3D no lo ve); el panel de relaciones de posición
+  del ensamblaje depende del mismo chequeo que el del croquis.
+- Decidido por Claude (revisar): el aviso es una ventana chica no modal (no frena); si varias funciones fallan a la
+  vez salen varias ventanitas (en 26.3, dos al abrir el croquis y una con el primer clic derecho); con
+  `esquina_croquis` en falla se apaga toda la esquina (no solo en el croquis); un chequeo decide una vez por
+  sesión; en sesiones siguientes con la misma versión, en vez de la ventana va una línea al Informe.
+  **Para mirar el usuario**: el texto y el aspecto del aviso de versión y de los avisos de función (capturas en
+  `D:/FreeCAD-26.3-mesa/sondas/out/r_compat/`: r_aviso_funcion.png, r_informe.png).
+
+**Fase 6, paso 2: qué tiene que pasar, escrito ANTES de programar (5/12):**
 - (a) **Aviso de versión**: con una versión de FreeCAD que no es la probada (1.1.4), al arrancar sale UNA ventana en
   castellano (no modal: no frena nada) que dice que esa versión no está probada y que lo que no ande se apaga solo; con
   botón "Ver qué no anda" (abre el informe) y "Cerrar". La misma versión no la vuelve a mostrar (se recuerda en la

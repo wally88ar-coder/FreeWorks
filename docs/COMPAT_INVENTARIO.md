@@ -54,7 +54,7 @@ FreeCAD, leer módulos internos de otros bancos, contar con un comportamiento qu
 - **Prueba vigía** `prueba_vigia_enganches` (+ `vigia_comun.py`, lista en `tools/fork/pruebas/datos/
   vigia_enganches.json`): cuenta clases de la INTERFAZ de FreeCAD (`Gui::`, `...Gui::`, `QSint::`; los tipos de
   objeto no), módulos internos de otros bancos, reemplazos de funciones de FreeCAD o de módulos internos y
-  preferencias de FreeCAD. Al 5/12: 58 módulos con señales; deuda de 56 módulos / 110 señales (el paso 3 la baja).
+  preferencias de FreeCAD. Al 5/12: 58 módulos con señales; deuda de 58 módulos / 130 señales (tras la revisión, la vigía ve también `__import__`, `setattr`, alias y nombres sueltos) (el paso 3 la baja).
 - **Comandos nativos** `prueba_comandos_nativos` (lista de 1.1.4 en `datos/comandos_1.1.4.txt`) y, con ventana,
   contra el FreeCAD que corre (`prueba_ventana_compat_1_1_4`).
 - Límite que sigue: el escáner no ve nombres armados con variables ni búsquedas por `objectName` de docks de
