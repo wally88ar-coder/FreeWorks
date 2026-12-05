@@ -42,6 +42,19 @@ def prueba():
     for s in ("reemplaza:G.runCommand", "clase:Gui::View3DInventor", "pref:User parameter:BaseApp/Preferences/View",
               "import:Show"):
         assert s in trampa, "el escáner no ve %s en %s" % (s, sorted(trampa))
+    # escritos de otra forma (revisión del 5/12): setattr sobre un atributo, alias armado después, resultado de una
+    # llamada, __import__ por nombre, sys.modules, nombres sueltos de piezas internas
+    trampa2 = v.senales('import sys\nimport FreeCADGui\nimport FreeCAD\nH = FreeCADGui\nH.activateWorkbench = 1\n'
+                        'setattr(FreeCADGui.Control, "showDialog", 2)\nFreeCADGui.getMainWindow().foo = 3\n'
+                        'm = __import__("SheetMetalCmd")\nsys.modules["Show"] = 4\nn = "TaskEditControl"\n'
+                        'FreeCAD.ActiveDocument.Label = "x"\n')
+    for s in ("reemplaza:H.activateWorkbench", "reemplaza:FreeCADGui.Control.showDialog",
+              "reemplaza:FreeCADGui.getMainWindow().foo", "import:SheetMetalCmd", "reemplaza:sys.modules['Show']",
+              "nombre:TaskEditControl"):
+        assert s in trampa2, "el escáner no ve %s en %s" % (s, sorted(trampa2))
+    assert not any("Label" in s for s in trampa2), "falsa alarma con una propiedad pública: %s" % sorted(trampa2)
+    # una constante CHECK sin register() no cuenta como chequeo registrado
+    assert "panel_tareas" in v.claves_registradas() and "accept_t" not in v.claves_registradas()
 
 
 from _base import ejecutar  # noqa: E402

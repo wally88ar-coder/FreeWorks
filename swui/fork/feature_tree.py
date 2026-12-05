@@ -71,9 +71,8 @@ MOVE_UP = "SWUI_MoveUp"
 MOVE_DOWN = "SWUI_MoveDown"
 REPAIR = "SWUI_RepairReferences"  # repair_refs.COMMAND (solo en el menú si la operación tiene error)
 
-# Ancla del menú: lo nuestro va antes de este comando (arriba de todo). Vive en fc_internals (fase 6); se usa
-# con context_menus.context_anchor(), que da None si el chequeo del ancla dijo que no anda.
-from swui.fork.fc_internals import CONTEXT_ANCHOR as ANCHOR  # noqa: E402
+# Ancla del menú (lo nuestro va antes de ese comando): vive en fc_internals.CONTEXT_ANCHOR (fase 6); se usa con
+# context_menus.context_anchor(), que da None si el chequeo del ancla dijo que no anda.
 FREEZE = "Std_ToggleFreeze"
 
 _menu = None
@@ -1097,18 +1096,21 @@ class _MenuShow:
                     elif t == T.Show and isinstance(obj, QtWidgets.QMenu):
                         top = not isinstance(obj.parent(), (QtWidgets.QMenu, QtWidgets.QMenuBar))
                         handled = False
+                        from swui.fork import context_menus
+
                         if top:
                             try:
-                                from swui.fork import context_menus
-
                                 handled = context_menus.arrange(obj)
                             except Exception:
                                 FreeCAD.Console.PrintLog("[SWUI fork] Clic derecho:\n%s\n" % traceback.format_exc())
-                        changed = translate_menu(obj) | (False if handled else arrange_menu(obj))
+                        # sin el ancla del menú (chequeo de compatibilidad, #151) el clic derecho queda el de
+                        # FreeCAD: ni se reordena ni se pliega
+                        native = not context_menus.menu_ok()
+                        changed = translate_menu(obj) | (False if handled or native else arrange_menu(obj))
                         # el menú del árbol no tiene padre; un submenú tiene de padre otro menú y los
                         # de arriba (Archivo, Editar...) la barra de menús: con un componente elegido,
                         # Archivo quedaba en "Más opciones" (visto con el mouse 01/11)
-                        if not handled and top and is_component_selection():
+                        if not handled and not native and top and is_component_selection():
                             changed = fold_component_menu(obj) or changed
                         if changed or handled:
                             obj.adjustSize()

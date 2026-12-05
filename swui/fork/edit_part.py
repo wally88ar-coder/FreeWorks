@@ -891,7 +891,7 @@ def _show_bar(doc, link):
     try:
         from swui.fork import confirm_corner
 
-        if confirm_corner.enabled():
+        if confirm_corner.corner_available():
             sync_bars()
             return
     except Exception:

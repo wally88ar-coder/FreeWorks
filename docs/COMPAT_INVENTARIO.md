@@ -42,10 +42,21 @@ FreeCAD, leer módulos internos de otros bancos, contar con un comportamiento qu
    las más frágiles aunque hoy anden.
 3. El resto, empezando por lo que usa el usuario todos los días (chapa, croquis, árbol).
 
-## Qué queda para el paso 2 (módulo único y prueba vigía)
-- Las familias 1, 3, 4 y 5 son las candidatas al **módulo único**: hoy cada módulo busca por su cuenta el panel
-  de Tareas, el árbol o el ancla del menú (ej.: 26.3 rompió a la vez sketch_relations y sketch_entities).
-- La **prueba vigía** parte del escáner, afinado para dar pocas falsas alarmas (sin ruido de atributos propios
-  ni de tipos de objeto), y suma la comparación de comandos nativos.
-- Sin probar todavía: que el escáner no se pierda enganches escritos de otra forma (p. ej. nombres armados con
-  variables). El revisor y el atacante del plan de calidad tienen que buscar eso.
+## Paso 2 (5/12): módulo único, marco del chequeo y prueba vigía
+- **Módulo único** `swui/fork/fc_internals.py`: panel de Tareas (`task_view`, `task_panel`), botones del panel
+  (`panel_button_roles`, `edit_control_roles`), árbol (`tree_widgets`), árbol/vista de un widget (`widget_kind`) y
+  ancla del clic derecho (`CONTEXT_ANCHOR`, `context_anchor`). Ya lo usan sketch_relations (desde afuera),
+  sketch_entities, confirm_corner, context_menus, feature_tree, mates_sw y config_asm. Lo que falta de las familias
+  1, 3, 4 y 5 (multibody, panel_sw, overlay_panels, tree_overlay, tree_strip, esc_deselect...) sigue en la deuda.
+- **Marco** `swui/fork/compat_check.py` (`register`, `use`, `enabled`, informe en FreeWorks > Compatibilidad con
+  FreeCAD...). Chequeos registrados: `arbol` y `panel_tareas_vista` (arranque), `panel_tareas` (#157),
+  `esquina_croquis` (#152) y `ancla_menu` (#151) (primer uso).
+- **Prueba vigía** `prueba_vigia_enganches` (+ `vigia_comun.py`, lista en `tools/fork/pruebas/datos/
+  vigia_enganches.json`): cuenta clases de la INTERFAZ de FreeCAD (`Gui::`, `...Gui::`, `QSint::`; los tipos de
+  objeto no), módulos internos de otros bancos, reemplazos de funciones de FreeCAD o de módulos internos y
+  preferencias de FreeCAD. Al 5/12: 58 módulos con señales; deuda de 56 módulos / 110 señales (el paso 3 la baja).
+- **Comandos nativos** `prueba_comandos_nativos` (lista de 1.1.4 en `datos/comandos_1.1.4.txt`) y, con ventana,
+  contra el FreeCAD que corre (`prueba_ventana_compat_1_1_4`).
+- Límite que sigue: el escáner no ve nombres armados con variables ni búsquedas por `objectName` de docks de
+  FreeCAD ("Report view", "Tree view"); tampoco el `cls.activateWorkbench` de sketch_edit (lo marca por importar
+  `Show`).

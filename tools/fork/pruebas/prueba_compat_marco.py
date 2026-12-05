@@ -31,7 +31,7 @@ def prueba():
 
     grupo = _Grupo()
     avisos = []
-    viejo = (cc._params, cc.notice_hook, cc.freecad_version, dict(cc._registry))
+    viejo = (cc._params, cc.notice_hook, cc.freecad_version, dict(cc._registry), dict(cc._state))
     cc._params = lambda: grupo
     cc.notice_hook = lambda texto, clave, informe: avisos.append((clave, informe, texto))
     version = {"v": "1.1.4"}
@@ -57,6 +57,7 @@ def prueba():
         cc.register("b", "Función B", "usa B", "lo nativo B", check=no_anda, when="arranque", issue="#999")
         cc.register("c", "Función C", "usa C", "lo nativo C", check=se_cae, when="arranque")
         cc.register("d", "Función D", "usa D", "lo nativo D", check=tarde)  # primer uso
+        cc.register("e", "Función E", "usa E", "lo de E puede fallar", check=no_anda, warn_only=True)
 
         # arranque en una versión probada: corren los de arranque, ninguno frena, sin aviso de versión
         cc.run_startup()
@@ -99,7 +100,8 @@ def prueba():
         assert cc.version_warning_due()
         cc.run_startup()
         claves = [a[0] for a in avisos]
-        assert claves == ["b", "version"], "avisos en otra versión: %s" % claves
+        # UNA sola ventana al arrancar: lo que falla al arrancar va dentro del aviso de versión
+        assert claves == ["version"], "avisos en otra versión: %s" % claves
         aviso = avisos[-1]
         assert aviso[1], "el aviso de versión no tiene el botón para ver el informe"
         assert "26.3.0" in aviso[2] and "Función B" in aviso[2], "el aviso de versión no dice qué no anda"
@@ -108,6 +110,13 @@ def prueba():
         avisos.clear()
         cc.run_startup()
         assert avisos == [], "en la misma versión no probada avisó dos veces: %s" % avisos
+
+        # un chequeo "solo avisa": el texto no dice que se apagó
+        avisos.clear()
+        cc.notice_hook = lambda texto, clave, informe: avisos.append((clave, informe, texto))
+        cc.run("e")
+        assert avisos and "puede no andar" in avisos[-1][2] and "quedó apagado" not in avisos[-1][2], avisos
+        assert cc.state("e") == cc.FAIL
 
         # un registro repetido conserva lo chequeado; una clave desconocida no rompe
         cc.register("b", "Función B", "usa B", "lo nativo B", check=no_anda, when="arranque")
@@ -121,6 +130,8 @@ def prueba():
         cc._params, cc.notice_hook, cc.freecad_version = viejo[0], viejo[1], viejo[2]
         cc._registry.clear()
         cc._registry.update(viejo[3])
+        cc._state.clear()
+        cc._state.update(viejo[4])
     FreeCAD.Console.PrintLog("prueba_compat_marco: bien\n")
 
 

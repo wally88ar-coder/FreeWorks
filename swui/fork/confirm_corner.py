@@ -28,6 +28,7 @@ llama a una función pública (`accept_panel`, `reject_panel`, `leave_sketch`, `
 `back_to_assembly`); el widget solo las muestra.
 """
 
+import time
 import traceback
 
 import FreeCAD
@@ -110,13 +111,31 @@ def _check_sketch_panel():
     if sketch is None or not FreeCADGui.Control.activeDialog():
         return None
     roles = fci.edit_control_roles()
-    if not roles:
+    if "reject" not in roles:
+        return None  # todavía sin los botones del croquis (o un panel que se está cerrando)
+    if "accept" not in roles:
+        _seen["accept_t"] = None
+        return True
+    # dos veces seguidas con un rato en el medio: un panel anterior que se está borrando no cuenta
+    now = time.monotonic()
+    first = _seen.get("accept_t")
+    if first is None or now - first > 5.0:
+        _seen["accept_t"] = now
         return None
-    if "accept" in roles:
-        return (False, "el panel del croquis trae el botón Aceptar (en 1.1.4 solo Cerrar)",
-                "botones de abajo del panel del croquis: %s" % sorted(
-                    "%s=%s" % (k, b.text()) for k, b in roles.items()))
-    return True
+    if now - first < 0.4:
+        return None
+    return (False, "el panel del croquis trae el botón Aceptar (en 1.1.4 solo Cerrar)",
+            "botones de abajo del panel del croquis: %s" % sorted(
+                "%s=%s" % (k, b.text()) for k, b in roles.items()))
+
+
+_seen = {"accept_t": None, "off_done": False}
+
+
+def corner_available():
+    """¿Se muestra la esquina? (la opción del usuario y el chequeo de compatibilidad). Editar pieza la mira para
+    saber si hace falta su barra "Editando pieza — Salir"."""
+    return enabled() and _corner_ok()
 
 
 def _register_check():
@@ -125,7 +144,7 @@ def _register_check():
 
         compat_check.register(
             CHECK, "Esquina de confirmación", "los botones de abajo del panel del croquis (TaskEditControl)",
-            "sin esquina de confirmación: se usan los botones del panel de Tareas", check=_check_sketch_panel,
+            "los botones del panel de Tareas (sin esquina de confirmación)", check=_check_sketch_panel,
             issue="#152")
     except Exception:
         pass
@@ -144,9 +163,18 @@ def _corner_use():
     try:
         from swui.fork import compat_check
 
-        return compat_check.use(CHECK)
+        on = compat_check.use(CHECK)
     except Exception:
         return True
+    if not on and not _seen["off_done"]:
+        _seen["off_done"] = True
+        try:
+            from swui.fork import edit_part as ep
+
+            ep.corner_option_changed()  # sin esquina vuelve la barra de Editar pieza
+        except Exception:
+            pass
+    return on
 
 
 def _doc(name):

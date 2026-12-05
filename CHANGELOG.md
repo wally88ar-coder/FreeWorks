@@ -4,6 +4,18 @@ Neueste Version oben. / Newest version first.
 
 ## Unveröffentlicht / Unreleased
 
+**Fork (wally88ar-coder, español)**
+- **Chequeo de compatibilidad con la versión de FreeCAD (fase 6, paso 2, 05/12):** lo interno de FreeCAD que usa
+  FreeWorks (panel de Tareas, botones del panel, árbol, ancla del clic derecho) se busca en un solo lugar
+  (`swui/fork/fc_internals.py`). Cada función que depende de eso registra su chequeo (`swui/fork/compat_check.py`):
+  al arrancar o la primera vez que se usa. Si no anda con la versión de FreeCAD, se apaga sola, queda la
+  herramienta de FreeCAD, avisa una sola vez y deja el detalle en **FreeWorks > Compatibilidad con FreeCAD...**
+  (con botón Copiar). En una versión de FreeCAD no probada sale un aviso al arrancar, una vez por versión, con
+  "Ver qué no anda". Ya lo usan el panel de relaciones y las herramientas de entidades del croquis (#157), la
+  esquina de confirmación (#152) y el clic derecho estilo SW (#151). En 1.1.4 no cambia nada a la vista (los
+  chequeos tardan unos milisegundos). La batería suma una prueba vigía que no deja entrar enganches internos nuevos
+  sin chequeo y otra que compara los comandos de FreeCAD que nombra FreeWorks.
+
 ## 0.13.1 — 2026-12-02
 
 **Fork (wally88ar-coder, español)**

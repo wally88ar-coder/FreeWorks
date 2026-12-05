@@ -5,7 +5,8 @@
    "clase:Gui::TaskView::TaskPanel": "panel_tareas",
    "clase:Gui::TaskView::TaskView": "panel_tareas_vista",
    "clase:Gui::TreeWidget": "arbol",
-   "clase:Gui::View3DInventor": "ancla_menu"
+   "clase:Gui::View3DInventor": "ancla_menu",
+   "nombre:TaskEditControl": "esquina_croquis"
   },
   "sketch_relations.py": {
    "clase:Gui::TaskView::TaskPanel": "panel_tareas"
@@ -83,7 +84,9 @@
   ],
   "fork/es_texts.py": [
    "import:CommandInsertLink",
-   "pref:User parameter:BaseApp/Preferences/Mod/Assembly"
+   "pref:User parameter:BaseApp/Preferences/Mod/Assembly",
+   "reemplaza:cls.decrement_counter",
+   "reemplaza:cls.increment_counter"
   ],
   "fork/esc_deselect.py": [
    "clase:Gui::DocumentObjectTreeView",
@@ -134,6 +137,8 @@
    "clase:Gui::TreeWidget"
   ],
   "fork/menus_sw.py": [
+   "import:PartDesign.InvoluteGearFeature",
+   "import:PartDesign.SprocketFeature",
    "import:PartDesign.WizardShaft",
    "import:PartDesign.WizardShaft.WizardShaft"
   ],
@@ -159,7 +164,11 @@
    "pref:User parameter:BaseApp/Preferences/OutputWindow"
   ],
   "fork/sheet_metal.py": [
-   "import:SheetMetalUnfoldCmd"
+   "import:SheetMetalBaseCmd",
+   "import:SheetMetalCmd",
+   "import:SheetMetalTools",
+   "import:SheetMetalUnfoldCmd",
+   "reemplaza:cls.execute"
   ],
   "fork/sheet_panels.py": [
    "import:SheetMetalBaseCmd",
@@ -207,6 +216,10 @@
   "insert_image.py": [
    "pref:User parameter:BaseApp/Preferences/Mod/TechDraw/Rez"
   ],
+  "layout.py": [
+   "nombre:ComboView",
+   "nombre:Report view"
+  ],
   "naming.py": [
    "import:JointObject"
   ],
@@ -220,6 +233,17 @@
   "ribbon.py": [
    "clase:TechDrawGui::MDIViewPage"
   ],
+  "ribbon_layout.py": [
+   "import:CommandCreateAssembly",
+   "import:CommandCreateJoint",
+   "import:CommandCreateView",
+   "import:CommandInsertLink",
+   "import:CommandSolveAssembly",
+   "import:PartDesignGui",
+   "import:PartGui",
+   "import:SketcherGui",
+   "import:TechDrawGui"
+  ],
   "sheet_properties.py": [
    "pref:User parameter:BaseApp/Preferences/Document"
   ],
@@ -229,7 +253,8 @@
   ],
   "sketch_edit.py": [
    "import:Show",
-   "reemplaza:FreeCADGui.activateWorkbench"
+   "reemplaza:FreeCADGui.activateWorkbench",
+   "reemplaza:cls.activateWorkbench"
   ],
   "view_background.py": [
    "pref:User parameter:BaseApp/Preferences/View"

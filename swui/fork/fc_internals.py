@@ -88,18 +88,25 @@ def task_panel():
     """
     El TaskPanel de FreeCAD dentro del panel de Tareas: el contenedor donde van las partes del panel abierto
     (ahí se mete arriba el panel de relaciones o el de una herramienta del croquis). None si no está o si FreeCAD
-    lo arma de otra forma. En 1.1.4 es el widget de un QScrollArea del dock de Tareas.
+    lo arma de otra forma. En 1.1.4 es el widget de un QScrollArea del panel de Tareas (se busca dentro del
+    TaskView y, si no está, en el dock de Tareas).
     """
-    dock = task_dock()
-    if dock is None:
-        return None
-    try:
-        for area in dock.findChildren(QtWidgets.QScrollArea):
-            inner = area.widget()
-            if inner is not None and class_name(inner) == TASK_PANEL_CLASS:
-                return inner
-    except Exception:
-        return None
+    for where in (task_view(), task_dock()):
+        if where is None:
+            continue
+        try:
+            areas = list(where.findChildren(QtWidgets.QScrollArea))
+            try:
+                if isinstance(where, QtWidgets.QScrollArea):
+                    areas.insert(0, where)  # el TaskView puede ser él mismo el área con el TaskPanel adentro
+            except TypeError:
+                pass  # sin Qt de verdad (prueba de carga)
+            for area in areas:
+                inner = area.widget()
+                if inner is not None and class_name(inner) == TASK_PANEL_CLASS:
+                    return inner
+        except Exception:
+            continue
     return None
 
 
@@ -146,11 +153,14 @@ def _roles():
 
 def _box_roles(box, tv, enabled_only):
     out = {}
-    roles = _roles()
-    for b in box.buttons():
-        key = roles.get(box.buttonRole(b))
-        if key and key not in out and b.isVisibleTo(tv) and (b.isEnabled() or not enabled_only):
-            out[key] = b
+    try:
+        roles = _roles()
+        for b in box.buttons():
+            key = roles.get(box.buttonRole(b))
+            if key and key not in out and b.isVisibleTo(tv) and (b.isEnabled() or not enabled_only):
+                out[key] = b
+    except Exception:  # un botón ya borrado (el panel se está cerrando)
+        return {}
     return out
 
 

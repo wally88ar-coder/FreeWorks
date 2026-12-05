@@ -709,7 +709,7 @@ def on_event(obj, event):
         if where is None:
             return
         _last.update(where=where, t=time.time(), pos=_global_pos(event))
-        if where == "View":
+        if where == "View" and menu_ok():
             try:
                 pick_under_cursor()
             except Exception:

@@ -167,9 +167,29 @@ def prueba():
         assert claves() == [], "la esquina sigue con Aceptar en el panel del croquis: %s" % claves()
         assert cc.state("esquina_croquis") == cc.FAIL, "no detectó Aceptar: %s" % cc.entry("esquina_croquis")
         fci.edit_control_roles = originales[1]
+        from swui.fork import confirm_corner as corner
+        assert not corner.corner_available(), "con el chequeo en falla, Editar pieza cree que hay esquina (sin salida)"
         gdoc.resetEdit()
         yield 1200
         assert claves() == [], "con la esquina apagada se ven botones: %s" % claves()
+
+        traza("3d) sin el panel de Tareas (chequeo de arranque en falla): tampoco panel suelto")
+        fci.task_panel = originales[0]
+        cc.reset("panel_tareas")
+        vista_estado = cc.entry("panel_tareas_vista")["state"]
+        cc.entry("panel_tareas_vista")["state"] = cc.FAIL
+        try:
+            gdoc.setEdit(sk.Name)
+            yield 2000
+            _elegir_linea(doc, sk)
+            yield 600
+            assert cc.state("panel_tareas") == cc.FAIL, "sin panel de Tareas no se apagó: %s" % cc.entry("panel_tareas")
+            assert rel._panel is None or not rel._panel.widget.isVisible(), "el panel de relaciones sigue a la vista"
+            assert not _visibles("SWUI_RelationsDock"), "salió el panel suelto de relaciones (Beziehungen)"
+            gdoc.resetEdit()
+            yield 1200
+        finally:
+            cc.entry("panel_tareas_vista")["state"] = vista_estado
 
         traza("3c) sin el ancla del menú (#151)")
         fci.context_anchor = lambda recipient: "Std_NoEstaEnEsteMenu"
@@ -226,7 +246,7 @@ def prueba():
     yield 300
     malas = mensajes_nuevos(desde)
     assert not malas, "errores en el Informe: %s" % malas[:8]
-    traza("  documento modificado: %s" % doc.isTouched())
+    assert not doc.isTouched(), "los chequeos dejaron el documento para recalcular"
 
 
 from _base import ejecutar  # noqa: E402

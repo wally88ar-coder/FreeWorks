@@ -49,6 +49,13 @@ INTERNOS = {"UtilsAssembly", "JointObject", "CommandCreateJoint", "CommandInsert
             "freecad", "draftutils", "draftguitools", "DraftGui"}
 FC = {"FreeCAD", "FreeCADGui", "App", "Gui", "Part", "Sketcher", "PartDesign", "TechDraw", "Spreadsheet",
       "Assembly", "Measure", "Materials", "Draft", "Import", "Mesh"}
+# nombres sueltos de piezas internas de la interfaz de FreeCAD (sin prefijo de clase): por objectName o por parte
+# del nombre de la clase
+NOMBRE = re.compile(r"""["'](TaskEditControl|Report view|Python console|Tree view|Property view|Combo View|"""
+                    r"""ComboView|Selection view|DAG view)["']""")
+# un módulo interno nombrado en un texto (__import__("SheetMetalCmd"), listas de módulos a cargar)
+TEXTO_INTERNO = re.compile(r"""["']((?:[A-Za-z_]+\.)*(?:%s)(?:\.[A-Za-z_]+)*)["']""" % "|".join(
+    sorted(INTERNOS - {"Show", "Preferences", "freecad"}, key=len, reverse=True)))
 COMANDO = re.compile(r"""["']((?:Std|Part|PartDesign|Sketcher|Assembly|TechDraw|Spreadsheet|Measure|Materials?|"""
                      r"""SheetMetal|SMx?|Draft|Import|Mesh|Start)_[A-Za-z0-9_]+)["']""")
 
@@ -99,7 +106,31 @@ def _alias_y_imports(arbol):
             for a in n.names:
                 if a.name in INTERNOS and partes[0] in FC:
                     internos.add(n.module + "." + a.name)
+    # alias armados después: G = FreeCADGui, mw = FreeCADGui.getMainWindow (cadena de atributos de un alias)
+    for _vuelta in range(2):
+        for n in ast.walk(arbol):
+            if isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name):
+                base = n.value
+                while isinstance(base, ast.Attribute):
+                    base = base.value
+                if isinstance(base, ast.Name) and base.id in alias and base is not n.value or (
+                        isinstance(n.value, ast.Name) and n.value.id in alias):
+                    alias.add(n.targets[0].id)
     return alias, internos
+
+
+def _raiz(nodo):
+    """Nombre de la raíz de una cadena a.b.c(...).d, o None."""
+    while isinstance(nodo, (ast.Attribute, ast.Call, ast.Subscript)):
+        nodo = nodo.func if isinstance(nodo, ast.Call) else nodo.value
+    return nodo.id if isinstance(nodo, ast.Name) else None
+
+
+def _texto(nodo):
+    try:
+        return ast.unparse(nodo)
+    except Exception:
+        return "?"
 
 
 def _reemplazos(arbol, alias):
@@ -107,18 +138,17 @@ def _reemplazos(arbol, alias):
     for n in ast.walk(arbol):
         objetivos = n.targets if isinstance(n, ast.Assign) else [n.target] if isinstance(n, ast.AugAssign) else []
         for t in objetivos:
-            if isinstance(t, ast.Attribute):
-                base, nombres = t.value, []
-                while isinstance(base, ast.Attribute):
-                    nombres.append(base.attr)
-                    base = base.value
-                if isinstance(base, ast.Name) and base.id in alias:
-                    out.add(".".join([base.id] + nombres[::-1] + [t.attr]))
+            # FreeCADGui.x = ..., FreeCADGui.getMainWindow().y = ...; las propiedades de los objetos de FreeCAD
+            # (con mayúscula: doc.Label, gdoc.Modified) son públicas: no cuentan
+            if isinstance(t, ast.Attribute) and _raiz(t) in alias and not t.attr[:1].isupper():
+                out.add(_texto(t))
+            elif isinstance(t, ast.Subscript) and _texto(t.value) == "sys.modules":
+                out.add(_texto(t))  # sys.modules["X"] = ...
         if isinstance(n, ast.Call) and getattr(n.func, "id", "") == "setattr" and n.args:
             a0 = n.args[0]
-            if isinstance(a0, ast.Name) and a0.id in alias:
+            if _raiz(a0) in alias:
                 nombre = n.args[1].value if len(n.args) > 1 and isinstance(n.args[1], ast.Constant) else "?"
-                out.add("%s.%s" % (a0.id, nombre))
+                out.add("%s.%s" % (_texto(a0), nombre))
     return out
 
 
@@ -127,6 +157,8 @@ def senales(texto):
     limpio = _sin_comentarios(texto)
     out = {"clase:" + m.group(1) for m in CLASE.finditer(limpio)}
     out |= {"pref:" + m.group(0).rstrip("/") for m in PREF.finditer(limpio)}
+    out |= {"nombre:" + m.group(1) for m in NOMBRE.finditer(limpio)}
+    out |= {"import:" + m.group(1) for m in TEXTO_INTERNO.finditer(limpio)}
     try:
         arbol = ast.parse(texto)
     except SyntaxError as exc:
@@ -149,12 +181,19 @@ def escanear():
 
 
 def claves_registradas():
-    """Claves de chequeo registradas en el código (compat_check.register("clave", ...) o CHECK = "clave")."""
-    pat = re.compile(r"""(?:register\(\s*|CHECK\s*=\s*)["']([a-z_0-9]+)["']""")
+    """Claves de chequeo registradas en el código: register("clave", ...) o register(CONSTANTE, ...) con
+    CONSTANTE = "clave" en el mismo módulo (una constante sola, sin register, no cuenta)."""
+    directa = re.compile(r"""register\(\s*["']([a-z_0-9]+)["']""")
+    por_nombre = re.compile(r"""register\(\s*([A-Z_][A-Z_0-9]*)\s*,""")
     out = set()
     for _rel, ruta in _modulos():
         with open(ruta, encoding="utf-8", errors="replace") as fh:
-            out |= set(pat.findall(fh.read()))
+            texto = _sin_comentarios(fh.read())
+        out |= set(directa.findall(texto))
+        for nombre in por_nombre.findall(texto):
+            m = re.search(r"""^%s\s*=\s*["']([a-z_0-9]+)["']""" % nombre, texto, re.M)
+            if m:
+                out.add(m.group(1))
     return out
 
 

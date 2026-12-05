@@ -1114,10 +1114,12 @@ CHECK = "panel_tareas"
 def _check_task_panel():
     """None mientras no haya un panel abierto (no se puede decidir); True si con un panel abierto se encuentra el
     TaskPanel de FreeCAD; no anda si no (26.3, #157: el panel de relaciones y las herramientas quedaban sueltos)."""
-    from swui.fork import fc_internals as fci
+    from swui.fork import compat_check, fc_internals as fci
 
+    if compat_check.state("panel_tareas_vista") == compat_check.FAIL:
+        return (False, "no se encontró el panel de Tareas de FreeCAD (chequeo de arranque panel_tareas_vista)", "")
     if fci.main_window() is None or not FreeCADGui.Control.activeDialog() or fci.task_view() is None:
-        return None  # sin panel abierto o sin panel de Tareas (eso lo mira el chequeo de arranque)
+        return None  # sin panel abierto, o el chequeo de arranque todavía no corrió: no se puede decidir
     if fci.task_panel() is not None:
         return True
     return (False, "con un panel abierto, no se encontró dónde van los paneles dentro del panel de Tareas "
@@ -1129,10 +1131,11 @@ def _register_check():
         from swui.fork import compat_check
 
         compat_check.register(
-            CHECK, "Paneles de FreeWorks dentro del croquis (relaciones, simetría, mover, copiar...)",
+            CHECK, "Paneles de FreeWorks dentro de Tareas (relaciones del croquis, simetría, mover, copiar... y "
+            "el de relaciones de posición del ensamblaje)",
             "el TaskPanel de FreeCAD dentro del panel de Tareas (fc_internals.task_panel)",
-            "sin panel de relaciones (quedan las restricciones de FreeCAD) y las herramientas de entidades de "
-            "FreeCAD en lugar de las de FreeWorks", check=_check_task_panel, issue="#157")
+            "las restricciones y las herramientas de entidades de FreeCAD (sin el panel de relaciones ni los "
+            "paneles de FreeWorks en el croquis)", check=_check_task_panel, issue="#157")
     except Exception:
         pass
 
@@ -1166,23 +1169,18 @@ def open_panel(cls):
     except Exception:
         pass
     host = _host()
-    if host is None and not panel_check_use():
-        # el chequeo dijo que en esta versión de FreeCAD no hay lugar dentro del panel de Tareas: nada suelto,
-        # quien llama usa la herramienta de FreeCAD
+    if host is None:
+        # sin lugar dentro del panel de Tareas (otra versión de FreeCAD, #157): nada suelto (quedaba tapado detrás
+        # de la ventana); quien llama usa la herramienta de FreeCAD
         _state["panel"] = None
         return None
     panel = cls(sketch)
     _state["panel"] = panel
-    if host is not None:
-        layout = host.layout()
-        if hasattr(layout, "insertWidget"):
-            layout.insertWidget(0, panel.widget)
-        else:
-            layout.addWidget(panel.widget)
+    layout = host.layout()
+    if hasattr(layout, "insertWidget"):
+        layout.insertWidget(0, panel.widget)
     else:
-        # sin panel de Tareas reconocible y sin poder decidir (no debería pasar en FreeCAD real): como antes
-        panel.widget.setWindowFlags(QtCore.Qt.Tool)
-        panel.widget.show()
+        layout.addWidget(panel.widget)
     try:
         from swui import sketch_relations
 
@@ -1254,8 +1252,8 @@ class _ToolCommand:
 
     def Activated(self):
         try:
-            if open_panel(panel_class(self.spec)) is None and editing_sketch() is not None                     and not panel_check_use():
-                FreeCADGui.runCommand(self.native)
+            if open_panel(panel_class(self.spec)) is None and editing_sketch() is not None:
+                FreeCADGui.runCommand(self.native)  # sin lugar en Tareas: la herramienta de FreeCAD
         except Exception:
             FreeCAD.Console.PrintError("[SWUI fork] %s:\n%s\n" % (self.menu, traceback.format_exc()))
 
