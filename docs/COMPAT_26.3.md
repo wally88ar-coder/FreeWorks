@@ -140,6 +140,7 @@ Sin mouse. Nada de FreeWorks se arregló: solo se adaptaron 3 pruebas (abajo).
   (coincidente_90 y mono_ensamblaje) pasan en 1.1.4 (corridas esta misma noche).
 - Total: 32 pruebas al azar, 26 bien; las 6 fallas caen en #148, #149 y dos fichas nuevas (#155, #156).
 - Pruebas con mouse (renglones 8, 9, 12, 15, 30): hechas el 5/12 a la mañana con el usuario en la PC, en 26.3, en un 1.1.4 de prueba (configuración copiada) y en SW 2018. Nuevas: #157 y #158 (26.3), #159 y #160 (también en 1.1.4).
+- Comparaciones nativo contra FreeWorks (5/12, mediodía; sondas m_masa_gui, n_matriz_comp, o_autocompletar en la mesa): Propiedades físicas (#161: la nativa da los productos de inercia con el signo opuesto a SW; propuesta no ceder), matriz de componentes (la nativa es otra cosa: no sigue a la semilla; FreeWorks no cede y está bien así), autocompletado de expresiones (anda en las dos, mejor en 26.3).
 
 ### Renglón por renglón
 | # | Respuesta | Prueba / motivo |
@@ -157,7 +158,7 @@ Sin mouse. Nada de FreeWorks se arregló: solo se adaptaron 3 pruebas (abajo).
 | 11 | cambió el aspecto | capturas: cubo nuevo, vértices, cinta 1 px, panel izquierdo 360 px (corta desplegables) |
 | 12 | anda igual | mouse 5/12: arrastrar desde el fondo elige objetos enteros (izq.->der. el Cuerpo, der.->izq. la operación que toca); no choca con FreeWorks (Espacio/Medir siguen). SW elige aristas: distinto, de FreeCAD |
 | 13 | anda igual | b_interfaz: barra de menús idéntica (contextual: #151) |
-| 14 | FreeCAD ya lo trae | c_operaciones: FreeWorks cede a Std_MassProperties (títulos en inglés); números: sin comparar |
+| 14 | FreeCAD ya lo trae, **peor que FreeWorks** (#161, mediano, decisión) | m_masa_gui 5/12: masa, volumen, área, CDG y momentos iguales a FreeWorks (también con dos materiales). Pero los productos de inercia salen con el signo opuesto a SW (L: nativa +8,1; FreeWorks −8,1; SW 2018 −3,0 con densidad 1000 = −8,1 en aluminio), sin momentos en el origen ni ejes principales, títulos en inglés; sin material usa 1000 kg/m³ como SW (FreeWorks 0). Propuesta: no ceder |
 | 15 | anda igual | mouse 5/12: Medir de FreeWorks igual (Ø10, centro, 40 centro a arista). El nativo de 26.3 (Std_Measure, solo por consola: FreeWorks no lo muestra) sale en castellano, con modos (diámetro, ángulo, posición...) y da 35 (mínima), lo mismo que el SW del usuario ("Distancia mín."); FreeWorks arranca en "Centro a centro" (40). Ninguno se rompió |
 | 16 | anda igual | c_operaciones |
 | 17 | cambió el aspecto | c_operaciones: renglón "Inicio" nativo |
@@ -176,12 +177,12 @@ Sin mouse. Nada de FreeWorks se arregló: solo se adaptaron 3 pruebas (abajo).
 | 30 | **se rompió** (#157, mediano) | mouse 5/12: relaciones automáticas al dibujar, mejor en 26.3 (línea sobre el eje X sin la Horizontal de más que en 1.1.4 da "redundantes"). Pero el panel de relaciones y el de Mover salen sueltos ("Beziehungen") y Mover queda tapado. Vista previa que sigue al mouse: sin probar (el mouse de Claude no la dispara ni en SW). Visto de paso: #160 |
 | 31 | anda igual | d_croquis_gui |
 | 32 | **se rompió** (#156, mediano) | prueba_ventana_coincidente_90: Coincidente a 90° con cara de ranura, eligiendo primero la pieza que se mueve, queda al revés (1.1.4: BIEN). Además cambió el aspecto: e_extra, 26.3 agrega "Fijo (...)" a plano/eje/punto/matriz de ensamblaje |
-| 33 | FreeCAD ya lo trae | matrices de componentes nativas; las de FreeWorks andan (salvo el "Fijo") |
+| 33 | FreeCAD ya lo trae, **otra cosa** (no ceder) | n_matriz_comp 5/12: la nativa (Part_LinkArrayLinear dentro del ensamblaje, panel en castellano salvo OK/Cancel) arma copias nuevas de la pieza desde el origen de la pieza (0/30/60/90), no desde la semilla (10); no la sigue al moverla (10→40); se ubica con relaciones sobre una copia (anda: 10/40/70/100), pero su 1.ª copia queda encima de la semilla (pieza repetida); la dirección no acepta una arista de componente (pide eje de referencia). La de FreeWorks parte de la semilla y la sigue (40/70/100 → 70/100/130), como SW; sigue igual al guardar y abrir. Sin comparar con el mouse en SW (el control remoto no deja dar permiso a SW) |
 | 34 | anda igual | e_ensamblaje: #32967 no se reproduce |
 | 35 | **se rompió** (dentro de #148) | reglas_ensamblaje2: taladro/corte de ensamblaje al cancelar |
 | 36 | anda igual | f_material |
 | 37 | anda igual | f_material, f_hoja_deshacer |
-| 38 | anda igual | f_material (autocompletado: sin probar) |
+| 38 | anda igual, **mejor** | f_material; o_autocompletar 5/12 (teclado en el editor de expresiones, "=" en Longitud del Extruir, en 1.1.4 y 26.3): las dos completan la variable de Ecuaciones (VariablesGlobales.Largo) y la expresión queda bien. 26.3 además la encuentra escribiendo solo "Lar" (1.1.4 no propone nada); 26.3 ya no muestra el nombre visible <<Variables globales>> en la lista |
 | 39 | anda igual | g_chapa (volúmenes y área iguales) |
 | 40 | anda igual | g_chapa + pruebas de DXF de la batería |
 | 41 | anda igual | h_planos; rótulo/coma no hechos en FreeWorks |
