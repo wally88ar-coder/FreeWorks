@@ -139,7 +139,7 @@ Sin mouse. Nada de FreeWorks se arregló: solo se adaptaron 3 pruebas (abajo).
   FW_ACHICAR=0 falla en 101 s) y `prueba_ventana_coincidente_90` (**#156, nueva**). Las dos sin causa clara
   (coincidente_90 y mono_ensamblaje) pasan en 1.1.4 (corridas esta misma noche).
 - Total: 32 pruebas al azar, 26 bien; las 6 fallas caen en #148, #149 y dos fichas nuevas (#155, #156).
-- Pruebas con mouse (renglones 8, 9, 12, 15, 30): sin hacer, por permiso (ver renglón 9).
+- Pruebas con mouse (renglones 8, 9, 12, 15, 30): hechas el 5/12 a la mañana con el usuario en la PC, en 26.3, en un 1.1.4 de prueba (configuración copiada) y en SW 2018. Nuevas: #157 y #158 (26.3), #159 y #160 (también en 1.1.4).
 
 ### Renglón por renglón
 | # | Respuesta | Prueba / motivo |
@@ -151,14 +151,14 @@ Sin mouse. Nada de FreeWorks se arregló: solo se adaptaron 3 pruebas (abajo).
 | 5 | anda igual | código: FreeWorks no lee el Informe; una prueba adaptada al texto nuevo |
 | 6 | anda igual | a_general (11 archivos de 1.1.4 en las dos versiones: igual) + a_abrir_263 (cubo de 26.3 en 1.1.4). FreeWorks guardado en 26.3 y abierto en 1.1.4: sin probar |
 | 7 | anda igual | b_interfaz: atajos de FreeWorks sin choques |
-| 8 | sin probar | tecla simulada no pasa por los atajos en ninguna versión: necesita teclado (5/12: sin permiso, ver 9) |
-| 9 | sin probar | necesita mouse; el 5/12 a la madrugada no se pudo: el permiso para manejar con el mouse el FreeCAD de prueba (otro .exe que el 1.1.4) solo se aprueba en la app de escritorio, y el usuario estaba por control remoto |
+| 8 | **se rompió** (#158, chico) | mouse 5/12 mañana: con una cara elegida en 3D, Espacio abre Medir de FreeWorks en las dos (y en SW). Con el Cuerpo elegido en el árbol: 1.1.4 abre Medir, 26.3 lo oculta/muestra |
+| 9 | anda igual | mouse 5/12 mañana (26.3, 1.1.4 y SW): doble clic en el árbol muestra las cotas; doble clic en una cota abre Modificar (con ecuación: abre Ecuaciones, la celda no se borra). Editar operación por clic derecho: es #151. Visto de paso, en las dos versiones: #159 (cota vieja tras Ctrl+Z) |
 | 10 | FreeCAD ya lo trae | b_interfaz: tachado nativo, convive |
 | 11 | cambió el aspecto | capturas: cubo nuevo, vértices, cinta 1 px, panel izquierdo 360 px (corta desplegables) |
-| 12 | sin probar | necesita mouse (5/12: sin permiso, ver 9) |
+| 12 | anda igual | mouse 5/12: arrastrar desde el fondo elige objetos enteros (izq.->der. el Cuerpo, der.->izq. la operación que toca); no choca con FreeWorks (Espacio/Medir siguen). SW elige aristas: distinto, de FreeCAD |
 | 13 | anda igual | b_interfaz: barra de menús idéntica (contextual: #151) |
 | 14 | FreeCAD ya lo trae | c_operaciones: FreeWorks cede a Std_MassProperties (títulos en inglés); números: sin comparar |
-| 15 | sin probar | necesita mouse (5/12: sin permiso, ver 9) |
+| 15 | anda igual | mouse 5/12: Medir de FreeWorks igual (Ø10, centro, 40 centro a arista). El nativo de 26.3 (Std_Measure, solo por consola: FreeWorks no lo muestra) sale en castellano, con modos (diámetro, ángulo, posición...) y da 35 (mínima), lo mismo que el SW del usuario ("Distancia mín."); FreeWorks arranca en "Centro a centro" (40). Ninguno se rompió |
 | 16 | anda igual | c_operaciones |
 | 17 | cambió el aspecto | c_operaciones: renglón "Inicio" nativo |
 | 18 | anda igual | c_operaciones |
@@ -173,7 +173,7 @@ Sin mouse. Nada de FreeWorks se arregló: solo se adaptaron 3 pruebas (abajo).
 | 27 | **se rompió** (#150, mediano) | d_aristas (las dos) |
 | 28 | anda igual | d_croquis_gui (esquina: #152) |
 | 29 | **se rompió** (#149, mediano) | d_croquis: Copiar / Escalar con copias (error de FreeCAD en addCopy) |
-| 30 | sin probar | necesita mouse (5/12: sin permiso, ver 9) |
+| 30 | **se rompió** (#157, mediano) | mouse 5/12: relaciones automáticas al dibujar, mejor en 26.3 (línea sobre el eje X sin la Horizontal de más que en 1.1.4 da "redundantes"). Pero el panel de relaciones y el de Mover salen sueltos ("Beziehungen") y Mover queda tapado. Vista previa que sigue al mouse: sin probar (el mouse de Claude no la dispara ni en SW). Visto de paso: #160 |
 | 31 | anda igual | d_croquis_gui |
 | 32 | **se rompió** (#156, mediano) | prueba_ventana_coincidente_90: Coincidente a 90° con cara de ranura, eligiendo primero la pieza que se mueve, queda al revés (1.1.4: BIEN). Además cambió el aspecto: e_extra, 26.3 agrega "Fijo (...)" a plano/eje/punto/matriz de ensamblaje |
 | 33 | FreeCAD ya lo trae | matrices de componentes nativas; las de FreeWorks andan (salvo el "Fijo") |
