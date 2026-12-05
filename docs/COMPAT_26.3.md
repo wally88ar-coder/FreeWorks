@@ -129,6 +129,18 @@ Sin mouse. Nada de FreeWorks se arregló: solo se adaptaron 3 pruebas (abajo).
   `prueba_ventana_conservar_solido_un_paso` (texto nuevo del aviso "out of scope"),
   `prueba_ventana_config_nueva_deshacer` (26.3 deja "usada" una celda vacía tras deshacer). Pasan en 1.1.4.
 
+### Pruebas al azar (5/12, madrugada: Hypothesis 6.170.15 para Python 3.13, solo en la mesa)
+- Sin ventana (`correr.py solo_azar`): 17 pruebas, 15 bien. Fallan `prueba_azar_croquis` (#149: Copiar con
+  desplazamiento 0, "Both points are equal") y `prueba_azar_soldadas` (**#155, nueva**: marco a tope armado de
+  cero con una esquina mal recortada; sonda `j_soldada` en las dos versiones: 1.1.4 BIEN, 26.3 MAL siempre).
+- Con ventana, de a una: 15 pruebas, 11 bien. Fallan `prueba_ventana_campos_otros`,
+  `prueba_ventana_ensamblaje_rehacer_forma` y `prueba_ventana_mono_ensamblaje` (las tres por #148: Cancelar o
+  Ctrl+Z no deshacen el Taladro / Extruir corte de ensamblaje; el mono se pasaba de 600 s achicando, con
+  FW_ACHICAR=0 falla en 101 s) y `prueba_ventana_coincidente_90` (**#156, nueva**). Las dos sin causa clara
+  (coincidente_90 y mono_ensamblaje) pasan en 1.1.4 (corridas esta misma noche).
+- Total: 32 pruebas al azar, 26 bien; las 6 fallas caen en #148, #149 y dos fichas nuevas (#155, #156).
+- Pruebas con mouse (renglones 8, 9, 12, 15, 30): sin hacer, por permiso (ver renglón 9).
+
 ### Renglón por renglón
 | # | Respuesta | Prueba / motivo |
 |---|---|---|
@@ -139,14 +151,14 @@ Sin mouse. Nada de FreeWorks se arregló: solo se adaptaron 3 pruebas (abajo).
 | 5 | anda igual | código: FreeWorks no lee el Informe; una prueba adaptada al texto nuevo |
 | 6 | anda igual | a_general (11 archivos de 1.1.4 en las dos versiones: igual) + a_abrir_263 (cubo de 26.3 en 1.1.4). FreeWorks guardado en 26.3 y abierto en 1.1.4: sin probar |
 | 7 | anda igual | b_interfaz: atajos de FreeWorks sin choques |
-| 8 | sin probar | tecla simulada no pasa por los atajos en ninguna versión: necesita teclado |
-| 9 | sin probar | necesita mouse |
+| 8 | sin probar | tecla simulada no pasa por los atajos en ninguna versión: necesita teclado (5/12: sin permiso, ver 9) |
+| 9 | sin probar | necesita mouse; el 5/12 a la madrugada no se pudo: el permiso para manejar con el mouse el FreeCAD de prueba (otro .exe que el 1.1.4) solo se aprueba en la app de escritorio, y el usuario estaba por control remoto |
 | 10 | FreeCAD ya lo trae | b_interfaz: tachado nativo, convive |
 | 11 | cambió el aspecto | capturas: cubo nuevo, vértices, cinta 1 px, panel izquierdo 360 px (corta desplegables) |
-| 12 | sin probar | necesita mouse |
+| 12 | sin probar | necesita mouse (5/12: sin permiso, ver 9) |
 | 13 | anda igual | b_interfaz: barra de menús idéntica (contextual: #151) |
 | 14 | FreeCAD ya lo trae | c_operaciones: FreeWorks cede a Std_MassProperties (títulos en inglés); números: sin comparar |
-| 15 | sin probar | necesita mouse |
+| 15 | sin probar | necesita mouse (5/12: sin permiso, ver 9) |
 | 16 | anda igual | c_operaciones |
 | 17 | cambió el aspecto | c_operaciones: renglón "Inicio" nativo |
 | 18 | anda igual | c_operaciones |
@@ -161,9 +173,9 @@ Sin mouse. Nada de FreeWorks se arregló: solo se adaptaron 3 pruebas (abajo).
 | 27 | **se rompió** (#150, mediano) | d_aristas (las dos) |
 | 28 | anda igual | d_croquis_gui (esquina: #152) |
 | 29 | **se rompió** (#149, mediano) | d_croquis: Copiar / Escalar con copias (error de FreeCAD en addCopy) |
-| 30 | sin probar | necesita mouse |
+| 30 | sin probar | necesita mouse (5/12: sin permiso, ver 9) |
 | 31 | anda igual | d_croquis_gui |
-| 32 | cambió el aspecto | e_extra: 26.3 agrega "Fijo (...)" a plano/eje/punto/matriz de ensamblaje |
+| 32 | **se rompió** (#156, mediano) | prueba_ventana_coincidente_90: Coincidente a 90° con cara de ranura, eligiendo primero la pieza que se mueve, queda al revés (1.1.4: BIEN). Además cambió el aspecto: e_extra, 26.3 agrega "Fijo (...)" a plano/eje/punto/matriz de ensamblaje |
 | 33 | FreeCAD ya lo trae | matrices de componentes nativas; las de FreeWorks andan (salvo el "Fijo") |
 | 34 | anda igual | e_ensamblaje: #32967 no se reproduce |
 | 35 | **se rompió** (dentro de #148) | reglas_ensamblaje2: taladro/corte de ensamblaje al cancelar |
