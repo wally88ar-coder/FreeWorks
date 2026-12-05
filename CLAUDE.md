@@ -32,6 +32,8 @@
   **26.3** (FreeCAD numera ahora año.N: 26.3, 27.1, 27.2...; tres por año). El usuario actualiza
   cada ~2 años: desarrollar para 1.1.4 aunque una versión nueva ya traiga la función, y que cada
   función ceda a lo nativo si la versión lo trae. Evitar detalles internos frágiles.
+  26.3 evaluada a fondo (4-5/12/2026): el usuario decidió NO actualizar; condiciones para pasar de
+  versión en `docs/ESTADO.md` > Decisiones.
 - Nombres internos de lo que el fork guarda en los archivos (propiedades, clases): estables para
   siempre (ver `docs/ESTADO.md`, Decisiones).
 - Dependencia: addon SheetMetal para chapa. No reimplementarlo: construir la interfaz encima.

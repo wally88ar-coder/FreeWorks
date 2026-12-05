@@ -1,5 +1,17 @@
 # Estado del fork
 
+**DECISIÓN DEL USUARIO (5/12/2026): NO SE ACTUALIZA A 26.3.** Se sigue en FreeCAD 1.1.4 para trabajar y
+desarrollar. Evaluación (ingeniería, confiabilidad, usuario): 12 cosas rotas en 26.3 (1 grave, #148), 7 a 10
+días de arreglos, poco para ganar (lo nativo nuevo es chico o peor que FreeWorks) y archivos que pasan a 26.3
+sin vuelta atrás segura. Las fichas de 26.3 (#148 a #158, #161) quedan abiertas para cuando se elija la
+próxima versión; no se trabajan ahora. La mesa de 26.3 (D:/FreeCAD-26.3-mesa, rama compat-26.3) se conserva
+como banco de pruebas. Condiciones para pasar de versión: que 1.1.4 deje de servir (Windows, SheetMetal) o
+que haga falta algo que solo trae la nueva; versión con al menos dos de mantenimiento; batería completa en
+verde y mouse contra SW hechos; archivos probados en los dos sentidos. Duda anotada: si conviene adelantar,
+con prioridad baja, los arreglos de fondo que van a seguir en las versiones nuevas (#148 deshacer y paneles
+por documento, #157 búsqueda del panel de Tareas) hechos para que anden en las dos versiones; el usuario
+no lo pidió: queda sin hacer hasta que lo decida.
+
 **Mediodía del 5/12: comparación de lo nativo de 26.3 contra FreeWorks HECHA (renglones 14, 33 y 38 de
 COMPAT_26.3.md, rama compat-26.3; sondas m_masa_gui, n_matriz_comp y o_autocompletar en la mesa).**
 - **Propiedades físicas (#161, mediano, decide el usuario):** masa, volumen, área, CDG y momentos iguales a
@@ -4336,6 +4348,8 @@ Etapas:
   FreeCAD, no acepta caras). Resuelto con el panel propio.
 
 ## Decisiones
+- **No actualizar a FreeCAD 26.3 (usuario, 5/12/2026).** Se sigue en 1.1.4; ver arriba el porqué y las
+  condiciones para pasar de versión. Fichas de 26.3 abiertas, sin trabajar.
 - **#38, taladro / corte de ensamblaje (usuario, 11/11): opción (a) + avisos 1, 2 y 3.** La copia del
   croquis en cada pieza queda CONGELADA (sin vínculo al ensamblaje: se corta el círculo de
   dependencias que FreeCAD no admite); editar la operación desde el ensamblaje la vuelve a copiar.
