@@ -1,5 +1,23 @@
 # Estado del fork
 
+**Mañana del 5/12 (usuario en la PC): pruebas con mouse de 26.3 HECHAS (renglones 8, 9, 12, 15, 30), cada una en
+26.3, en un 1.1.4 de prueba (configuración copiada en `D:\FreeCAD-26.3-mesa\mouse11`) y en SW 2018.**
+- Nuevas de 26.3: **#157** (mediano, croquis: el panel de relaciones sale suelto como "Beziehungen" y el de Mover
+  entidades sale como ventana suelta que queda tapada; causa probable: `sketch_relations._task_panel()` no encuentra
+  el TaskPanel de 26.3) y **#158** (chico: Espacio con algo elegido en el árbol oculta en vez de abrir Medir).
+- De las dos versiones (vistas de paso): **#159** (tras Modificar una cota con doble clic y Ctrl+Z queda el valor
+  viejo a la vista; SW no) y **#160** (Mover entidades: "Punto inicial" no queda activo solo como en SW).
+- Andan igual: 9 (doble clic: cotas, Modificar, Ecuaciones), 12 (selección con ventana: no choca; elige objetos
+  enteros, SW aristas), 15 (Medir de FreeWorks igual; el nativo de 26.3 da la distancia mínima, como el SW del
+  usuario con "Distancia mín."; FreeWorks arranca en "Centro a centro"). Relaciones automáticas: mejor en 26.3.
+- Lista de 44: 29 andan igual / 8 se rompieron / 4 ya los trae FreeCAD / 2 cambió el aspecto / 1 sin probar.
+  Costo total estimado: 7 a 10 días.
+- Sin probar: la vista previa que sigue al mouse en las herramientas de entidades (el mouse de Claude no la dispara
+  ni en SW, donde existe seguro): sigue siendo del usuario.
+- Permisos: el FreeCAD de prueba se aprueba pidiendo la ruta en minúsculas (`d:\freecad-26.3-prueba\bin\freecad.exe`)
+  con el programa ya abierto; SolidWorks, como "SLDWORKS.exe" con SW abierto. Ojo: el pedido con la ruta normal
+  aprobó el FreeCAD 1.1.4 del usuario (mismo nombre de archivo); no se tocó su ventana.
+
 **Madrugada del 5/12 (sigue la de 26.3; el usuario autorizó Hypothesis y pidió que Claude haga las pruebas con
 mouse): pruebas al azar en 26.3 HECHAS; pruebas con mouse NO (falta permiso desde la PC).**
 - Hypothesis 6.170.15 para Python 3.13 bajada de PyPI (sha256 verificado) e instalada SOLO en
