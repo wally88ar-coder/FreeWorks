@@ -54,7 +54,7 @@ def prueba():
             return estado["decide"]
 
         cc.register("a", "Función A", "usa A", "lo nativo A", check=anda, when="arranque")
-        cc.register("b", "Función B", "usa B", "lo nativo B", check=no_anda, when="arranque", issue="#999")
+        cc.register("b", "Función B", "usa B", "lo nativo B", check=no_anda, when="arranque", issue="ficha-X9")
         cc.register("c", "Función C", "usa C", "lo nativo C", check=se_cae, when="arranque")
         cc.register("d", "Función D", "usa D", "lo nativo D", check=tarde)  # primer uso
         cc.register("e", "Función E", "usa E", "lo de E puede fallar", check=no_anda, warn_only=True)
@@ -81,7 +81,7 @@ def prueba():
 
         # el informe: versión, cada chequeo con su resultado, motivo y detalle
         txt = cc.report_text()
-        for pedazo in ("1.1.4", "Función B", "falta la pieza X", "detalle técnico de X", "#999", "lo nativo B",
+        for pedazo in ("1.1.4", "Función B", "falta la pieza X", "detalle técnico de X", "ficha-X9", "lo nativo B",
                        "se cayó adentro del chequeo", cc.ERROR, cc.FAIL, cc.OK):
             assert pedazo in txt, "falta %r en el informe:\n%s" % (pedazo, txt)
         cc.flush_report()
