@@ -19,7 +19,9 @@ CONOCIDO pero ahora pasa: sacarle el CONOCIDO y cerrar la Issue). Sale con códi
 alguna FALLA o ARREGLADO?, para que el enganche de git frene el commit.
 
 Variables: FW_FREECAD (carpeta bin de FreeCAD, por omisión D:/Freecad/bin), FW_HERRAMIENTAS
-(carpeta con coverage y ruff, por omisión %LOCALAPPDATA%/FreeWorks-dev/pkgs).
+(carpeta con coverage y ruff, por omisión %LOCALAPPDATA%/FreeWorks-dev/pkgs), FW_CFG_ORIGEN
+(configuración que se COPIA para cada prueba, por omisión la de %APPDATA%/FreeCAD/v1-1). Para
+probar en otra versión de FreeCAD sin tocar la del usuario, ver "Otra versión de FreeCAD" en LEEME.md.
 """
 
 import glob
@@ -37,6 +39,10 @@ ADDON = os.path.dirname(os.path.dirname(os.path.dirname(AQUI)))
 BIN = os.environ.get("FW_FREECAD", "D:/Freecad/bin")
 HERRAMIENTAS = os.environ.get("FW_HERRAMIENTAS",
                               os.path.join(os.environ.get("LOCALAPPDATA", ""), "FreeWorks-dev", "pkgs"))
+# de dónde se copia la configuración de cada prueba (nunca se usa la original): por omisión la del
+# FreeCAD 1.1 del usuario; para otra versión (26.3), FW_CFG_ORIGEN
+CFG_ORIGEN = os.environ.get("FW_CFG_ORIGEN") or os.path.join(os.environ.get("APPDATA", ""), "FreeCAD", "v1-1",
+                                                               "user.cfg")
 _VENT = os.environ.get("FW_TIEMPO_VENTANA", "600")
 _VENT = int(_VENT) if _VENT.isdigit() else 600
 TIEMPO = {"rapida": 240, "azar": _VENT, "completa": _VENT}
@@ -135,17 +141,20 @@ def correr_una(ruta, clase, cobertura, tmp):
     lanzar = os.path.join(AQUI, "_lanzar.py")
     if cobertura:
         env["FW_COBERTURA"] = os.path.join(tmp, ".coverage." + nombre)
-    if clase == "completa":
-        cfg_dir = os.path.join(tmp, "cfg_" + nombre)
-        os.makedirs(cfg_dir)
-        cfg = os.path.join(cfg_dir, "user.cfg")
-        propia = os.path.join(os.environ.get("APPDATA", ""), "FreeCAD", "v1-1", "user.cfg")
-        if os.path.exists(propia):
-            shutil.copy(propia, cfg)
+    # SIEMPRE una COPIA de la configuración (-u), también en FreeCADCmd: sin -u, FreeCADCmd regraba
+    # al salir el user.cfg de la versión que corre (18/11), y con otra versión de FreeCAD (26.3, 4/12)
+    # sería la configuración real de esa versión
+    cfg_dir = os.path.join(tmp, "cfg_" + nombre)
+    os.makedirs(cfg_dir)
+    cfg = os.path.join(cfg_dir, "user.cfg")
+    if os.path.exists(CFG_ORIGEN):
+        shutil.copy(CFG_ORIGEN, cfg)
+        if clase == "completa":
             fijar_preferencias(cfg)
-        cmd = [os.path.join(BIN, "freecad.exe"), "-u", cfg, lanzar]
-    else:
-        cmd = [os.path.join(BIN, "freecadcmd.exe"), lanzar]
+    # y la de sistema (-s): FreeCAD la regraba al salir; 26.3 sin carpeta propia escribía la del 1.1 (4/12)
+    sistema = os.path.join(cfg_dir, "system.cfg")
+    exe = "freecad.exe" if clase == "completa" else "freecadcmd.exe"
+    cmd = [os.path.join(BIN, exe), "-u", cfg, "-s", sistema, lanzar]
     t0 = time.time()
     proc = subprocess.Popen(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=AQUI)
     cortada = False
@@ -309,6 +318,11 @@ def main(args):
         elegidas.append((ruta, clase))
     if not elegidas:
         print("Ninguna prueba para %r (modo %s)." % (filtro, modo))
+        return 1
+    if os.path.normcase(os.path.normpath(BIN)) != os.path.normcase(os.path.normpath("D:/Freecad/bin"))             and not os.environ.get("FREECAD_USER_HOME"):
+        # otra versión de FreeCAD sin carpeta propia usa la del 1.1 del usuario (Mod, macros, materiales):
+        # sin FREECAD_USER_HOME (carpeta que exista) no se corre nada (ver LEEME, "Otra versión de FreeCAD")
+        print("FW_FREECAD apunta a otro FreeCAD y falta FREECAD_USER_HOME: no se corre (ver LEEME.md).")
         return 1
     tmp = tempfile.mkdtemp(prefix="fw_bateria_")
     resultados = []

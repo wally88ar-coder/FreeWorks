@@ -315,6 +315,34 @@ Tarea programada de Windows (la registra el usuario, o Claude con su permiso):
 schtasks /Create /TN "FreeWorks noche" /SC DAILY /ST 01:00 /TR "D:\Freecad\bin\python.exe C:\Users\Windows\AppData\Roaming\FreeCAD\v1-1\Mod\LikeSolidWorks-UI\tools\fork\pruebas\noche.py --hasta 07:30"
 ```
 
+## Otra versión de FreeCAD (26.3, 4/12)
+
+Para probar FreeWorks en otra versión de FreeCAD **sin tocar** el FreeCAD 1.1.4 ni la configuración del usuario.
+Ojo: una versión nueva sin carpeta propia en `%APPDATA%\FreeCAD` usa la del 1.1 (`v1-1`: módulos, macros,
+materiales, `system.cfg`); por eso hace falta una mesa aparte y `FREECAD_USER_HOME` (si no, `correr.py` no corre).
+
+1. FreeCAD portátil descomprimido aparte (p. ej. `D:\FreeCAD-26.3-prueba`, el `.7z` de la página de versiones).
+2. Mesa (p. ej. `D:\FreeCAD-26.3-mesa`): carpetas `home`, `datos\Mod`, `temp` y `cfg` (tienen que EXISTIR:
+   FreeCAD no hace caso de una variable que apunta a una carpeta que no está); en `datos\Mod`, una copia de
+   SheetMetal y un enlace (`mklink /J`) a una copia de FreeWorks (`git worktree`, cuya carpeta NO se llame
+   `FreeWorks`: `prueba_repositorio_primer_arranque` la tomaría por instalada desde el Administrador); networkx en
+   `datos\AdditionalPythonPackages\pyXY` (XY = Python de esa versión: 26.3 trae 3.13); copia de `user.cfg` del
+   usuario en `cfg\origen.cfg`; una copia de `%LOCALAPPDATA%\FreeWorks-dev\pkgs` (así Hypothesis guarda sus casos
+   aparte).
+3. Variables, y correr con el Python del 1.1.4 (el corredor solo lanza el FreeCAD de `FW_FREECAD`):
+
+```
+FREECAD_USER_HOME=D:/FreeCAD-26.3-mesa/home  FREECAD_USER_DATA=D:/FreeCAD-26.3-mesa/datos
+FREECAD_USER_TEMP=D:/FreeCAD-26.3-mesa/temp  FW_FREECAD=D:/FreeCAD-26.3-prueba/bin
+FW_CFG_ORIGEN=D:/FreeCAD-26.3-mesa/cfg/origen.cfg  FW_HERRAMIENTAS=D:/FreeCAD-26.3-mesa/herr/pkgs
+PYTHONDONTWRITEBYTECODE=1
+D:/Freecad/bin/python.exe tools/fork/pruebas/correr.py completa
+```
+
+Con `FREECAD_USER_HOME` puesto FreeCAD no muestra el diálogo de migrar la configuración del 1.1. El corredor
+siempre da a cada prueba una copia de `user.cfg` (`-u`) y su propio `system.cfg` (`-s`), también con FreeCADCmd.
+Comprobar con `freecadcmd.exe ... --dump-config` que `UserConfigPath` y `UserAppData` caen en la mesa.
+
 ## Enganche de git
 
 `tools/fork/hooks/pre-commit` corre antes de cada commit (si el commit toca algún `.py`):
