@@ -6,12 +6,29 @@ se agrega en el paso 3 se dispara acá haciendo lo que hace el usuario, y tiene 
 FreeCAD que usa cambiada (lo que pasaría en otra versión) tiene que dar "no anda", avisar una vez y dejar lo de
 FreeCAD, sin errores en el Informe.
 1) textos de los paneles (#154): editar un Extruir, una Revolución y una Hélice: el panel de FreeCAD y todos los
-   campos cuyos textos cambia FreeWorks están (en 26.3 la Revolución cambió: tiene que fallar); con la raíz del Extruir cambiada, el chequeo falla, avisa una vez y lo dice el informe.
-2) nada de errores en el Informe; el documento queda sin recalcular pendiente."""
+   campos cuyos textos cambia FreeWorks están (en 26.3 la Revolución cambió: tiene que fallar); con la raíz del
+   Extruir cambiada, el chequeo falla, avisa una vez y lo dice el informe. Al editar la Revolución (con un sólido antes) la
+   sección de multicuerpo (Fusionar resultado / Alcance) va dentro del panel de Tareas y panel_tareas da "anda";
+   la IA encuentra el panel abierto y sus botones Aceptar y Cancelar.
+2) sin el panel de Tareas que se conoce (#157, simulado): sin sección de multicuerpo y sin errores.
+3) nada de errores en el Informe; el documento queda sin recalcular pendiente."""
 TIPO = "completa"
 import FreeCAD  # noqa: E402
 
 V = FreeCAD.Vector
+
+
+def _visibles(nombre):
+    from swui.compat import QtWidgets
+    return [w for w in QtWidgets.QApplication.allWidgets() if w.objectName() == nombre and w.isVisible()]
+
+
+def _dentro_de(w, contenedor):
+    while w is not None and contenedor is not None:
+        if w is contenedor:
+            return True
+        w = w.parentWidget()
+    return False
 
 
 def _editar(obj):
@@ -44,6 +61,8 @@ def prueba():
     from menu_comun import pieza
     from reglas_paneles import informe_largo, mensajes_nuevos
     from swui.fork import compat_check as cc
+    from swui.fork import fc_internals as fci
+    from swui.fork import multibody
     from swui.fork import native_terms as nt
 
     for _i in range(80):
@@ -88,12 +107,33 @@ def prueba():
             nt._seen.update(obj=None)
             _editar(obj)
             yield from _esperar(cc, nt.CHECK)
+            yield 1000  # la sección de multicuerpo se agrega a los 300 ms de abrir: no cerrar antes (como el usuario)
             estado = cc.entry(nt.CHECK)
+            seccion = [w for w in _visibles(multibody.SECTION_NAME) if _dentro_de(w, fci.task_panel())]
+            # la IA (puente MCP) aprieta Aceptar/Cancelar del panel abierto buscándolo con fc_internals
+            from swui.fork.ia.herramientas import paneles as ia_paneles
+            ia_ok = (ia_paneles._taskview() is fci.task_view(), ia_paneles._button() is not None,
+                     ia_paneles._button(reject=True) is not None)
             _cerrar()
             yield 400
-            assert estado["state"] == cc.OK, "%s: %s (%s) %s %s" % (obj.TypeId, estado["state"], estado["reason"],
-                                                                    estado["detail"], nt._seen)
+            assert estado["state"] == cc.OK, "%s: %s (%s) %s" % (obj.TypeId, estado["state"], estado["reason"],
+                                                                 estado["detail"])
+            if obj is rev:  # con un sólido antes: la sección de multicuerpo va dentro del panel de Tareas
+                assert seccion, "sin la sección Fusionar resultado / Alcance dentro del panel"
+            assert all(ia_ok), "la IA no encuentra el panel o sus botones: %s" % (ia_ok,)
+        assert cc.state("panel_tareas") == cc.OK, "panel_tareas: %s" % cc.entry("panel_tareas")
         assert not avisos, "avisos en 1.1.4: %s" % avisos
+
+        # 2) sin el panel de Tareas que se conoce (#157 en 26.3): ni sección de multicuerpo ni error
+        cc.entry("panel_tareas")["state"] = cc.FAIL
+        try:
+            _editar(rev)
+            yield 1500
+            assert not _visibles(multibody.SECTION_NAME), "con panel_tareas en falla salió la sección igual"
+            _cerrar()
+            yield 400
+        finally:
+            cc.entry("panel_tareas")["state"] = cc.OK
 
         # con la raíz del Extruir cambiada: no anda, avisa una vez, lo dice el informe
         original = nt.EXPECT["PartDesign::Pad"]

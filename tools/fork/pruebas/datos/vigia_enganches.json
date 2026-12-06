@@ -15,6 +15,7 @@
    "clase:Gui::TreeWidget": "arbol",
    "clase:Gui::View3DInventor": "vista3d",
    "clase:Gui::View3DInventorViewer": "vista3d",
+   "clase:PartDesignGui::Task": "panel_tareas",
    "nombre:TaskEditControl": "esquina_croquis"
   },
   "fork/native_terms.py": {
@@ -103,9 +104,6 @@
   "fork/ia/herramientas/ensamblaje.py": {
    "import:CommandCreateJoint": 1
   },
-  "fork/ia/herramientas/paneles.py": {
-   "clase:Gui::TaskView::TaskView": 1
-  },
   "fork/instant_dims.py": {
    "clase:AssemblyGui::ViewProviderAssembly": 1
   },
@@ -126,10 +124,6 @@
    "import:PartDesign.SprocketFeature": 1,
    "import:PartDesign.WizardShaft": 1,
    "import:PartDesign.WizardShaft.WizardShaft": 1
-  },
-  "fork/multibody.py": {
-   "clase:Gui::TaskView::TaskPanel": 1,
-   "clase:PartDesignGui::Task": 1
   },
   "fork/orbit_speed.py": {
    "clase:Gui::SolidWorksNavigationStyle": 1,

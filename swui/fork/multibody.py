@@ -33,6 +33,7 @@ import FreeCAD
 import FreeCADGui
 
 from swui.compat import QtCore, QtWidgets
+from swui.fork import fc_internals as fci  # noqa: E402  (fase 6: lo interno de FreeCAD, en un lugar)
 from swui.fork import safe_ops  # noqa: E402  (#60: cerrar pasos con end_step)
 
 ADDITIVE = ("PartDesign::Pad", "PartDesign::Revolution")
@@ -738,12 +739,12 @@ def _inject(doc_name, name):
     feature = doc.getObject(name) if doc else None
     if feature is None or not FreeCADGui.Control.activeDialog():
         return
+    from swui.fork import compat_check
+
+    if not compat_check.use("panel_tareas"):
+        return  # otra versión de FreeCAD sin el panel de Tareas que se conoce: el panel de FreeCAD tal cual
     mw = FreeCADGui.getMainWindow()
-    panel = None
-    for w in mw.findChildren(QtWidgets.QWidget):
-        if w.metaObject().className() == "Gui::TaskView::TaskPanel" and w.isVisible():
-            panel = w
-            break
+    panel = fci.visible_task_panel()
     if panel is None:
         return
     current = _state.get("widget")
@@ -781,13 +782,7 @@ def _place(panel, section, feature):
     Adentro del cuadro de parámetros (así se ve sin desplazar en una pantalla de 768 px):
     la casilla de saliente debajo de "Invertir dirección"; el alcance al final del cuadro.
     """
-    root = None
-    for w in panel.findChildren(QtWidgets.QWidget):
-        name = w.objectName()
-        if name.startswith(("PartDesignGui__Task", "PartDesignGui::Task")) and name.endswith("Parameters") \
-                and w.layout() is not None and w.isVisible():
-            root = w
-            break
+    root = fci.feature_form(panel)
     if root is None:  # otra versión de FreeCAD: al pie del panel
         lay = panel.layout()
         lay.insertWidget(max(0, lay.count() - 1), section)

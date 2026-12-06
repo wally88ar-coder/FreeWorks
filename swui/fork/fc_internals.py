@@ -115,6 +115,41 @@ def task_panel():
     return None
 
 
+def visible_task_panel():
+    """El TaskPanel del panel de Tareas si está a la vista (pestaña Tareas al frente), o None."""
+    panel = task_panel()
+    try:
+        return panel if panel is not None and panel.isVisible() else None
+    except Exception:
+        return None
+
+
+def visible_task_view():
+    tv = task_view()
+    try:
+        return tv if tv is not None and tv.isVisible() else None
+    except Exception:
+        return None
+
+
+# formularios de los paneles de Part Design ("PartDesignGui::TaskPadPocketParameters"; en Windows con "__")
+FEATURE_FORM_PREFIXES = ("PartDesignGui__Task", "PartDesignGui::Task")
+
+
+def feature_form(panel):
+    """El formulario de parámetros de una operación de Part Design dentro del panel (con su layout, a la vista),
+    o None (otra versión de FreeCAD: quien lo usa pone lo suyo al pie del panel)."""
+    try:
+        for w in panel.findChildren(QtWidgets.QWidget):
+            name = w.objectName()
+            if (name.startswith(FEATURE_FORM_PREFIXES) and name.endswith("Parameters") and w.layout() is not None
+                    and w.isVisible()):
+                return w
+    except Exception:
+        pass
+    return None
+
+
 def task_area_description():
     """Qué hay en el panel de Tareas (para el informe técnico cuando task_panel() no encuentra nada)."""
     dock = task_dock()

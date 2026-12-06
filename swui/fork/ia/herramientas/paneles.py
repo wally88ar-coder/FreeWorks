@@ -150,14 +150,9 @@ def _cancel_dialog():
 
 
 def _taskview():
-    import FreeCADGui
+    from swui.fork import fc_internals as fci
 
-    from swui.compat import QtWidgets
-
-    for w in FreeCADGui.getMainWindow().findChildren(QtWidgets.QWidget):
-        if w.metaObject().className() == "Gui::TaskView::TaskView" and w.isVisible():
-            return w
-    return None
+    return fci.visible_task_view()
 
 
 def _button(reject=False):

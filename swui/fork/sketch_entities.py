@@ -1132,11 +1132,12 @@ def _register_check():
         from swui.fork import compat_check
 
         compat_check.register(
-            CHECK, "Paneles de FreeWorks dentro de Tareas (relaciones del croquis, simetría, mover, copiar... y "
-            "el de relaciones de posición del ensamblaje)",
+            CHECK, "Paneles de FreeWorks dentro de Tareas (relaciones del croquis, simetría, mover, copiar..., "
+            "relaciones de posición del ensamblaje, Fusionar resultado y Alcance de las operaciones)",
             "el TaskPanel de FreeCAD dentro del panel de Tareas (fc_internals.task_panel)",
             "las restricciones y las herramientas de entidades de FreeCAD (sin el panel de relaciones ni los "
-            "paneles de FreeWorks en el croquis)", check=_check_task_panel, issue="#157")
+            "paneles de FreeWorks en el croquis) y las operaciones sin Fusionar resultado ni Alcance",
+            check=_check_task_panel, issue="#157")
     except Exception:
         pass
 
