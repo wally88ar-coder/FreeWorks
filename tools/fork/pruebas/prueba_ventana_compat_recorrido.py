@@ -16,7 +16,9 @@ FreeCAD, sin errores en el Informe.
    referencia de FreeWorks (quedan las uniones de FreeCAD); al volver, anda otra vez.
 4) croquis y operaciones sin cambiar de banco (enganche de sketch_edit): anda al arrancar y al editar el banco sigue
    siendo FreeWorks; simulado que FreeCAD pasa a Part Design: no anda y avisa una vez.
-5) nada de errores en el Informe; el documento queda sin recalcular pendiente."""
+5) chapa (addon SheetMetal por dentro): anda y el arreglo del desarrollo queda puesto; con una clase que falta, no
+   anda, avisa una vez y los botones de chapa de FreeWorks dicen que usen los de SheetMetal.
+6) nada de errores en el Informe; el documento queda sin recalcular pendiente."""
 TIPO = "completa"
 import FreeCAD  # noqa: E402
 
@@ -187,6 +189,34 @@ def prueba():
             cc.run(bk)
             cc._params().RemString("Avisado_" + bk)
         assert cc.state(bk) == cc.OK, "no volvió: %s" % cc.entry(bk)
+
+        # 5) chapa (addon SheetMetal por dentro): anda y los dos arreglos de sheet_metal quedaron puestos; con una
+        # clase que falta, la chapa de FreeWorks se apaga (cada botón lo dice) y quedan los comandos de SheetMetal
+        import SheetMetalUnfoldCmd
+        from swui.fork import sheet_metal as sm
+        from swui.fork import sheet_panels as sp
+        ch = "chapa_sheetmetal"
+        assert cc.state(ch) == cc.OK, "%s: %s" % (ch, cc.entry(ch))
+        assert getattr(SheetMetalUnfoldCmd.SMUnfold.execute, "_swui", False), "no quedó el arreglo del desarrollo"
+        api = dict(fci.SHEETMETAL_API)
+        fci.SHEETMETAL_API["SheetMetalCmd"] = api["SheetMetalCmd"] + ("SMClaseQueNoEsta",)
+        textos = []
+        info = sp._info
+        sp._info = textos.append
+        try:
+            cc.reset(ch)
+            assert not sm.usable() and cc.state(ch) == cc.FAIL, "no detectó la clase que falta: %s" % cc.entry(ch)
+            assert "SMClaseQueNoEsta" in cc.entry(ch)["detail"], cc.entry(ch)
+            assert sp._ready_to_start() is False and textos == [sm.OFF_TEXT], "el botón no avisó: %s" % textos
+            assert avisos.count(ch) == 1, "avisos: %s" % avisos
+        finally:
+            sp._info = info
+            fci.SHEETMETAL_API.clear()
+            fci.SHEETMETAL_API.update(api)
+            cc.reset(ch)
+            cc.run(ch)
+            cc._params().RemString("Avisado_" + ch)
+        assert cc.state(ch) == cc.OK, "no volvió: %s" % cc.entry(ch)
 
         # con la raíz del Extruir cambiada: no anda, avisa una vez, lo dice el informe
         original = nt.EXPECT["PartDesign::Pad"]

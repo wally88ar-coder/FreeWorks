@@ -518,6 +518,11 @@ def _register_base():
              "las uniones de FreeCAD (en el menú al lado de Relación de posición), sin reparar referencias, sin "
              "Fijar/Flotar, matrices ni geometría de referencia de FreeWorks",
              check=fci.check_assembly, when="arranque", issue="#156")
+    register("chapa_sheetmetal", "Chapa de FreeWorks (Brida base, Brida de arista, Dobladillo, desarrollo, DXF)",
+             "clases y funciones del addon SheetMetal por dentro (SMBaseBend, SMBendWall, SMHem, SMUnfold y su "
+             "execute, SketchOnSheetMetal, el cálculo del espesor)",
+             "los comandos del banco SheetMetal (Ver > Bancos de trabajo > SheetMetal)",
+             check=fci.check_sheetmetal, when="arranque")
     register("caja_medida", "Caja del largo en el croquis 3D", "la caja de medida Gui::QuantitySpinBox de FreeCAD",
              "una caja de texto simple para el largo", check=fci.check_quantity_box, when="arranque")
 

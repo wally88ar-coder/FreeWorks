@@ -886,6 +886,9 @@ def _ready_to_start():
     if not sm.available():
         _info(sm.MISSING_TEXT)
         return False
+    if not sm.usable():
+        _info(sm.OFF_TEXT)
+        return False
     if FreeCADGui.Control.activeDialog():
         _info("Cierre primero el panel que está abierto.")
         return False
@@ -1571,6 +1574,9 @@ def start_fold():
 
     if _work_doc() is None or not sm.available():
         return None
+    if not sm.usable():
+        _info(sm.OFF_TEXT)
+        return None
     if from_sketch.handle(FOLD_COMMAND):
         pick_plane._disarm()
         return None  # croquis abierto: lo cierra y vuelve a llamar
@@ -1764,4 +1770,5 @@ def install():
     # (sin pasar por Aplanar/DXF): si SheetMetal no está, no hace nada
     # el del recálculo del desarrollo, también por su cuenta (si SheetMetal cambiara lo de los nombres, este
     # seguiría: croquis en su documento y ocultos con la chapa plegada, #125; revisión del 25/11)
-    QtCore.QTimer.singleShot(0, lambda: sm.available() and (sm.patch_sketch_names(), sm.patch_unfold_document()))
+    QtCore.QTimer.singleShot(0, lambda: sm.available() and sm.usable() and (sm.patch_sketch_names(),
+                                                                             sm.patch_unfold_document()))

@@ -74,7 +74,8 @@ def prueba():
     assert demora < 1000, "el chequeo agrega %.0f ms al arranque" % demora
     assert cc.freecad_version() == "1.1.4" and cc.version_tested(), "versión %r" % cc.freecad_version()
     assert not cc.version_warning_due(), "en 1.1.4 pide el aviso de versión"
-    for clave in ("arbol", "panel_tareas_vista", "caja_medida", "ensamblaje_interno"):
+    for clave in ("arbol", "panel_tareas_vista", "caja_medida", "ensamblaje_interno", "chapa_sheetmetal",
+                  "banco_al_editar"):
         assert cc.state(clave) == cc.OK, "%s: %s (%s)" % (clave, cc.state(clave), cc.entry(clave))
     assert not _visibles("SWUI_CompatNotice"), "salió un aviso al arrancar en 1.1.4"
     assert cc.state("vista3d") is None, "vista3d decidió sin documento: %s" % cc.entry("vista3d")

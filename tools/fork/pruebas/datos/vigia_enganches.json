@@ -41,6 +41,13 @@
    "import:CommandCreateJoint": "ensamblaje_interno",
    "import:CommandInsertLink": "ensamblaje_interno",
    "import:JointObject": "ensamblaje_interno",
+   "import:SheetMetalBaseCmd": "chapa_sheetmetal",
+   "import:SheetMetalCmd": "chapa_sheetmetal",
+   "import:SheetMetalHem": "chapa_sheetmetal",
+   "import:SheetMetalNewUnfolder": "chapa_sheetmetal",
+   "import:SheetMetalTools": "chapa_sheetmetal",
+   "import:SheetMetalUnfoldCmd": "chapa_sheetmetal",
+   "import:SketchOnSheetMetalCmd": "chapa_sheetmetal",
    "import:UtilsAssembly": "ensamblaje_interno",
    "nombre:TaskEditControl": "esquina_croquis"
   },
@@ -65,6 +72,21 @@
    "clase:PartDesignGui::TaskPreviewParameters": "textos_paneles",
    "clase:PartDesignGui::TaskRevolutionParameters": "textos_paneles",
    "clase:PartGui::TaskAttacher": "textos_paneles"
+  },
+  "fork/sheet_metal.py": {
+   "import:SheetMetalBaseCmd": "chapa_sheetmetal",
+   "import:SheetMetalCmd": "chapa_sheetmetal",
+   "import:SheetMetalNewUnfolder": "chapa_sheetmetal",
+   "import:SheetMetalTools": "chapa_sheetmetal",
+   "import:SheetMetalUnfoldCmd": "chapa_sheetmetal",
+   "reemplaza:cls.execute": "chapa_sheetmetal",
+   "reemplaza:tools.edges_to_sketch_object": "chapa_sheetmetal"
+  },
+  "fork/sheet_panels.py": {
+   "import:SheetMetalBaseCmd": "chapa_sheetmetal",
+   "import:SheetMetalCmd": "chapa_sheetmetal",
+   "import:SheetMetalHem": "chapa_sheetmetal",
+   "import:SketchOnSheetMetalCmd": "chapa_sheetmetal"
   },
   "naming.py": {
    "import:JointObject": "ensamblaje_interno"
@@ -142,17 +164,6 @@
   },
   "fork/panel_sw.py": {
    "pref:User parameter:BaseApp/Preferences/OutputWindow": 1
-  },
-  "fork/sheet_metal.py": {
-   "import:SheetMetalBaseCmd": 1,
-   "import:SheetMetalCmd": 1,
-   "import:SheetMetalTools": 1,
-   "import:SheetMetalUnfoldCmd": 2,
-   "reemplaza:cls.execute": 1
-  },
-  "fork/sheet_panels.py": {
-   "import:SheetMetalBaseCmd": 1,
-   "import:SheetMetalCmd": 1
   },
   "fork/sketch_model_edges.py": {
    "pref:User parameter:BaseApp/Preferences/View": 1

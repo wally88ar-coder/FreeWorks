@@ -71,6 +71,18 @@ def available():
         return False
 
 
+def usable():
+    """¿Anda la chapa de FreeWorks con esta versión de SheetMetal y FreeCAD? (chequeo de compatibilidad
+    "chapa_sheetmetal"; corre la primera vez)"""
+    from swui.fork import compat_check
+
+    return compat_check.use("chapa_sheetmetal")
+
+
+OFF_TEXT = ("Con esta versión de SheetMetal o de FreeCAD, la chapa de FreeWorks quedó apagada: use los comandos "
+            "del banco SheetMetal. El detalle está en FreeWorks > Compatibilidad con FreeCAD...")
+
+
 MISSING_TEXT = ("Para la chapa hace falta el addon SheetMetal (Herramientas > Gestor de complementos > "
                 "SheetMetal). Después reinicie FreeCAD.")
 
@@ -818,6 +830,7 @@ def patch_unfold_document():
             _flat_sketches_visibility(fp)
 
     execute._swui = True
+    execute._swui_original = orig  # el chequeo de compatibilidad mira la forma del del addon
     cls.execute = execute
     return True
 

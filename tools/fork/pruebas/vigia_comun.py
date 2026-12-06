@@ -45,6 +45,7 @@ PREF = re.compile(r"""User parameter:BaseApp/(?!Preferences/Mod/(?:SWUI|LikeSoli
 INTERNOS = {"UtilsAssembly", "JointObject", "CommandCreateJoint", "CommandInsertLink", "CommandCreateAssembly",
             "CommandCreateView", "CommandSolveAssembly", "Preferences", "SheetMetalCmd", "SheetMetalUnfolder",
             "SheetMetalUnfoldCmd", "SheetMetalBaseCmd", "SheetMetalBend", "SheetMetalTools", "SheetMetalLogger",
+            "SheetMetalHem", "SheetMetalNewUnfolder", "SketchOnSheetMetalCmd",
             "Show", "TechDrawGui", "PartDesignGui", "SketcherGui", "AssemblyGui", "MeasureGui", "MatGui", "PartGui",
             "ImportGui", "WizardShaft", "InvoluteGearFeature", "SprocketFeature", "Fasteners", "FastenersCmd",
             "freecad", "draftutils", "draftguitools", "DraftGui"}

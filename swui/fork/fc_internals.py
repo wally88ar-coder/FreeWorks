@@ -463,3 +463,34 @@ def check_assembly():
     if not missing:
         return True
     return (False, "el banco Ensamblaje de FreeCAD cambió por dentro", "falta o cambió: %s" % ", ".join(missing))
+
+
+# --- Addon SheetMetal por dentro (chequeo "chapa_sheetmetal") -------------------------------------------------
+
+# lo que FreeWorks usa del addon SheetMetal: armar Brida base, Brida de arista, Dobladillo, Doblar y el desarrollo
+# con sus clases (sin sus comandos), el espesor de una chapa importada y los dos arreglos de sheet_metal.py
+SHEETMETAL_API = {
+    "SheetMetalBaseCmd": ("SMBaseBend", "SMBaseViewProvider"),
+    "SheetMetalCmd": ("SMBendWall", "SMViewProviderFlat"),
+    "SheetMetalHem": ("SMHem", "SMViewProviderFlat"),
+    "SheetMetalUnfoldCmd": ("SMUnfold", "SMUnfold.execute", "SMUnfoldViewProvider"),
+    "SheetMetalNewUnfolder": ("EstimateThickness.using_best_method", "SketchExtraction.edges_to_sketch_object"),
+    "SketchOnSheetMetalCmd": ("SMSketchOnSheet", "SMSketchOnSheetVP"),
+}
+SM_UNFOLD_EXECUTE_PARAMS = 2  # SMUnfold.execute(self, fp): sheet_metal.patch_unfold_document lo envuelve
+
+
+def check_sheetmetal():
+    """Chequeo "chapa_sheetmetal": están las clases y funciones del addon SheetMetal que usa FreeWorks, con la misma
+    forma lo que se envuelve. None si el addon no está instalado (eso lo avisa la chapa al usarla)."""
+    if internal_module("SheetMetalTools") is None:
+        return None
+    missing = missing_api(SHEETMETAL_API)
+    ex = dig(internal_module("SheetMetalUnfoldCmd"), "SMUnfold.execute")
+    ex = getattr(ex, "_swui_original", ex)  # si sheet_metal ya lo envolvió, mirar el del addon
+    if ex is not None and positional_params(ex) != SM_UNFOLD_EXECUTE_PARAMS:
+        missing.append("SMUnfold.execute con %d parámetros (se esperaban %d)" % (positional_params(ex),
+                                                                                  SM_UNFOLD_EXECUTE_PARAMS))
+    if not missing:
+        return True
+    return (False, "el addon SheetMetal cambió por dentro", "falta o cambió: %s" % ", ".join(missing))
