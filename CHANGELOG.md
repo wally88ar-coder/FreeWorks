@@ -5,6 +5,13 @@ Neueste Version oben. / Newest version first.
 ## Unveröffentlicht / Unreleased
 
 **Fork (wally88ar-coder, español)**
+- **Modo de prueba (fase 6, paso 4, 06/12):** con una versión de FreeCAD no probada, el aviso de versión ofrece
+  "Probar ahora" (también en **FreeWorks > Probar FreeWorks con esta versión...**). Prueba las funciones de FreeWorks
+  en un FreeCAD aparte que no se ve (un escritorio de Windows oculto): se puede seguir trabajando. Tarda unos 15
+  minutos; el avance y el botón Cancelar van en la barra de estado. Al terminar, una sola ventana dice qué funciona y
+  qué no; lo que no funciona queda apagado con esa versión (queda lo de FreeCAD) hasta probar de nuevo o "Prender todo
+  de nuevo", y el informe queda en un archivo. Una prueba que falla se repite una vez antes de apagar nada; si no se
+  pudo probar nada, no apaga ni prende nada. Nunca toca la configuración ni los archivos del usuario (usa copias).
 - **Textos (06/12):** los avisos de compatibilidad dicen "funciona" / "no funciona" en vez de "anda" / "no anda"
   (botón "Ver qué no funciona"); lo mismo en comentarios y pruebas.
 - **Chapa: desarrollo vacío en algunas piezas (#163, 06/12):** con ventana, algunas chapas (encontrada con medidas al

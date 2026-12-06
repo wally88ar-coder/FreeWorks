@@ -39,6 +39,9 @@ _state = {"startup_ms": None, "startup_done": False, "install_ms": None, "timer"
 # lo que el modo de prueba (paso 4, swui/fork/modo_prueba.py) encontró que no funciona con esta versión: clave ->
 # (motivo, detalle). Esas funciones quedan apagadas aunque después su chequeo dé bien (hasta probar de nuevo).
 _locked = {}
+# lo que dio el chequeo propio de una función apagada por el modo de prueba (estado, motivo, detalle): al prender todo
+# de nuevo vuelve eso, no "sin chequear" (si su chequeo había dicho que no funciona, sigue apagada; revisión paso 4)
+_below = {}
 # el FreeCAD de prueba que lanza el modo de prueba: sin aviso de versión ni resultados guardados (prueba de cero)
 TEST_CHILD_ENV = "FW_MODO_PRUEBA_HIJO"
 # las pruebas cambian esto por una función que guarda el texto en vez de mostrar una ventana
@@ -119,9 +122,10 @@ def run(key):
     try:
         res = e["check"]()
     except Exception:
-        e["state"], e["reason"], e["detail"] = ERROR, "el chequeo se cayó", traceback.format_exc()
+        detail = traceback.format_exc()
         e["ms"] = (time.perf_counter() - t0) * 1000.0
-        FreeCAD.Console.PrintLog("[FreeWorks] Chequeo '%s' no se pudo hacer:\n%s\n" % (key, e["detail"]))
+        _set(key, ERROR, "el chequeo se cayó", detail)
+        FreeCAD.Console.PrintLog("[FreeWorks] Chequeo '%s' no se pudo hacer:\n%s\n" % (key, detail))
         return e["state"]
     e["ms"] = (time.perf_counter() - t0) * 1000.0
     if res is None:
@@ -137,16 +141,28 @@ def run(key):
     return e["state"]
 
 
-def ok(key):
+def _set(key, st, reason="", detail=""):
+    """Anotar el resultado del chequeo; si el modo de prueba la apagó, sigue apagada y el resultado queda debajo."""
     e = _registry.get(key)
-    if e is not None and key not in _locked:  # lo apagado por el modo de prueba sigue apagado
-        e["state"], e["reason"], e["detail"] = OK, "", ""
+    if e is None:
+        return
+    if key in _locked:
+        _below[key] = (st, reason, detail)
+    else:
+        e["state"], e["reason"], e["detail"] = st, reason, detail
+
+
+def ok(key):
+    _set(key, OK)
 
 
 def fail(key, reason, detail=""):
     """Apagar la función (queda lo nativo) y avisar una vez por versión de FreeCAD."""
     e = _registry.get(key)
     if e is None:
+        return
+    if key in _locked:  # ya está apagada y avisada por el modo de prueba: queda anotado debajo
+        _set(key, FAIL, reason, detail)
         return
     first = e["state"] != FAIL
     e["state"], e["reason"], e["detail"] = FAIL, reason, detail
@@ -180,6 +196,7 @@ def reset(key=None):
         if key is None or k == key:
             e["state"], e["reason"], e["detail"], e["ms"] = None, "", "", None
             if k in _locked:
+                _below[k] = (None, "", "")
                 _apply_lock(k)
 
 
@@ -196,6 +213,8 @@ def is_test_child():
 def _apply_lock(key):
     e = _registry.get(key)
     if e is not None:
+        if key not in _below:
+            _below[key] = (e["state"], e["reason"], e["detail"])
         e["state"], e["reason"], e["detail"] = FAIL, _locked[key][0], _locked[key][1]
 
 
@@ -210,9 +229,10 @@ def stored_test_results(version=None):
 
     try:
         raw = _params().GetString(_results_param(version), "")
-        return json.loads(raw) if raw else None
+        data = json.loads(raw) if raw else None
     except Exception:
         return None
+    return data if isinstance(data, dict) else None  # algo roto en la configuración: como si no se hubiera probado
 
 
 def store_test_results(data, version=None):
@@ -220,23 +240,46 @@ def store_test_results(data, version=None):
     apagado (sin avisos sueltos: lo muestra la ventana del resultado)."""
     import json
 
+    if not isinstance(data, dict) or data.get("cancelada") or data.get("sin_resultado"):
+        return  # una prueba cancelada, que no pudo probar nada, o sin datos: no guarda ni apaga nada
+    # solo lo que hace falta, recortado ANTES de armar el texto (un JSON cortado no se lee y no apagaría nada)
+    fallas = {}
+    raw = data.get("fallas") if isinstance(data.get("fallas"), dict) else {}
+    for k, v in list(raw.items())[:200]:
+        if not isinstance(v, (list, tuple)):
+            v = [v]
+        reason = "" if not v or v[0] is None else str(v[0])
+        detail = "" if len(v) < 2 or v[1] is None else str(v[1])
+        fallas[str(k)] = [reason[:500], detail[:3000]]
+    secs = data.get("segundos")
+    keep = {"version": str(data.get("version", ""))[:40], "fecha": str(data.get("fecha", ""))[:40],
+            "segundos": secs if isinstance(secs, (int, float)) else 0, "fallas": fallas}
     try:
-        _params().SetString(_results_param(version), json.dumps(data, ensure_ascii=False)[:60000])
+        _params().SetString(_results_param(version), json.dumps(keep, ensure_ascii=False, default=str))
     except Exception:
         FreeCAD.Console.PrintLog("[FreeWorks] Guardar el resultado del modo de prueba:\n%s\n" % traceback.format_exc())
     if version is None or version == freecad_version():
-        lock_results(data)
+        lock_results(keep)  # lo mismo que va a leer al abrir FreeCAD otra vez
 
 
 def lock_results(data):
     """Apagar lo que el modo de prueba encontró que no funciona (deja prendido lo demás que había apagado)."""
     for key in list(_locked):
         _locked.pop(key)
+        st, reason, detail = _below.pop(key, (None, "", ""))
         e = _registry.get(key)
-        if e is not None and e["state"] == FAIL:
-            e["state"], e["reason"], e["detail"] = None, "", ""  # que su chequeo vuelva a decidir
-    for key, (reason, detail) in ((data or {}).get("fallas") or {}).items():
-        _locked[key] = (reason, detail)
+        if e is not None:
+            e["state"], e["reason"], e["detail"] = st, reason, detail  # lo que dijo su propio chequeo
+    fallas = data.get("fallas") if isinstance(data, dict) else None
+    for key, val in (fallas.items() if isinstance(fallas, dict) else ()):
+        if not isinstance(key, str) or not key:
+            continue
+        if isinstance(val, (list, tuple)):
+            reason = str(val[0]) if len(val) > 0 and val[0] is not None else ""
+            detail = str(val[1]) if len(val) > 1 and val[1] is not None else ""
+        else:
+            reason, detail = str(val), ""
+        _locked[key] = (reason or "lo encontró el modo de prueba", detail)
         _apply_lock(key)
 
 

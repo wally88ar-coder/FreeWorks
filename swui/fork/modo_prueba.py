@@ -36,7 +36,21 @@ ADDON = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__
 TESTS_DIR = os.path.join(ADDON, "tools", "fork", "pruebas")
 LAUNCHER = os.path.join(TESTS_DIR, "_lanzar.py")
 CHECKS_TEST = "prueba_ventana_modo_chequeos"  # recorre todos los chequeos y anota el resultado de cada uno
-RAPID_TIMEOUT, WINDOW_TIMEOUT = 180, 360  # segundos por prueba (normalmente tardan 1 a 10 y 25 a 90)
+# segundos por prueba, los mismos que la batería (correr.py; normalmente tardan 1 a 10 y 25 a 90); una prueba puede
+# pedir más con TIEMPO_MAXIMO = N, y CONOCIDO_TIEMPO = "#N" dice que un corte por tiempo es un cuelgue ya registrado
+RAPID_TIMEOUT, WINDOW_TIMEOUT = 240, 600
+# Preferencias fijas en la COPIA de la configuración (como correr.py): las pruebas comparan textos en castellano y
+# medidas en mm, y un amigo puede tener FreeCAD en inglés o en pulgadas (revisión del paso 4)
+FIXED_PREFS = [
+    (("BaseApp", "Preferences", "General"), "FCText", "Language", "Spanish (Argentina)"),
+    (("BaseApp", "Preferences", "General"), "FCInt", "UseLocaleFormatting", "0"),
+    (("BaseApp", "Preferences", "General"), "FCBool", "SubstituteDecimalSeparator", "0"),
+    (("BaseApp", "Preferences", "Units"), "FCInt", "UserSchema", "0"),
+    (("BaseApp", "Preferences", "Units"), "FCInt", "Decimals", "2"),
+    (("BaseApp", "Preferences", "Mod", "SWUI", "Ribbon"), "FCText", "SWUI_ComponentLinearPattern",
+     "SWUI_MirrorComponents"),
+    (("BaseApp", "Preferences", "Mod", "SWUI", "Ribbon"), "FCText", "SWUI_MoveBodies", "SWUI_DeleteBodies"),
+]
 
 # Funciones de FreeWorks y las pruebas que las prueban. Clave de compat_check: una que ya existe (si apaga algo,
 # lo apaga) o una nueva de acá (solo avisa: esas funciones no se pueden apagar solas). Pruebas: nombre del archivo
@@ -70,7 +84,7 @@ _FAMILIES = [
       "prueba_tapa_cartela_siguen", "prueba_miembro_alargue_editado", "prueba_miembro_solo_rectas",
       "prueba_soldada_archivo_anterior", "prueba_soldada_copiar"]),
     ("ensamblaje_interno", None, None,
-     ["prueba_relacion_no_salta_de_cara", "prueba_rendimiento_alcance_ensamblaje", "prueba_ventana_coincidente_90",
+     ["prueba_relacion_no_salta_de_cara", "prueba_ventana_coincidente_90",
       "prueba_ventana_insertar_primero_fijo", "prueba_ventana_tangente_fija_quieta"]),
     ("editar_pieza_ensamblaje", "Editar una pieza dentro del ensamblaje",
      "abra la pieza en su propia ventana para cambiarla",
@@ -89,6 +103,9 @@ _FAMILIES = [
      "guarde con otro nombre y revise el archivo al abrirlo",
      ["prueba_abrir_no_modifica", "prueba_guardar_sin_freeworks", "prueba_ventana_titulo_modificado"]),
     ("navegacion_sw", None, None, ["prueba_ventana_giro_como_sw"]),
+    ("teclas_sw", "Teclas como SW (barra espaciadora = Medir)",
+     "abra Medir desde la cinta (pestaña Evaluar); la barra espaciadora puede ocultar lo elegido",
+     ["prueba_ventana_espacio_arbol"]),
     ("deshacer", "Deshacer y rehacer de las herramientas de FreeWorks",
      "guarde antes de probar algo nuevo y use Deshacer con cuidado",
      ["prueba_safe_ops", "prueba_transaccion_vacia", "prueba_transacciones_por_safe_ops"]),
@@ -157,6 +174,70 @@ def config_files():
     return user, system
 
 
+def fix_preferences(cfg):
+    """Dejar en la copia de user.cfg las preferencias de FIXED_PREFS (nunca en la del usuario)."""
+    import xml.etree.ElementTree as ET
+
+    tree = ET.parse(cfg)
+    root = tree.getroot()
+    group = root.find("FCParamGroup[@Name='Root']")
+    if group is None:
+        group = ET.SubElement(root, "FCParamGroup", Name="Root")
+    for steps, kind, name, value in FIXED_PREFS:
+        g = group
+        for step in steps:
+            h = g.find("FCParamGroup[@Name='%s']" % step)
+            if h is None:
+                h = ET.SubElement(g, "FCParamGroup", Name=step)
+            g = h
+        e = g.find("%s[@Name='%s']" % (kind, name))
+        if e is None:
+            e = ET.SubElement(g, kind, Name=name)
+        if kind == "FCText":
+            e.text = value
+        else:
+            e.set("Value", value)
+    tree.write(cfg, encoding="utf-8", xml_declaration=True)
+
+
+def test_limits(path):
+    """(segundos, ficha_del_cuelgue_conocido) de una prueba: TIEMPO_MAXIMO y CONOCIDO_TIEMPO, como correr.py."""
+    import re
+
+    limit = WINDOW_TIMEOUT if is_window_test(os.path.basename(path)) else RAPID_TIMEOUT
+    known = ""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            text = fh.read()
+    except OSError:
+        return limit, known
+    m = re.search(r"^TIEMPO_MAXIMO\s*=\s*(\d+)", text, re.M)
+    if m:
+        limit = max(limit, int(m.group(1)))
+    m = re.search(r'^CONOCIDO_TIEMPO\s*=\s*"(#\d+)"', text, re.M)
+    if m:
+        known = m.group(1)
+    return limit, known
+
+
+def clean_old_folders(days=1):
+    """Borrar carpetas de corridas viejas que quedaron (FreeCAD cerrado a mitad de una prueba): solo las del modo
+    de prueba, de más de `days` días."""
+    base = tempfile.gettempdir()
+    try:
+        names = os.listdir(base)
+    except OSError:
+        return
+    for n in names:
+        p = os.path.join(base, n)
+        try:
+            if n.startswith("freeworks_modo_prueba_") and os.path.isdir(p) \
+                    and time.time() - os.path.getmtime(p) > days * 86400:
+                shutil.rmtree(p, ignore_errors=True)
+        except OSError:
+            pass
+
+
 def missing_requirements():
     """Lo que falta para poder probar (lista de textos en castellano; vacía si se puede)."""
     out = []
@@ -184,7 +265,16 @@ class _Windows:
         self.u32 = ctypes.WinDLL("user32", use_last_error=True)
         self.k32 = ctypes.WinDLL("kernel32", use_last_error=True)
         self.u32.CreateDesktopW.restype = W.HANDLE
+        self.u32.CreateDesktopW.argtypes = [W.LPCWSTR, W.LPCWSTR, ctypes.c_void_p, W.DWORD, W.DWORD, ctypes.c_void_p]
+        self.u32.CloseDesktop.argtypes = [W.HANDLE]
         self.k32.CreateJobObjectW.restype = W.HANDLE
+        self.k32.CreateJobObjectW.argtypes = [ctypes.c_void_p, W.LPCWSTR]
+        self.k32.SetInformationJobObject.argtypes = [W.HANDLE, ctypes.c_int, ctypes.c_void_p, W.DWORD]
+        self.k32.AssignProcessToJobObject.argtypes = [W.HANDLE, W.HANDLE]
+        self.k32.ResumeThread.argtypes = [W.HANDLE]
+        self.k32.CloseHandle.argtypes = [W.HANDLE]
+        self.k32.WaitForSingleObject.argtypes = [W.HANDLE, W.DWORD]
+        self.k32.WaitForSingleObject.restype = W.DWORD
         self.desktop_name = "FreeWorksPrueba%d" % os.getpid()
         self.desktop = self.u32.CreateDesktopW(self.desktop_name, None, None, 0, 0x10000000, None)  # GENERIC_ALL
         if not self.desktop:
@@ -207,8 +297,9 @@ class _Windows:
 
         info = EXT()
         info.Basic.LimitFlags = 0x2000  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
-        if self.job:
-            self.k32.SetInformationJobObject(self.job, 9, ctypes.byref(info), ctypes.sizeof(info))
+        if self.job and not self.k32.SetInformationJobObject(self.job, 9, ctypes.byref(info), ctypes.sizeof(info)):
+            self.k32.CloseHandle(self.job)  # un Job que no corta al cerrar no sirve: se cortan por número (cancel)
+            self.job = None
 
     def launch(self, args, env, out_path):
         """Lanza el proceso en el escritorio aparte, con la salida a out_path. Devuelve (pid, handle)."""
@@ -245,8 +336,9 @@ class _Windows:
                                          ct.create_unicode_buffer(block), None, ct.byref(si), ct.byref(pi))
             if not ok:
                 raise OSError("CreateProcess: %d" % ct.get_last_error())
-            if self.job:
-                self.k32.AssignProcessToJobObject(self.job, pi.hProcess)
+            if self.job and not self.k32.AssignProcessToJobObject(self.job, pi.hProcess):
+                FreeCAD.Console.PrintLog("[FreeWorks] Modo de prueba: el FreeCAD de prueba quedó sin Job (%d)\n"
+                                         % ct.get_last_error())
             self.k32.ResumeThread(pi.hThread)
             self.k32.CloseHandle(pi.hThread)
             return pi.dwProcessId, pi.hProcess
@@ -330,6 +422,7 @@ class Run:
         self.tmp = None
         self.started = None
         self.data = None
+        self.checks_seen = False  # el recorrido de los chequeos (CHECKS_TEST) dejó su archivo
 
     # -- control --
     def start(self):
@@ -353,6 +446,7 @@ class Run:
     def _loop(self):
         launcher = None
         try:
+            clean_old_folders()
             self.tmp = tempfile.mkdtemp(prefix="freeworks_modo_prueba_")
             launcher = _Windows() if sys.platform == "win32" else _Plain()
             total = len(self.tests)
@@ -360,10 +454,14 @@ class Run:
                 if self.cancelled:
                     break
                 self.events.put(("empieza", i, total, name))
-                try:
-                    res = self._one(launcher, name)
-                except Exception:
-                    res = {"ok": False, "sin_probar": True, "error": traceback.format_exc(limit=6)}
+                res = self._try(launcher, name)
+                if not (res.get("ok") or res.get("conocido") or res.get("sin_probar") or self.cancelled):
+                    # otra vez, por las dudas (la PC cargada, un cuelgue suelto): solo una falla que se repite apaga
+                    first = res
+                    res = self._try(launcher, name)
+                    res["reintentada"] = True
+                    if not res.get("ok"):
+                        res.setdefault("primera", _first_line(first.get("error")))
                 res["nombre"] = name
                 self.results[name] = res
                 self.events.put(("termina", i, total, name, res))
@@ -376,9 +474,15 @@ class Run:
             if self.tmp:
                 shutil.rmtree(self.tmp, ignore_errors=True)
             self.data = summarize(self.results, self.checks, cancelled=self.cancelled,
-                                  seconds=time.time() - (self.started or time.time()))
+                                  seconds=time.time() - (self.started or time.time()), checks_seen=self.checks_seen)
             self.done = True
             self.events.put(("fin", self.data))
+
+    def _try(self, launcher, name):
+        try:
+            return self._one(launcher, name)
+        except Exception:
+            return {"ok": False, "sin_probar": True, "error": traceback.format_exc(limit=6)}
 
     def _one(self, launcher, name):
         path = os.path.join(self.tests_dir, name + ".py")
@@ -392,6 +496,7 @@ class Run:
         user, system = config_files()
         cfg_user, cfg_system = os.path.join(work, "user.cfg"), os.path.join(work, "system.cfg")
         shutil.copy(user, cfg_user)
+        fix_preferences(cfg_user)
         if os.path.isfile(system):
             shutil.copy(system, cfg_system)
         result = os.path.join(work, "resultado.json")
@@ -405,7 +510,7 @@ class Run:
             env.pop(k, None)
         launcher_py = os.path.join(self.tests_dir, "_lanzar.py")
         args = [exe, "-u", cfg_user, "-s", cfg_system, launcher_py]
-        limit = WINDOW_TIMEOUT if window else RAPID_TIMEOUT
+        limit, known_hang = test_limits(path)
         t0 = time.time()
         pid, handle = launcher.launch(args, env, os.path.join(work, "salida.txt"))
         self.current_pid = pid
@@ -442,29 +547,34 @@ class Run:
             else:
                 res = {"ok": False, "error": ("se pasó de %d s (se colgó)" % limit if timed_out
                                               else "no dejó resultado") + (":\n" + tail if tail else "")}
+                if timed_out and known_hang:
+                    res["conocido"] = known_hang  # cuelgue suelto ya registrado (solo el corte por tiempo)
         if os.path.isfile(result + ".log"):
             try:
                 with open(result + ".log", encoding="utf-8", errors="replace") as fh:
                     res["registro"] = fh.read()[-4000:]
             except OSError:
                 pass
-        self._merge_checks(checks)
+        if self._merge_checks(checks) and name == CHECKS_TEST:
+            self.checks_seen = True
         res["segundos"] = round(time.time() - t0, 1)
         return res
 
     def _merge_checks(self, path):
+        """Juntar los chequeos que anotó una prueba (lo peor de cada uno). True si dejó su archivo."""
         if not os.path.isfile(path):
-            return
+            return False
         try:
             with open(path, encoding="utf-8") as fh:
-                seen = json.load(fh)
+                seen = clean_checks(json.load(fh))
         except (OSError, ValueError):
-            return
+            return False
         rank = {cc.FAIL: 3, cc.ERROR: 2, cc.OK: 1}
-        for key, (st, reason, detail) in seen.items():
+        for key, v in seen.items():
             old = self.checks.get(key)
-            if old is None or rank.get(st, 0) > rank.get(old[0], 0):
-                self.checks[key] = [st, reason, detail]
+            if old is None or rank.get(v[0], 0) > rank.get(old[0], 0):
+                self.checks[key] = v
+        return True
 
 
 def run_blocking(tests=None, tests_dir=None, store=False, timeout=None):
@@ -475,8 +585,8 @@ def run_blocking(tests=None, tests_dir=None, store=False, timeout=None):
     if not r.done:
         r.cancel()
         r.wait(30)
-    if store and r.data and not r.data.get("cancelada"):
-        cc.store_test_results(r.data)
+    if store and r.data:
+        cc.store_test_results(r.data)  # no guarda una corrida cancelada ni una que no pudo probar nada
     return r.data
 
 
@@ -491,22 +601,26 @@ def _first_line(error):
     return lines[-1][:300] if lines else ""
 
 
-def summarize(results, checks=None, cancelled=False, seconds=0.0):
-    """Datos del resultado: {"version", "fecha", "segundos", "cancelada", "funciones": [{clave, nombre, estado,
-    en_su_lugar, pruebas: [[nombre, estado, error]]}], "chequeos": {clave: [estado, motivo, detalle]},
-    "fallas": {clave: [motivo, detalle]}} (fallas: lo que queda apagado)."""
-    checks = checks or {}
+def summarize(results, checks=None, cancelled=False, seconds=0.0, checks_seen=None):
+    """Datos del resultado: {"version", "fecha", "segundos", "cancelada", "sin_resultado", "funciones": [{clave,
+    nombre, estado, en_su_lugar, pruebas: [[nombre, estado, error]]}], "chequeos": {clave: [estado, motivo, detalle]},
+    "fallas": {clave: [motivo, detalle]}} (fallas: lo que queda apagado). sin_resultado: no se pudo probar (no corrió
+    ninguna prueba o falló el modo de prueba mismo): no se guarda ni se apaga nada. checks_seen: el recorrido de los
+    chequeos dejó su archivo (None: no se sabe; se mira solo si corrió)."""
+    results = results if isinstance(results, dict) else {}
+    checks = clean_checks(checks)
     funcs, fallas = [], {}
     for key, label, fallback, tests in families():
         rows, bad, ran = [], [], 0
         for t in tests:
             r = results.get(t)
-            if r is None or r.get("sin_probar"):
-                rows.append([t, "sin probar", (r or {}).get("error", "")[:300]])
+            if not isinstance(r, dict) or r.get("sin_probar"):
+                rows.append([t, "sin probar", str((r if isinstance(r, dict) else {}).get("error") or "")[:300]])
                 continue
             ran += 1
             if r.get("ok") or r.get("conocido"):  # conocido: falló por su error ya registrado (#N)
-                rows.append([t, cc.OK + (" (error conocido %s)" % r["conocido"] if r.get("conocido") else ""), ""])
+                rows.append([t, cc.OK + (" (error conocido %s)" % r["conocido"]), ""] if not r.get("ok") else
+                            [t, cc.OK, ""])
             else:
                 rows.append([t, cc.FAIL, _first_line(r.get("error"))])
                 bad.append(rows[-1])
@@ -521,40 +635,84 @@ def summarize(results, checks=None, cancelled=False, seconds=0.0):
     for key, (st, reason, detail) in checks.items():
         if st == cc.FAIL and key not in fallas:
             fallas[key] = [reason or "el chequeo dio que no", detail or ""]
-    ran_checks = CHECKS_TEST in results and not results[CHECKS_TEST].get("sin_probar")
-    return {"version": cc.freecad_version(), "fecha": time.strftime("%d/%m/%Y %H:%M"), "segundos": round(seconds),
-            "cancelada": bool(cancelled), "funciones": funcs, "chequeos": checks, "chequeos_corridos": ran_checks,
+    rc = results.get(CHECKS_TEST)
+    ran_checks = isinstance(rc, dict) and not rc.get("sin_probar") and checks_seen is not False
+    ran_any = any(isinstance(results.get(t), dict) and not results[t].get("sin_probar")
+                  for _k, _l, _f, tests in families() for t in tests)
+    no_result = not cancelled and (not ran_any or "(modo de prueba)" in results)
+    try:
+        seconds = max(0, round(float(seconds or 0)))
+    except (TypeError, ValueError):
+        seconds = 0
+    return {"version": cc.freecad_version(), "fecha": time.strftime("%d/%m/%Y %H:%M"), "segundos": seconds,
+            "cancelada": bool(cancelled), "sin_resultado": bool(no_result), "funciones": funcs, "chequeos": checks, "chequeos_corridos": ran_checks,
             "fallas": fallas,
-            "pruebas": {n: {"ok": bool(r.get("ok")), "segundos": r.get("segundos"), "error": _first_line(r.get("error"))}
-                        for n, r in results.items()}}
+            "pruebas": {str(n): {"ok": bool(r.get("ok")), "segundos": r.get("segundos"),
+                                 "sin_probar": bool(r.get("sin_probar")), "conocido": str(r.get("conocido") or ""),
+                                 "reintentada": bool(r.get("reintentada")), "error": _first_line(r.get("error"))}
+                        for n, r in results.items() if isinstance(r, dict)}}
+
+
+def clean_checks(checks):
+    """{clave: [estado, motivo, detalle]} solo con lo que está bien armado (estado conocido; textos)."""
+    out = {}
+    if not isinstance(checks, dict):
+        return out
+    for key, v in checks.items():
+        if not isinstance(key, str) or not isinstance(v, (list, tuple)) or not v:
+            continue
+        if v[0] not in (cc.OK, cc.FAIL, cc.ERROR):
+            continue
+        out[key] = [v[0], str(v[1]) if len(v) > 1 and v[1] is not None else "",
+                    str(v[2]) if len(v) > 2 and v[2] is not None else ""]
+    return out
+
+
+def _as(value, kind, default):
+    return value if isinstance(value, kind) else default
 
 
 def summary_text(data):
-    """El resultado en castellano, para copiar o mandar."""
-    if not data:
+    """El resultado en castellano, para copiar o mandar. Acepta datos incompletos o mal armados (lo guardado en la
+    configuración puede venir de otra versión de FreeWorks o estar roto)."""
+    if not isinstance(data, dict) or not data:
         return "FreeWorks: sin resultado del modo de prueba"
+    secs = _as(data.get("segundos"), (int, float), 0)
     lines = ["FreeWorks: modo de prueba con FreeCAD %s (%s, %d min)" % (
-        data.get("version", "?"), data.get("fecha", "?"), round((data.get("segundos") or 0) / 60.0)), "=" * 60]
+        data.get("version", "?"), data.get("fecha", "?"), round(secs / 60.0)), "=" * 60]
+    tests = _as(data.get("pruebas"), dict, {})
     if data.get("cancelada"):
         lines += ["CANCELADA: no se apagó nada.", ""]
-    for f in data.get("funciones", []):
-        lines.append("[%s] %s" % (f["estado"], f["nombre"]))
-        if f["estado"] == cc.FAIL:
-            lines.append("    en su lugar: %s" % f["en_su_lugar"])
-            lines += ["    %s: %s" % (p[0], p[2]) for p in f["pruebas"] if p[1] == cc.FAIL]
-    bad_checks = [(k, v) for k, v in sorted((data.get("chequeos") or {}).items()) if v[0] in (cc.FAIL, cc.ERROR)]
-    lines += ["", "Chequeos internos: %d revisados, %d con problemas" % (len(data.get("chequeos") or {}),
-                                                                       len(bad_checks))]
+    elif data.get("sin_resultado"):
+        lines += ["NO SE PUDO PROBAR: no se apagó nada.", ""]
+        err = _as(tests.get("(modo de prueba)"), dict, {}).get("error")
+        if err:
+            lines += ["    %s" % err, ""]
+    for f in _as(data.get("funciones"), list, []):
+        if not isinstance(f, dict):
+            continue
+        lines.append("[%s] %s" % (f.get("estado", "?"), f.get("nombre", f.get("clave", "?"))))
+        if f.get("estado") == cc.FAIL:
+            lines.append("    en su lugar: %s" % f.get("en_su_lugar", ""))
+            lines += ["    %s: %s" % (p[0], p[2]) for p in _as(f.get("pruebas"), list, [])
+                      if isinstance(p, (list, tuple)) and len(p) > 2 and p[1] == cc.FAIL]
+    checks = clean_checks(data.get("chequeos"))
+    bad_checks = [(k, v) for k, v in sorted(checks.items()) if v[0] in (cc.FAIL, cc.ERROR)]
+    lines += ["", "Chequeos internos: %d revisados, %d con problemas" % (len(checks), len(bad_checks))]
     for k, v in bad_checks:
         e = cc.entry(k)
         lines.append("[%s] %s (%s): %s" % (v[0], e["label"] if e else k, k, v[1]))
     if not data.get("chequeos_corridos"):
         lines.append("(el recorrido de los chequeos no corrió)")
-    off = sorted(data.get("fallas") or {})
+    off = sorted(str(k) for k in _as(data.get("fallas"), dict, {}))
     lines += ["", "Quedó apagado (o con aviso): %s" % (", ".join(off) if off else "nada")]
     lines += ["", "Pruebas:"]
-    for n, p in sorted((data.get("pruebas") or {}).items()):
-        lines.append("  %s %-50s %s s %s" % ("BIEN " if p["ok"] else "FALLA", n, p.get("segundos"),
+    for n, p in sorted(tests.items(), key=lambda kv: str(kv[0])):
+        p = _as(p, dict, {})
+        mark = "BIEN " if p.get("ok") else ("SIN PROBAR" if p.get("sin_probar") else "FALLA")
+        if p.get("reintentada"):
+            mark += " (2.a vez)"
+        lines.append("  %s %-50s %s s %s" % (mark, n, p.get("segundos"),
                                            p.get("error") or ""))
     return "\n".join(lines)
 
@@ -689,7 +847,7 @@ def _finish(data):
         return
     if _gui.pop("bar_hidden", False):
         bar.hide()
-    cc.store_test_results(data)
+    cc.store_test_results(data)  # una corrida que no pudo probar nada no se guarda (sin_resultado)
     path = save_report(data)
     FreeCAD.Console.PrintMessage("[FreeWorks] Modo de prueba terminado: %d funciones apagadas o con aviso. %s\n"
                                  % (len(data.get("fallas") or {}), path))
@@ -708,10 +866,15 @@ def show_result(data, path=""):
     dlg.resize(760, 520)
     lay = QtWidgets.QVBoxLayout(dlg)
     bad = [f for f in data.get("funciones", []) if f["estado"] == cc.FAIL]
-    head = QtWidgets.QLabel(
-        ("Todo funciona con esta versión." if not bad and not data.get("fallas") else
-         "No funciona bien: %d. Lo que se puede apagar quedó apagado (queda lo de FreeCAD); lo demás dice qué hacer."
-         % len(data.get("fallas") or {})) + "  Tardó %d min." % round((data.get("segundos") or 0) / 60.0))
+    if data.get("sin_resultado"):
+        text = ("No se pudo probar FreeWorks con esta versión: no se apagó nada. El detalle está en el informe "
+                "(Copiar informe).")
+    elif not bad and not data.get("fallas"):
+        text = "Todo funciona con esta versión."
+    else:
+        text = ("No funciona bien: %d. Lo que se puede apagar quedó apagado (queda lo de FreeCAD); lo demás dice "
+                "qué hacer." % len(data.get("fallas") or {}))
+    head = QtWidgets.QLabel(text + "  Tardó %d min." % round((data.get("segundos") or 0) / 60.0))
     head.setWordWrap(True)
     lay.addWidget(head)
     table = QtWidgets.QTreeWidget()
