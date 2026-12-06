@@ -1,5 +1,31 @@
 # Estado del fork
 
+**Fase 6, paso 3 EN CURSO (6/12, el usuario dio el OK): un chequeo para cada enganche de la deuda.**
+Qué tiene que pasar, escrito ANTES de programar:
+- Cada enganche de la deuda de la vigía (58 módulos, 130 usos) pasa a tener su chequeo registrado: lo que busca
+  piezas de la interfaz por clase (vista 3D, árbol, panel de Tareas, hoja de planos) va a `fc_internals`; lo que
+  usa módulos internos de otros bancos (ensamblaje, SheetMetal, TechDraw, PartDesign) o reemplaza funciones de
+  FreeCAD tiene un chequeo que mira que siga estando lo que se usa (y con la misma forma). Los archivos del original
+  no se editan: su chequeo se registra desde `swui/fork/`. La deuda queda en 0 o en una lista corta con el motivo
+  de cada uno.
+- Por familias, empezando por las que se rompieron en 26.3; después lo que reemplaza código de FreeCAD
+  (`Joint.execute`, `activateWorkbench`); después el resto (preferencias, planos, otros bancos).
+- Si un chequeo falla: esa función se apaga y queda lo de FreeCAD (o, si no se puede apagar sola, avisa y lo dice
+  el informe); nunca un error en el Informe ni un arranque frenado.
+- En 1.1.4: todos los chequeos dan "anda" (prueba con ventana que los recorre: croquis, panel, árbol, ensamblaje,
+  chapa, plano), arranca sin avisos y los chequeos de arranque siguen sumando menos de 1 s (medido). Lo que importa
+  módulos pesados de otros bancos se chequea al primer uso, no al arrancar.
+- En 26.3 (mesa): los chequeos detectan lo que se ve leyendo el código (#151, #152, #154, #156, #157, #158 donde
+  se pueda); lo de comportamiento (#148, #149, #150, #153, #155) queda para el modo de prueba (paso 4).
+
+**Decidido 6/12 (usuario): "modo de prueba" en vez de avisos sueltos.** Con una versión no probada, el aviso de
+versión pregunta "¿Pruebo todas las funciones ahora?" (Probar ahora / Más tarde). Probar = FreeCAD aparte,
+escondido, con configuración temporal, que recorre las funciones (las pruebas de la batería) mientras el usuario
+sigue trabajando; al terminar, una sola ventana con qué anda y qué no, y lo que no anda queda apagado de una. Con
+"Más tarde" sigue el chequeo al primer uso de hoy, y la prueba queda en el menú FreeWorks. Se pregunta antes de
+probar por la memoria (7,4 GB) y el tiempo (5 a 15 min, sin medir). Límite: prueba lo que la batería sabe probar.
+Orden: paso 3 primero (cada función con su chequeo) y después este modo (= el diagnóstico del paso 4).
+
 **Fase 6, paso 2 HECHO el 5/12 (falta que lo revise el usuario; el paso 3 NO se empezó).**
 - Qué quedó: `swui/fork/fc_internals.py` (módulo único: panel de Tareas, botones del panel, árbol, vista, ancla del
   clic derecho), `swui/fork/compat_check.py` (marco: registro, chequeo al arrancar y al primer uso, aviso una vez
@@ -4422,6 +4448,9 @@ Etapas:
   FreeCAD, no acepta caras). Resuelto con el panel propio.
 
 ## Decisiones
+- **Modo de prueba con una versión no probada (usuario, 6/12/2026).** El aviso de versión ofrece probar todas
+  las funciones en un FreeCAD aparte (Probar ahora / Más tarde) y muestra un solo resultado; reemplaza los
+  avisos sueltos de a uno. Es el diagnóstico del paso 4, disparado por el aviso. Va después del paso 3.
 - **Fase 6, chequeo de compatibilidad: plan ampliado y aprobado (usuario, 5/12/2026).** Sobre lo aprobado
   el 31/10 (aviso de versión, chequeo al arrancar, diagnóstico completo), con lo aprendido en 26.3:
   - Chequeo también **al primer uso** (los paneles solo existen al abrir el croquis o la operación): si
