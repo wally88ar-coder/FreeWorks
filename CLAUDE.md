@@ -172,9 +172,12 @@ castellano, coma decimal; ver "Falta" en `docs/ESTADO.md`.
    en 26.3 detecta #157, #152 y #151 y deja lo nativo). Lo interno nuevo va a fc_internals con su
    `compat_check.register`; si no, la vigía falla. Paso 3 HECHO el 6/12: deuda de la vigía en 0 (cada enganche con
    su chequeo o, a propósito, en `sin_chequeo` con su motivo); momento nuevo "diagnostico" (solo en la prueba
-   completa); detalle en `docs/COMPAT_INVENTARIO.md` > Paso 3. Próximo: paso 4 (modo de prueba).
-   Decidido 6/12: el aviso de versión ofrece un "modo de prueba" (FreeCAD aparte que prueba todo y da un solo
-   resultado) en vez de avisos sueltos; va como paso 4, después del 3.
+   completa); detalle en `docs/COMPAT_INVENTARIO.md` > Paso 3.
+   Paso 4 HECHO el 6/12 (`swui/fork/modo_prueba.py`): el aviso de versión ofrece "Probar ahora" (y en el menú
+   FreeWorks): FreeCAD aparte en un escritorio de Windows invisible prueba una lista de la batería y los chequeos, da
+   un solo resultado y apaga por versión lo que no funciona. 1.1.4 todo bien; 26.3 ve 11 de 13 errores conocidos y
+   #164. Una prueba que se suma a esa lista (`_FAMILIES`) no usa Hypothesis ni mide tiempos. Próximo: paso 5
+   (capturas de referencia propias).
 
 ## Forma de trabajo
 - Antes de tocar algo grande, explicar el plan al usuario en lenguaje simple (no es programador).

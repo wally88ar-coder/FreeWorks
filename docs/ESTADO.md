@@ -1,6 +1,16 @@
 # Estado del fork
 
-**Fase 6, paso 4 (modo de prueba): EN CURSO desde el 6/12. Plan aprobado por el usuario el 6/12 ("Dale así").**
+**Fase 6, paso 4 (modo de prueba): HECHO el 6/12 (falta que lo revise el usuario). Plan aprobado el 6/12 ("Dale así").**
+- Qué quedó: `swui/fork/modo_prueba.py`; "Probar ahora" en el aviso de versión y FreeWorks > Probar FreeWorks con esta
+  versión... Detalle, revisión y resultados en `docs/COMPAT_INVENTARIO.md` > Paso 4.
+- Probado: 1.1.4 todo "funciona" en 14 min sin sacar el foco; 26.3 detecta 11 de los 13 errores conocidos (no ve #155
+  ni #161, ver el inventario) y 3 cosas nuevas (#164), en 18 min. Pruebas: `prueba_modo_prueba_logica`,
+  `prueba_modo_prueba_revision`, `prueba_modo_prueba_atacante` (agente atacante), `prueba_ventana_modo_prueba`,
+  `prueba_ventana_modo_chequeos`, `prueba_ventana_espacio_arbol` (#158).
+- Sin probar: fuera de Windows (el FreeCAD de prueba se vería), en la PC de un amigo (otra configuración, FreeCAD en
+  otro idioma: la copia se fija en castellano y mm, sin probar con una de verdad), y que el usuario lo use con el mouse.
+- Decidido con criterio: la ventana del resultado ordena primero lo que no funciona y corta la primera columna a 330 px
+  (el resto se lee pasando el mouse); se agregó la función "Teclas como SW" (solo avisa) para que se vea #158.
 Qué tiene que pasar, escrito ANTES de programar:
 - En 1.1.4 no pregunta nada al arrancar; desde el menú FreeWorks, la prueba da todo "funciona" en menos de 15 min y
   el FreeCAD del usuario se puede seguir usando (no le saca el foco ni el teclado).

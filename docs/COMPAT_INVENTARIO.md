@@ -149,3 +149,47 @@ Enganche nuevo después de la revisión (#163): `sheet_metal.patch_top_face` env
 `SheetMetalNewUnfolder.SketchExtraction.extract_manually` (SheetMetal busca la cara de arriba del desarrollo con
 tolerancia 1e-12 rad y a veces no la encuentra). Chequeo: `chapa_sheetmetal` (que exista, con 2 parámetros); vigía:
 `reemplaza:tools.extract_manually`. Si falla, la chapa se apaga como el resto de `chapa_sheetmetal`.
+
+## Paso 4 (6/12): modo de prueba
+**Qué es.** `swui/fork/modo_prueba.py`. Con una versión de FreeCAD no probada, el aviso de versión ofrece "Probar
+ahora" (y está en FreeWorks > Probar FreeWorks con esta versión...). Corre, de a una, una lista de pruebas de la
+batería (`modo_prueba.test_list()`: el recorrido de chequeos `prueba_ventana_modo_chequeos`, las rápidas de cada
+función y una o dos con ventana por función; sin las de Hypothesis ni la de rendimiento), cada una en su propio
+FreeCAD con COPIA de la configuración (`-u`/`-s`, idioma y unidades fijos como `correr.py`) en un **escritorio de
+Windows aparte** (no saca el foco) y dentro de un **Job** que las corta si se cierra el FreeCAD del usuario. Junta lo
+que anota cada prueba de los chequeos (`FW_CHEQUEOS`, `_base._escribir_chequeos`).
+
+**Qué apaga.** Cada prueba nombra una función (`_FAMILIES`): una clave de `compat_check` que ya existía (si falla, se
+apaga y queda lo nativo) o una clave nueva que solo avisa (`warn_only`: soldadas, configuraciones, ecuaciones...: no
+se pueden apagar solas; el resultado dice qué hacer). Una prueba que falla se repite una vez: solo una falla que se
+repite cuenta. Lo encontrado se guarda por versión (`ModoPrueba_<versión>` en las preferencias, recortado) y queda
+apagado al volver a abrir esa versión (`compat_check._locked`), hasta probar de nuevo o "Prender todo de nuevo" (que
+deja lo que dijo el chequeo propio de cada función, `_below`). Si no se pudo probar nada, no guarda ni apaga ni prende
+nada; una corrida cancelada tampoco.
+
+**Resultados.** En **1.1.4** (sonda `r_modo_todo`, la lista entera): todo "funciona", 14 min, el foco del
+usuario no cambió nunca. En **26.3** (mesa, sonda `r_modo_263`, después de la revisión): 18 min (repite las 11 pruebas
+que fallan); apaga o marca 12 funciones y detecta **#148, #149 (probable), #150, #151, #152, #153, #154, #156, #157,
+#158 y #162**; cada falla se repitió en el segundo intento. No ve **#155** (soldadas: marco a tope armado de cero; la
+lista no tiene esa prueba: la de soldadas al azar necesita Hypothesis) ni **#161** (no es una rotura: decisión de ceder
+a lo nativo, la decide el usuario). Encontró 3 cosas sin ficha: **#164** (Ctrl+Z deja un Body001 tras Conservar
+sólido y Mover cara, Esc en el croquis, entidades del croquis; sin mirar con el mouse). Prueba nueva para #158:
+`prueba_ventana_espacio_arbol` (función `teclas_sw`). Capturas del aviso, la pregunta, la barra de avance y el
+resultado: sonda `r_capturas_p4` (out11).
+
+### Revisión del paso 4 (6/12, agente que no lo escribió; recibió el código, no las conclusiones)
+Sobre `b001051`. Arreglos en `9b4d189`, con su caso en `prueba_modo_prueba_revision`.
+
+| # | Hallazgo | Qué se hizo |
+|---|---|---|
+| 1 | Si no corría ninguna prueba (escritorio aparte que no se crea, todo sin probar), decía "Todo funciona", guardaba y prendía lo apagado antes | "No se pudo probar": no guarda, no apaga ni prende; la ventana y el informe lo dicen |
+| 2 | Una sola falla (PC lenta o cargada) apagaba toda la función; tiempos más cortos que la batería; la prueba de rendimiento en la lista | Se repite una vez; tiempos, `TIEMPO_MAXIMO` y `CONOCIDO_TIEMPO` como `correr.py`; sin la de rendimiento |
+| 3 | La copia de la configuración no fijaba idioma ni unidades: con FreeCAD en inglés o en pulgadas fallaban pruebas que comparan textos o medidas | `fix_preferences`: castellano, mm, 2 decimales y las variantes de la cinta (como `correr.py`) |
+| 4 | "Prender todo de nuevo" dejaba en "sin chequear" una función que su propio chequeo había apagado | Debajo del apagado queda lo que dijo su chequeo (`_below`) y vuelve eso |
+| 5 | Lo guardado se cortaba a 60.000 caracteres ya armado: JSON inválido, al reabrir no quedaba nada apagado | Se recortan los textos antes y se guarda solo lo necesario |
+| 6 | Con "una sola instancia", `_lanzar.py` podía llegarle al FreeCAD del usuario y cerrarlo | En 1.1.4 eso es solo con `--single-instance` (no se usa); igual `_lanzar.py` sin `FW_PRUEBA` no hace nada |
+| menores | Chequeos sin archivo contados como corridos; Job sin revisar; carpetas temporales al cerrar a mitad | Se mira el archivo del recorrido; tipos y resultado del Job revisados; carpetas viejas se borran al empezar |
+
+Además, un **agente atacante** (sin ver el código, solo qué tiene que pasar) escribió `prueba_modo_prueba_atacante`:
+encontró que el resumen y lo guardado se caían con datos mal armados (arreglado: aceptan datos rotos sin apagar nada
+al azar).

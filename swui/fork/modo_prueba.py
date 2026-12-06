@@ -870,23 +870,35 @@ def show_result(data, path=""):
         text = ("No se pudo probar FreeWorks con esta versión: no se apagó nada. El detalle está en el informe "
                 "(Copiar informe).")
     elif not bad and not data.get("fallas"):
-        text = "Todo funciona con esta versión."
+        untested = [f for f in data.get("funciones", []) if f.get("estado") == "sin probar"]
+        text = ("Todo funciona con esta versión." if not untested else
+                "Funciona todo lo que se probó; quedaron %d sin probar." % len(untested))
     else:
         text = ("No funciona bien: %d. Lo que se puede apagar quedó apagado (queda lo de FreeCAD); lo demás dice "
                 "qué hacer." % len(data.get("fallas") or {}))
-    head = QtWidgets.QLabel(text + "  Tardó %d min." % round((data.get("segundos") or 0) / 60.0))
+    minutes = round((data.get("segundos") or 0) / 60.0)
+    head = QtWidgets.QLabel(text + ("  Tardó %d min." % minutes if minutes else "  Tardó menos de 1 min."))
     head.setWordWrap(True)
     lay.addWidget(head)
     table = QtWidgets.QTreeWidget()
     table.setObjectName("SWUI_ModoPruebaTabla")
     table.setHeaderLabels(["Función", "Resultado", "En su lugar / qué pasó"])
     table.setRootIsDecorated(False)
+    def add(label, result, why):
+        item = QtWidgets.QTreeWidgetItem([label, result, why])
+        for col, text in enumerate((label, result, why)):
+            item.setToolTip(col, text)  # los textos largos se leen enteros al pasar el mouse
+        table.addTopLevelItem(item)
+
     for f in sorted(data.get("funciones", []), key=lambda x: ({cc.FAIL: 0, "sin probar": 1}.get(x["estado"], 2))):
         e = cc.entry(f["clave"])
         off = f["clave"] in (data.get("fallas") or {}) and e is not None and not e.get("warn_only")
         st = {cc.OK: "funciona", cc.FAIL: "apagada" if off else "no funciona"}.get(f["estado"], f["estado"])
         why = f["en_su_lugar"] if f["estado"] == cc.FAIL else ""
-        table.addTopLevelItem(QtWidgets.QTreeWidgetItem([f["nombre"], st, why]))
+        label = f["nombre"]
+        if label == f["clave"] and e is not None:  # resultado armado sin la ventana: el nombre de acá
+            label, why = e["label"], (e["fallback"] if f["estado"] == cc.FAIL else why)
+        add(label, st, why)
     names = {f["clave"] for f in data.get("funciones", [])}
     for key, (st, reason, _detail) in sorted((data.get("chequeos") or {}).items()):
         if key in names or st not in (cc.FAIL, cc.ERROR):
@@ -895,9 +907,11 @@ def show_result(data, path=""):
         res = "no funciona" if st == cc.FAIL else "no se pudo chequear"
         if st == cc.FAIL and e is not None and not e.get("warn_only"):
             res = "apagada"
-        table.addTopLevelItem(QtWidgets.QTreeWidgetItem([e["label"] if e else key, res,
-                                                         (e["fallback"] if e else "") or reason]))
+        add(e["label"] if e else key, res, (e["fallback"] if e else "") or reason)
+    # la función a lo sumo 330 px (si no, el resultado queda fuera de la vista); el resultado siempre a la vista
     table.resizeColumnToContents(0)
+    table.setColumnWidth(0, min(table.columnWidth(0), 330))
+    table.setColumnWidth(1, 95)
     lay.addWidget(table)
     if path:
         where = QtWidgets.QLabel("El informe completo quedó en: %s" % path)

@@ -280,6 +280,16 @@ que ya se arregló. Comprobado con un #16 (cerrada) y un #9999 (no existe) puest
 - Una prueba larga a propósito declara `TIEMPO_MAXIMO = <segundos>` (el fuzzing de campos:
   2400); si no, el tope es el de su clase (10 min con ventana).
 
+## El modo de prueba también corre pruebas de acá
+
+`swui/fork/modo_prueba.py` (FreeWorks > Probar FreeWorks con esta versión...) corre una lista corta de estas pruebas
+(`modo_prueba.test_list()`, por función en `_FAMILIES`) en el FreeCAD del usuario de una versión no probada, con
+`_lanzar.py` y su propia copia de la configuración. Por eso, las pruebas de esa lista:
+- no usan Hypothesis ni lanzan otro FreeCAD (`prueba_modo_prueba_logica` lo revisa);
+- no miden tiempos (en una PC lenta fallarían sin que nada esté roto);
+- anotan los chequeos que vieron si está `FW_CHEQUEOS` (`_base._escribir_chequeos`, automático).
+Cambiar el nombre de una prueba de la lista obliga a cambiarlo en `_FAMILIES` (la prueba lógica avisa si falta).
+
 ## La corrida de noche
 
 `noche.py` corre por tandas, una prueba a la vez, hasta la hora tope (07:30 por omisión):
