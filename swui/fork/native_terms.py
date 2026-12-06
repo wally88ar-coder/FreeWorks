@@ -214,25 +214,42 @@ EXPECT = {
     "PartDesign::SubtractivePipe": "PartDesignGui::TaskPipeParameters",
     "PartDesign::AdditiveHelix": "PartDesignGui::TaskHelixParameters",
     "PartDesign::SubtractiveHelix": "PartDesignGui::TaskHelixParameters",
-    "PartDesign::Plane": "PartGui::TaskAttacher",
-    "PartDesign::Line": "PartGui::TaskAttacher",
-    "PartDesign::Point": "PartGui::TaskAttacher",
 }
+# (Plano / Eje / Punto no van: en FreeWorks abren el panel SW propio; el TaskAttacher de FreeCAD sale solo en
+# lugares de FreeCAD sin panel SW y su tabla queda sin chequeo propio: si cambia, quedan sus textos)
 MIN_TICKS = 4  # el panel tarda en armarse: recién después de ~1,6 s abierto se puede decir que no está
-_seen = {"obj": None, "ticks": 0, "root": "", "found": "", "names": []}
+_seen = {"obj": None, "ticks": 0, "root": "", "found": "", "names": [], "missing": []}
 
 
 def _field_names(root):
-    names = set(DIALOGS.get(root, {}).get("labels", {}))
+    """Los campos del panel cuyos textos cambia FreeWorks (etiquetas y listas): todos tienen que estar (y las
+    listas que se traducen por posición, con la misma cantidad de opciones)."""
+    spec = DIALOGS.get(root, {})
+    names = set(spec.get("labels", {})) | set(spec.get("combos", {}))
     try:
         from swui import feature_terms as ft
 
         for spec in ft.SPECS:
             if spec.get("root") == root:
-                names |= set(spec.get("labels", {}))
+                names |= set(spec.get("labels", {})) | set(spec.get("combos", {}))
     except Exception:
         pass
     return names
+
+
+def _combo_counts(root):
+    """Listas que feature_terms traduce por posición: {nombre: cantidad de opciones esperada} (si FreeCAD cambia
+    la cantidad, feature_terms no las toca y quedan las de FreeCAD: #154 en 26.3)."""
+    out = {}
+    try:
+        from swui import feature_terms as ft
+
+        for spec in ft.SPECS:
+            if spec.get("root") == root:
+                out.update({k: len(v) for k, v in spec.get("combos", {}).items() if isinstance(v, (list, tuple))})
+    except Exception:
+        pass
+    return out
 
 
 def _look(mw, obj):
@@ -242,15 +259,20 @@ def _look(mw, obj):
         return
     key = (obj.Document.Name, obj.Name)
     if _seen["obj"] != key:
-        _seen.update(obj=key, ticks=0, root=root, found="", names=[])
+        _seen.update(obj=key, ticks=0, root=root, found="", names=[], missing=[])
     _seen["ticks"] += 1
     fields = _field_names(root)
     for rn in root_names(root):
         for w in mw.findChildren(QtWidgets.QWidget, rn):
-            if any(w.findChildren(QtWidgets.QWidget, f) for f in fields):
+            missing = sorted(f for f in fields if not w.findChildren(QtWidgets.QWidget, f))
+            for name, n in _combo_counts(root).items():
+                box = w.findChild(QtWidgets.QComboBox, name)
+                if box is not None and box.count() != n:
+                    missing.append("%s (%d opciones; se esperaban %d)" % (name, box.count(), n))
+            if not missing:
                 _seen["found"] = "campos"
                 return
-            _seen["found"] = "raíz sin campos"
+            _seen["found"], _seen["missing"] = "faltan campos", missing
     if _seen["ticks"] >= MIN_TICKS:
         import re
 
@@ -266,8 +288,10 @@ def _check_panels():
         return True
     if _seen["ticks"] < MIN_TICKS:
         return None
-    what = "sus campos" if _seen["found"] else "el panel"
-    return (False, "al editar %s no se encontró %s (%s)" % (_seen["obj"][1], what, _seen["root"]),
+    if _seen["found"]:
+        return (False, "al editar %s, el panel %s cambió" % (_seen["obj"][1], _seen["root"]),
+                "campos que no están o cambiaron: %s" % ", ".join(_seen["missing"]))
+    return (False, "al editar %s no se encontró el panel %s" % (_seen["obj"][1], _seen["root"]),
             "paneles de FreeCAD a la vista: %s" % (", ".join(_seen["names"]) or "-"))
 
 

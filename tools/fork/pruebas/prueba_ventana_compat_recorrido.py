@@ -5,8 +5,8 @@ QUE = """Recorrido de los chequeos de compatibilidad (fase 6, paso 3) en FreeCAD
 se agrega en el paso 3 se dispara acá haciendo lo que hace el usuario, y tiene que dar "anda"; con la pieza de
 FreeCAD que usa cambiada (lo que pasaría en otra versión) tiene que dar "no anda", avisar una vez y dejar lo de
 FreeCAD, sin errores en el Informe.
-1) textos de los paneles (#154): editar un Extruir, una Revolución y un Plano: el panel de FreeCAD y sus campos
-   están; con la raíz del Extruir cambiada, el chequeo falla, avisa una vez y lo dice el informe.
+1) textos de los paneles (#154): editar un Extruir, una Revolución y una Hélice: el panel de FreeCAD y todos los
+   campos cuyos textos cambia FreeWorks están (en 26.3 la Revolución cambió: tiene que fallar); con la raíz del Extruir cambiada, el chequeo falla, avisa una vez y lo dice el informe.
 2) nada de errores en el Informe; el documento queda sin recalcular pendiente."""
 TIPO = "completa"
 import FreeCAD  # noqa: E402
@@ -67,15 +67,23 @@ def prueba():
     rev.Profile = sk
     rev.ReferenceAxis = (sk, ["V_Axis"])
     rev.Angle = 90
-    plano = body.newObject("PartDesign::Plane", "Plano")
-    plano.AttachmentSupport = [(body.Origin.OriginFeatures[3], "")]
-    plano.MapMode = "FlatFace"
+    # hélice: en otro cuerpo, con su propio croquis (que no choque con lo anterior)
+    body2 = doc.addObject("PartDesign::Body", "Body2")
+    sk2 = body2.newObject("Sketcher::SketchObject", "CroquisHelice")
+    sk2.AttachmentSupport = [(body2.Origin.OriginFeatures[4], "")]
+    sk2.MapMode = "FlatFace"
+    sk2.addGeometry(Part.Circle(V(150, 5, 0), V(0, 0, 1), 3))
+    helice = body2.newObject("PartDesign::AdditiveHelix", "Helice")
+    helice.Profile = sk2
+    helice.ReferenceAxis = (sk2, ["V_Axis"])
+    helice.Pitch = 10
+    helice.Height = 30
     doc.recompute()
     FreeCADGui.SendMsgToActiveView("ViewFit")
     yield 600
     try:
         # 1) cada panel: el chequeo da "anda" (se vuelve a empezar para cada uno)
-        for obj in (pad, rev, plano):
+        for obj in (pad, rev, helice):
             cc.reset(nt.CHECK)
             nt._seen.update(obj=None)
             _editar(obj)
@@ -83,7 +91,8 @@ def prueba():
             estado = cc.entry(nt.CHECK)
             _cerrar()
             yield 400
-            assert estado["state"] == cc.OK, "%s: %s (%s)" % (obj.TypeId, estado["state"], estado["reason"])
+            assert estado["state"] == cc.OK, "%s: %s (%s) %s %s" % (obj.TypeId, estado["state"], estado["reason"],
+                                                                    estado["detail"], nt._seen)
         assert not avisos, "avisos en 1.1.4: %s" % avisos
 
         # con la raíz del Extruir cambiada: no anda, avisa una vez, lo dice el informe
