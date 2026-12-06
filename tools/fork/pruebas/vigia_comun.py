@@ -30,6 +30,7 @@ import json
 import os
 import re
 import sys
+from collections import Counter
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 ADDON = os.path.dirname(os.path.dirname(os.path.dirname(AQUI)))
@@ -152,32 +153,45 @@ def _reemplazos(arbol, alias):
     return out
 
 
-def senales(texto):
-    """Las señales de enganche de un módulo (conjunto de textos "tipo:valor")."""
+def senales_contadas(texto):
+    """Las señales de enganche de un módulo con cuántas veces aparece cada una (Counter "tipo:valor" -> veces):
+    un uso más de algo ya anotado en la deuda también es un enganche nuevo (revisión del 5/12)."""
     limpio = _sin_comentarios(texto)
-    out = {"clase:" + m.group(1) for m in CLASE.finditer(limpio)}
-    out |= {"pref:" + m.group(0).rstrip("/") for m in PREF.finditer(limpio)}
-    out |= {"nombre:" + m.group(1) for m in NOMBRE.finditer(limpio)}
-    out |= {"import:" + m.group(1) for m in TEXTO_INTERNO.finditer(limpio)}
+    out = Counter("clase:" + m.group(1) for m in CLASE.finditer(limpio))
+    out.update("pref:" + m.group(0).rstrip("/") for m in PREF.finditer(limpio))
+    out.update("nombre:" + m.group(1) for m in NOMBRE.finditer(limpio))
+    out.update("import:" + m.group(1) for m in TEXTO_INTERNO.finditer(limpio))
     try:
         arbol = ast.parse(texto)
     except SyntaxError as exc:
-        return {"error:" + str(exc)}
+        return Counter({"error:" + str(exc): 1})
     alias, internos = _alias_y_imports(arbol)
-    out |= {"import:" + i for i in internos}
-    out |= {"reemplaza:" + r for r in _reemplazos(arbol, alias)}
+    out.update("import:" + i for i in internos)
+    out.update("reemplaza:" + r for r in _reemplazos(arbol, alias))
     return out
 
 
+def senales(texto):
+    """Las señales de enganche de un módulo (conjunto de textos "tipo:valor")."""
+    return set(senales_contadas(texto))
+
+
 def escanear():
-    """{módulo relativo a swui: [señales ordenadas]} de los que tienen alguna."""
+    """{módulo relativo a swui: {señal: veces}} de los que tienen alguna."""
     res = {}
     for rel, ruta in _modulos():
         with open(ruta, encoding="utf-8", errors="replace") as fh:
-            s = senales(fh.read())
+            s = senales_contadas(fh.read())
         if s:
-            res[rel] = sorted(s)
+            res[rel] = dict(sorted(s.items()))
     return res
+
+
+def _veces(valor):
+    """La deuda de un módulo como {señal: veces} (acepta la lista vieja, sin cuentas, como una vez cada una)."""
+    if isinstance(valor, dict):
+        return dict(valor)
+    return {s: 1 for s in valor}
 
 
 def claves_registradas():
@@ -216,20 +230,28 @@ def leer_datos():
 def comparar(hallado, datos):
     """(nuevas, sobrantes, sin_clave): señales nuevas sin anotar; anotadas que ya no están; con_chequeo cuya
     clave no está registrada."""
-    deuda = {m: set(v) for m, v in datos.get("deuda", {}).items()}
+    deuda = {m: _veces(v) for m, v in datos.get("deuda", {}).items()}
     con = {m: dict(v) for m, v in datos.get("con_chequeo", {}).items()}
     claves = claves_registradas()
     nuevas, sobrantes, sin_clave = [], [], []
     for mod, ss in hallado.items():
-        aceptadas = deuda.get(mod, set()) | set(con.get(mod, {}))
-        for s in ss:
-            if s not in aceptadas:
+        ss = _veces(ss)
+        d, c = deuda.get(mod, {}), con.get(mod, {})
+        for s, n in ss.items():
+            if s in c:
+                continue  # el módulo con chequeo puede usarla las veces que quiera
+            if s not in d:
                 nuevas.append("%s  %s" % (mod, s))
+            elif n > d[s]:
+                nuevas.append("%s  %s (%d usos; anotados en la deuda: %d)" % (mod, s, n, d[s]))
     for mod in set(deuda) | set(con):
-        tiene = set(hallado.get(mod, []))
-        for s in sorted(deuda.get(mod, set()) | set(con.get(mod, {}))):
+        tiene = _veces(hallado.get(mod, {}))
+        for s in sorted(set(deuda.get(mod, {})) | set(con.get(mod, {}))):
             if s not in tiene:
                 sobrantes.append("%s  %s" % (mod, s))
+            elif s in deuda.get(mod, {}) and s not in con.get(mod, {}) and tiene[s] < deuda[mod][s]:
+                sobrantes.append("%s  %s (quedan %d usos; anotados %d: bajar la cuenta)" % (
+                    mod, s, tiene[s], deuda[mod][s]))
     for mod, d in con.items():
         for s, clave in d.items():
             if clave not in claves:
@@ -246,17 +268,18 @@ def _regenerar():
     con = datos.get("con_chequeo", {})
     deuda = {}
     for mod, ss in hallado.items():
-        resto = [s for s in ss if s not in con.get(mod, {})]
+        resto = {s: n for s, n in ss.items() if s not in con.get(mod, {})}
         if resto:
             deuda[mod] = resto
     nuevo = {"_que": "Prueba vigía (fase 6): señales de enganche interno aceptadas. con_chequeo: módulo -> "
-                     "{señal: clave de compat_check}; deuda: módulo -> señales todavía sin chequeo (el paso 3 las "
-                     "pasa a con_chequeo). Ver tools/fork/pruebas/vigia_comun.py.",
+                     "{señal: clave de compat_check}; deuda: módulo -> {señal: veces que aparece} todavía sin chequeo (el "
+                     "paso 3 las pasa a con_chequeo). Ver tools/fork/pruebas/vigia_comun.py.",
              "con_chequeo": con, "deuda": deuda}
     with open(DATOS, "w", encoding="utf-8") as fh:
         json.dump(nuevo, fh, ensure_ascii=False, indent=1, sort_keys=True)
         fh.write("\n")
-    print("deuda: %d módulos, %d señales" % (len(deuda), sum(len(v) for v in deuda.values())))
+    print("deuda: %d módulos, %d señales, %d usos" % (len(deuda), sum(len(v) for v in deuda.values()),
+                                                     sum(sum(v.values()) for v in deuda.values())))
 
 
 if __name__ == "__main__":
@@ -266,6 +289,6 @@ if __name__ == "__main__":
         h = escanear()
         for mod, ss in sorted(h.items()):
             print(mod)
-            for s in ss:
-                print("    " + s)
+            for s, n in ss.items():
+                print("    %s%s" % (s, "" if n == 1 else "  x%d" % n))
         print("%d módulos, %d señales" % (len(h), sum(len(v) for v in h.values())))

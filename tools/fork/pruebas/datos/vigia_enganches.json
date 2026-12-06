@@ -1,5 +1,5 @@
 {
- "_que": "Prueba vigía (fase 6): señales de enganche interno aceptadas. con_chequeo: módulo -> {señal: clave de compat_check}; deuda: módulo -> señales todavía sin chequeo (el paso 3 las pasa a con_chequeo). Ver tools/fork/pruebas/vigia_comun.py.",
+ "_que": "Prueba vigía (fase 6): señales de enganche interno aceptadas. con_chequeo: módulo -> {señal: clave de compat_check}; deuda: módulo -> {señal: veces que aparece} todavía sin chequeo (el paso 3 las pasa a con_chequeo). Ver tools/fork/pruebas/vigia_comun.py.",
  "con_chequeo": {
   "fork/fc_internals.py": {
    "clase:Gui::TaskView::TaskPanel": "panel_tareas",
@@ -13,251 +13,251 @@
   }
  },
  "deuda": {
-  "assembly_drop.py": [
-   "import:CommandCreateJoint",
-   "import:UtilsAssembly",
-   "pref:User parameter:BaseApp/Preferences/Mod/Assembly"
-  ],
-  "assembly_mates.py": [
-   "import:UtilsAssembly"
-  ],
-  "commands/free_rotate.py": [
-   "import:UtilsAssembly"
-  ],
-  "commands/new_drawing.py": [
-   "import:TechDrawGui",
-   "pref:User parameter:BaseApp/Preferences/Mod/TechDraw/Files"
-  ],
-  "compat.py": [
-   "import:draftutils"
-  ],
-  "drawing_export.py": [
-   "clase:TechDrawGui::MDIViewPage",
-   "import:TechDrawGui"
-  ],
-  "feature_terms.py": [
-   "clase:PartDesignGui::TaskPadPocketParameters",
-   "clase:PartDesignGui::TaskRevolutionParameters",
-   "clase:TechDrawGui::TaskBalloon",
-   "clase:TechDrawGui::TaskCenterLine",
-   "clase:TechDrawGui::TaskComplexSection",
-   "clase:TechDrawGui::TaskDetail",
-   "clase:TechDrawGui::TaskDimension",
-   "clase:TechDrawGui::TaskHatch",
-   "clase:TechDrawGui::TaskLeaderLine",
-   "clase:TechDrawGui::TaskLineDecor",
-   "clase:TechDrawGui::TaskProjGroup",
-   "clase:TechDrawGui::TaskRichAnno",
-   "clase:TechDrawGui::TaskSectionView",
-   "clase:TechDrawGui::TaskSurfaceFinishSymbols"
-  ],
-  "fork/always_swui.py": [
-   "pref:User parameter:BaseApp/Preferences/General"
-  ],
-  "fork/asm_reference.py": [
-   "import:UtilsAssembly"
-  ],
-  "fork/assembly_features.py": [
-   "clase:Gui::View3DInventor"
-  ],
-  "fork/click_toggle.py": [
-   "clase:Gui::View3DInventor",
-   "clase:Gui::View3DInventorViewer"
-  ],
-  "fork/component_patterns.py": [
-   "import:UtilsAssembly"
-  ],
-  "fork/confirm_corner.py": [
-   "clase:Gui::View3DInventor",
-   "pref:User parameter:BaseApp/Preferences/Document",
-   "pref:User parameter:BaseApp/Preferences/NaviCube",
-   "pref:User parameter:BaseApp/Preferences/View"
-  ],
-  "fork/dress_up_panel.py": [
-   "pref:User parameter:BaseApp/Preferences/Mod/PartDesign/Preview"
-  ],
-  "fork/edit_context.py": [
-   "clase:Gui::View3DInventor"
-  ],
-  "fork/edit_part.py": [
-   "clase:Gui::View3DInventor"
-  ],
-  "fork/es_texts.py": [
-   "import:CommandInsertLink",
-   "pref:User parameter:BaseApp/Preferences/Mod/Assembly",
-   "reemplaza:cls.decrement_counter",
-   "reemplaza:cls.increment_counter"
-  ],
-  "fork/esc_deselect.py": [
-   "clase:Gui::DocumentObjectTreeView",
-   "clase:Gui::TreePanel",
-   "clase:Gui::TreeWidget",
-   "clase:Gui::View3DInventor"
-  ],
-  "fork/first_run.py": [
-   "pref:User parameter:BaseApp/MainWindow/Toolbars",
-   "pref:User parameter:BaseApp/Preferences/Addons",
-   "pref:User parameter:BaseApp/Preferences/General",
-   "pref:User parameter:BaseApp/Preferences/Mod/Sketcher"
-  ],
-  "fork/fixed_drag_tip.py": [
-   "clase:AssemblyGui::ViewProviderAssembly",
-   "clase:Gui::View3DInventor"
-  ],
-  "fork/flyout_tree.py": [
-   "clase:Gui::View3DInventor"
-  ],
-  "fork/frameless.py": [
-   "clase:Gui::View3DInventor"
-  ],
-  "fork/ia/herramientas/ensamblaje.py": [
-   "import:CommandCreateJoint"
-  ],
-  "fork/ia/herramientas/paneles.py": [
-   "clase:Gui::TaskView::TaskView"
-  ],
-  "fork/instant_dims.py": [
-   "clase:AssemblyGui::ViewProviderAssembly",
-   "clase:Gui::TreeWidget",
-   "clase:Gui::View3DInventor"
-  ],
-  "fork/look_sw.py": [
-   "pref:User parameter:BaseApp/Preferences/Mod/Sketcher/View"
-  ],
-  "fork/mate_refs.py": [
-   "import:JointObject",
-   "import:UtilsAssembly",
-   "reemplaza:JointObject.Joint.execute"
-  ],
-  "fork/mates_sw.py": [
-   "import:JointObject",
-   "import:UtilsAssembly"
-  ],
-  "fork/mates_tree.py": [
-   "clase:Gui::TreeWidget"
-  ],
-  "fork/menus_sw.py": [
-   "import:PartDesign.InvoluteGearFeature",
-   "import:PartDesign.SprocketFeature",
-   "import:PartDesign.WizardShaft",
-   "import:PartDesign.WizardShaft.WizardShaft"
-  ],
-  "fork/multibody.py": [
-   "clase:Gui::TaskView::TaskPanel",
-   "clase:PartDesignGui::Task"
-  ],
-  "fork/native_terms.py": [
-   "clase:PartDesignGui::TaskHelixParameters",
-   "clase:PartDesignGui::TaskPadPocketParameters",
-   "clase:PartDesignGui::TaskPipeOrientation",
-   "clase:PartDesignGui::TaskPipeParameters",
-   "clase:PartDesignGui::TaskPipeScaling",
-   "clase:PartDesignGui::TaskPreviewParameters",
-   "clase:PartGui::TaskAttacher"
-  ],
-  "fork/orbit_speed.py": [
-   "clase:Gui::SolidWorksNavigationStyle",
-   "clase:Gui::View3DInventor",
-   "pref:User parameter:BaseApp/Preferences/View"
-  ],
-  "fork/panel_sw.py": [
-   "pref:User parameter:BaseApp/Preferences/OutputWindow"
-  ],
-  "fork/sheet_metal.py": [
-   "import:SheetMetalBaseCmd",
-   "import:SheetMetalCmd",
-   "import:SheetMetalTools",
-   "import:SheetMetalUnfoldCmd",
-   "reemplaza:cls.execute"
-  ],
-  "fork/sheet_panels.py": [
-   "import:SheetMetalBaseCmd",
-   "import:SheetMetalCmd"
-  ],
-  "fork/sketch3d_panel.py": [
-   "clase:Gui::QuantitySpinBox",
-   "clase:Gui::TreeWidget",
-   "clase:Gui::View3DInventorViewer"
-  ],
-  "fork/sketch_entities.py": [
-   "clase:Gui::View3DInventor"
-  ],
-  "fork/sketch_model_edges.py": [
-   "clase:Gui::View3DInventor",
-   "pref:User parameter:BaseApp/Preferences/View"
-  ],
-  "fork/step_copy.py": [
-   "clase:Gui::View3DInventor",
-   "import:ImportGui"
-  ],
-  "fork/tree_drag.py": [
-   "clase:Gui::TreeWidget"
-  ],
-  "fork/tree_overlay.py": [
-   "clase:Gui::TreeWidget"
-  ],
-  "fork/tree_strip.py": [
-   "clase:Gui::TreeWidget"
-  ],
-  "fork/undo_route.py": [
-   "clase:Gui::MDIView",
-   "clase:Gui::View3DInventor"
-  ],
-  "fork/view_bar.py": [
-   "clase:Gui::View3DInventorViewer"
-  ],
-  "fork/view_keys.py": [
-   "clase:Gui::View3DInventor",
-   "pref:User parameter:BaseApp/Preferences/View"
-  ],
-  "i18n.py": [
-   "pref:User parameter:BaseApp/Preferences/General"
-  ],
-  "insert_image.py": [
-   "pref:User parameter:BaseApp/Preferences/Mod/TechDraw/Rez"
-  ],
-  "layout.py": [
-   "nombre:ComboView",
-   "nombre:Report view"
-  ],
-  "naming.py": [
-   "import:JointObject"
-  ],
-  "overlay_panels.py": [
-   "pref:User parameter:BaseApp/MainWindow/DockWindows"
-  ],
-  "proj_views.py": [
-   "clase:TechDrawGui::MDIViewPage",
-   "pref:User parameter:BaseApp/Preferences/Mod/TechDraw/Rez"
-  ],
-  "ribbon.py": [
-   "clase:TechDrawGui::MDIViewPage"
-  ],
-  "ribbon_layout.py": [
-   "import:CommandCreateAssembly",
-   "import:CommandCreateJoint",
-   "import:CommandCreateView",
-   "import:CommandInsertLink",
-   "import:CommandSolveAssembly",
-   "import:PartDesignGui",
-   "import:PartGui",
-   "import:SketcherGui",
-   "import:TechDrawGui"
-  ],
-  "sheet_properties.py": [
-   "pref:User parameter:BaseApp/Preferences/Document"
-  ],
-  "sheet_sketch.py": [
-   "clase:Gui::View3DInventor",
-   "clase:TechDrawGui::MDIViewPage"
-  ],
-  "sketch_edit.py": [
-   "import:Show",
-   "reemplaza:FreeCADGui.activateWorkbench",
-   "reemplaza:cls.activateWorkbench"
-  ],
-  "view_background.py": [
-   "pref:User parameter:BaseApp/Preferences/View"
-  ]
+  "assembly_drop.py": {
+   "import:CommandCreateJoint": 1,
+   "import:UtilsAssembly": 1,
+   "pref:User parameter:BaseApp/Preferences/Mod/Assembly": 1
+  },
+  "assembly_mates.py": {
+   "import:UtilsAssembly": 1
+  },
+  "commands/free_rotate.py": {
+   "import:UtilsAssembly": 1
+  },
+  "commands/new_drawing.py": {
+   "import:TechDrawGui": 1,
+   "pref:User parameter:BaseApp/Preferences/Mod/TechDraw/Files": 1
+  },
+  "compat.py": {
+   "import:draftutils": 1
+  },
+  "drawing_export.py": {
+   "clase:TechDrawGui::MDIViewPage": 1,
+   "import:TechDrawGui": 1
+  },
+  "feature_terms.py": {
+   "clase:PartDesignGui::TaskPadPocketParameters": 2,
+   "clase:PartDesignGui::TaskRevolutionParameters": 1,
+   "clase:TechDrawGui::TaskBalloon": 1,
+   "clase:TechDrawGui::TaskCenterLine": 1,
+   "clase:TechDrawGui::TaskComplexSection": 1,
+   "clase:TechDrawGui::TaskDetail": 1,
+   "clase:TechDrawGui::TaskDimension": 1,
+   "clase:TechDrawGui::TaskHatch": 1,
+   "clase:TechDrawGui::TaskLeaderLine": 1,
+   "clase:TechDrawGui::TaskLineDecor": 1,
+   "clase:TechDrawGui::TaskProjGroup": 1,
+   "clase:TechDrawGui::TaskRichAnno": 1,
+   "clase:TechDrawGui::TaskSectionView": 1,
+   "clase:TechDrawGui::TaskSurfaceFinishSymbols": 1
+  },
+  "fork/always_swui.py": {
+   "pref:User parameter:BaseApp/Preferences/General": 1
+  },
+  "fork/asm_reference.py": {
+   "import:UtilsAssembly": 1
+  },
+  "fork/assembly_features.py": {
+   "clase:Gui::View3DInventor": 1
+  },
+  "fork/click_toggle.py": {
+   "clase:Gui::View3DInventor": 1,
+   "clase:Gui::View3DInventorViewer": 1
+  },
+  "fork/component_patterns.py": {
+   "import:UtilsAssembly": 1
+  },
+  "fork/confirm_corner.py": {
+   "clase:Gui::View3DInventor": 1,
+   "pref:User parameter:BaseApp/Preferences/Document": 1,
+   "pref:User parameter:BaseApp/Preferences/NaviCube": 1,
+   "pref:User parameter:BaseApp/Preferences/View": 1
+  },
+  "fork/dress_up_panel.py": {
+   "pref:User parameter:BaseApp/Preferences/Mod/PartDesign/Preview": 1
+  },
+  "fork/edit_context.py": {
+   "clase:Gui::View3DInventor": 3
+  },
+  "fork/edit_part.py": {
+   "clase:Gui::View3DInventor": 1
+  },
+  "fork/es_texts.py": {
+   "import:CommandInsertLink": 1,
+   "pref:User parameter:BaseApp/Preferences/Mod/Assembly": 1,
+   "reemplaza:cls.decrement_counter": 1,
+   "reemplaza:cls.increment_counter": 1
+  },
+  "fork/esc_deselect.py": {
+   "clase:Gui::DocumentObjectTreeView": 1,
+   "clase:Gui::TreePanel": 1,
+   "clase:Gui::TreeWidget": 1,
+   "clase:Gui::View3DInventor": 1
+  },
+  "fork/first_run.py": {
+   "pref:User parameter:BaseApp/MainWindow/Toolbars": 1,
+   "pref:User parameter:BaseApp/Preferences/Addons": 1,
+   "pref:User parameter:BaseApp/Preferences/General": 1,
+   "pref:User parameter:BaseApp/Preferences/Mod/Sketcher": 1
+  },
+  "fork/fixed_drag_tip.py": {
+   "clase:AssemblyGui::ViewProviderAssembly": 1,
+   "clase:Gui::View3DInventor": 1
+  },
+  "fork/flyout_tree.py": {
+   "clase:Gui::View3DInventor": 1
+  },
+  "fork/frameless.py": {
+   "clase:Gui::View3DInventor": 1
+  },
+  "fork/ia/herramientas/ensamblaje.py": {
+   "import:CommandCreateJoint": 1
+  },
+  "fork/ia/herramientas/paneles.py": {
+   "clase:Gui::TaskView::TaskView": 1
+  },
+  "fork/instant_dims.py": {
+   "clase:AssemblyGui::ViewProviderAssembly": 1,
+   "clase:Gui::TreeWidget": 1,
+   "clase:Gui::View3DInventor": 3
+  },
+  "fork/look_sw.py": {
+   "pref:User parameter:BaseApp/Preferences/Mod/Sketcher/View": 1
+  },
+  "fork/mate_refs.py": {
+   "import:JointObject": 1,
+   "import:UtilsAssembly": 1,
+   "reemplaza:JointObject.Joint.execute": 1
+  },
+  "fork/mates_sw.py": {
+   "import:JointObject": 1,
+   "import:UtilsAssembly": 1
+  },
+  "fork/mates_tree.py": {
+   "clase:Gui::TreeWidget": 1
+  },
+  "fork/menus_sw.py": {
+   "import:PartDesign.InvoluteGearFeature": 1,
+   "import:PartDesign.SprocketFeature": 1,
+   "import:PartDesign.WizardShaft": 1,
+   "import:PartDesign.WizardShaft.WizardShaft": 1
+  },
+  "fork/multibody.py": {
+   "clase:Gui::TaskView::TaskPanel": 1,
+   "clase:PartDesignGui::Task": 1
+  },
+  "fork/native_terms.py": {
+   "clase:PartDesignGui::TaskHelixParameters": 1,
+   "clase:PartDesignGui::TaskPadPocketParameters": 1,
+   "clase:PartDesignGui::TaskPipeOrientation": 1,
+   "clase:PartDesignGui::TaskPipeParameters": 2,
+   "clase:PartDesignGui::TaskPipeScaling": 1,
+   "clase:PartDesignGui::TaskPreviewParameters": 1,
+   "clase:PartGui::TaskAttacher": 1
+  },
+  "fork/orbit_speed.py": {
+   "clase:Gui::SolidWorksNavigationStyle": 1,
+   "clase:Gui::View3DInventor": 1,
+   "pref:User parameter:BaseApp/Preferences/View": 1
+  },
+  "fork/panel_sw.py": {
+   "pref:User parameter:BaseApp/Preferences/OutputWindow": 1
+  },
+  "fork/sheet_metal.py": {
+   "import:SheetMetalBaseCmd": 1,
+   "import:SheetMetalCmd": 1,
+   "import:SheetMetalTools": 1,
+   "import:SheetMetalUnfoldCmd": 2,
+   "reemplaza:cls.execute": 1
+  },
+  "fork/sheet_panels.py": {
+   "import:SheetMetalBaseCmd": 1,
+   "import:SheetMetalCmd": 1
+  },
+  "fork/sketch3d_panel.py": {
+   "clase:Gui::QuantitySpinBox": 1,
+   "clase:Gui::TreeWidget": 1,
+   "clase:Gui::View3DInventorViewer": 1
+  },
+  "fork/sketch_entities.py": {
+   "clase:Gui::View3DInventor": 1
+  },
+  "fork/sketch_model_edges.py": {
+   "clase:Gui::View3DInventor": 1,
+   "pref:User parameter:BaseApp/Preferences/View": 1
+  },
+  "fork/step_copy.py": {
+   "clase:Gui::View3DInventor": 1,
+   "import:ImportGui": 1
+  },
+  "fork/tree_drag.py": {
+   "clase:Gui::TreeWidget": 1
+  },
+  "fork/tree_overlay.py": {
+   "clase:Gui::TreeWidget": 1
+  },
+  "fork/tree_strip.py": {
+   "clase:Gui::TreeWidget": 1
+  },
+  "fork/undo_route.py": {
+   "clase:Gui::MDIView": 1,
+   "clase:Gui::View3DInventor": 1
+  },
+  "fork/view_bar.py": {
+   "clase:Gui::View3DInventorViewer": 1
+  },
+  "fork/view_keys.py": {
+   "clase:Gui::View3DInventor": 1,
+   "pref:User parameter:BaseApp/Preferences/View": 1
+  },
+  "i18n.py": {
+   "pref:User parameter:BaseApp/Preferences/General": 1
+  },
+  "insert_image.py": {
+   "pref:User parameter:BaseApp/Preferences/Mod/TechDraw/Rez": 1
+  },
+  "layout.py": {
+   "nombre:ComboView": 1,
+   "nombre:Report view": 1
+  },
+  "naming.py": {
+   "import:JointObject": 1
+  },
+  "overlay_panels.py": {
+   "pref:User parameter:BaseApp/MainWindow/DockWindows": 1
+  },
+  "proj_views.py": {
+   "clase:TechDrawGui::MDIViewPage": 1,
+   "pref:User parameter:BaseApp/Preferences/Mod/TechDraw/Rez": 1
+  },
+  "ribbon.py": {
+   "clase:TechDrawGui::MDIViewPage": 1
+  },
+  "ribbon_layout.py": {
+   "import:CommandCreateAssembly": 1,
+   "import:CommandCreateJoint": 1,
+   "import:CommandCreateView": 1,
+   "import:CommandInsertLink": 1,
+   "import:CommandSolveAssembly": 1,
+   "import:PartDesignGui": 1,
+   "import:PartGui": 1,
+   "import:SketcherGui": 1,
+   "import:TechDrawGui": 1
+  },
+  "sheet_properties.py": {
+   "pref:User parameter:BaseApp/Preferences/Document": 1
+  },
+  "sheet_sketch.py": {
+   "clase:Gui::View3DInventor": 1,
+   "clase:TechDrawGui::MDIViewPage": 1
+  },
+  "sketch_edit.py": {
+   "import:Show": 1,
+   "reemplaza:FreeCADGui.activateWorkbench": 1,
+   "reemplaza:cls.activateWorkbench": 1
+  },
+  "view_background.py": {
+   "pref:User parameter:BaseApp/Preferences/View": 1
+  }
  }
 }

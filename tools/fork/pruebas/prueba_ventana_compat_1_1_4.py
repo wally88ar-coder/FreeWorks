@@ -6,10 +6,11 @@ QUE = """Chequeo de compatibilidad en FreeCAD 1.1.4 de verdad (fase 6, paso 2):
    "anda" y entre instalar el marco y correrlos tardan menos de 1 s; ningún aviso en pantalla;
 2) primer uso: con un croquis abierto, el panel de relaciones sale DENTRO de Tareas (sin el panel suelto
    "Beziehungen"), Mover entidades abre su panel dentro de Tareas, la esquina muestra Salir/Cancelar croquis y
-   el clic derecho del árbol sobre una operación es el estilo SW: los tres chequeos dan "anda";
+   el clic derecho del árbol sobre una operación es el estilo SW: los tres chequeos dan "anda" (el del ancla
+   decide recién después de ver la vista 3D y el árbol);
 3) fallas simuladas (lo que pasa en 26.3): sin TaskPanel (#157) no hay panel de relaciones ni suelto, Mover
    entidades usa la herramienta de FreeCAD; con Aceptar en el panel del croquis (#152) la esquina se apaga; sin el
-   ancla del menú (#151) el clic derecho queda el de FreeCAD. Cada una avisa UNA vez y queda en el informe;
+   ancla del menú del árbol (#151) o de la vista 3D el clic derecho queda el de FreeCAD. Cada una avisa UNA vez y queda en el informe;
 4) los comandos de FreeCAD que nombra FreeWorks existen en este FreeCAD; nada de errores en el Informe; el
    documento no queda modificado por los chequeos."""
 TIPO = "completa"
@@ -45,10 +46,11 @@ def prueba():
     import FreeCADGui
     import vigia_comun as vg
     from esquina_comun import claves
-    from menu_comun import abrir_menu, derecho_arbol, pieza
+    from menu_comun import abrir_menu, derecho_arbol, derecho_vista, pieza
     from reglas_paneles import informe_largo, mensajes_nuevos
     from swui import sketch_relations as rel
     from swui.fork import compat_check as cc
+    from swui.fork import context_menus as cm
     from swui.fork import fc_internals as fci
     from swui.fork import sketch_entities as se
 
@@ -111,6 +113,13 @@ def prueba():
     assert cc.state("esquina_croquis") == cc.OK, "esquina_croquis: %s" % cc.entry("esquina_croquis")
     gdoc.resetEdit()
     yield 1200
+    # el ancla se mira de los dos lados: con la vista sola todavía no decide; con el árbol, sí
+    bb = pad.Shape.BoundBox
+    vacio = V(bb.XMax + 400, bb.YMax + 400, -300)  # clic derecho en la vista, fuera de la pieza
+    FreeCADGui.Selection.clearSelection()
+    abrir_menu(derecho_vista(vacio))
+    assert cm._anchor_seen["View"], "el clic derecho de la vista no pasó por el chequeo del ancla"
+    assert cc.state("ancla_menu") is None, "decidió con la vista sola: %s" % cc.entry("ancla_menu")
     FreeCADGui.Selection.clearSelection()
     FreeCADGui.Selection.addSelection(doc.Name, body.Name, pad.Name + ".")
     yield 200
@@ -208,11 +217,34 @@ def prueba():
         cc.reset("ancla_menu")
         abrir_menu(derecho_arbol(pad.Label))
         assert avisos.count("ancla_menu") == 1, "volvió a avisar: %s" % avisos
+
+        traza("3e) sin el ancla de la vista 3D (el árbol bien)")
+        def sin_ancla_vista(recipient):
+            return "Std_NoEstaEnEsteMenu" if recipient == "View" else originales[2](recipient)
+        fci.context_anchor = sin_ancla_vista
+        cc.reset("ancla_menu")
+        cm._anchor_seen.update(Tree=None, View=None)
+        FreeCADGui.Selection.clearSelection()
+        FreeCADGui.Selection.addSelection(doc.Name, body.Name, pad.Name + ".")
+        yield 200
+        abrir_menu(derecho_arbol(pad.Label))
+        assert cc.state("ancla_menu") is None, "decidió con el árbol solo: %s" % cc.entry("ancla_menu")
+        FreeCADGui.Selection.clearSelection()
+        abrir_menu(derecho_vista(vacio))
+        entrada = cc.entry("ancla_menu")
+        assert cc.state("ancla_menu") == cc.FAIL, "no detectó la falta del ancla de la vista: %s" % entrada
+        assert "vista 3D" in cc.entry("ancla_menu")["reason"], cc.entry("ancla_menu")
+        FreeCADGui.Selection.addSelection(doc.Name, body.Name, pad.Name + ".")
+        yield 200
+        m = abrir_menu(derecho_arbol(pad.Label))
+        assert not m.get("bandeja"), "sin ancla en la vista, el árbol sigue con lo de FreeWorks: %s" % m.get("vis")
+        assert avisos.count("ancla_menu") == 1, "volvió a avisar: %s" % avisos
         txt = cc.report_text()
         for clave in ("panel_tareas", "esquina_croquis", "ancla_menu", "#157", "#152", "#151"):
             assert clave in txt, "falta %s en el informe" % clave
     finally:
         fci.task_panel, fci.edit_control_roles, fci.context_anchor, FreeCADGui.runCommand = originales
+        cm._anchor_seen.update(Tree=None, View=None)
         for clave in ("panel_tareas", "esquina_croquis", "ancla_menu"):
             cc.reset(clave)
         cc.notice_hook = None

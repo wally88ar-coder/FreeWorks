@@ -31,9 +31,10 @@
   seguidas; clic derecho sin ancla del todo nativo; UNA ventana al arrancar en versión no probada; los chequeos
   de arranque (árbol, panel de Tareas) solo avisan y lo dicen así; informe guardado sin la parte lenta; vigía que
   ve `__import__`, `setattr`, alias y nombres sueltos (encontró 20 enganches más, a la deuda: 58 módulos / 130
-  señales). Quedan anotados sin arreglar (chicos): una misma señal repetida en un módulo ya anotado no se cuenta;
-  el chequeo del ancla mira solo el árbol (un rename de la vista 3D no lo ve); el panel de relaciones de posición
-  del ensamblaje depende del mismo chequeo que el del croquis.
+  señales). Los tres chicos que habían quedado, también arreglados: la vigía cuenta cuántas veces aparece cada señal
+  (un uso más de algo de la deuda falla), y el chequeo del ancla mira el árbol Y la vista 3D. Queda como está (es
+  lo correcto, no un error): el panel de relaciones de posición del ensamblaje depende del mismo chequeo que el del
+  croquis (el aviso lo nombra).
 - Decidido por Claude (revisar): el aviso es una ventana chica no modal (no frena); si varias funciones fallan a la
   vez salen varias ventanitas (en 26.3, dos al abrir el croquis y una con el primer clic derecho); con
   `esquina_croquis` en falla se apaga toda la esquina (no solo en el croquis); un chequeo decide una vez por

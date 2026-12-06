@@ -80,9 +80,15 @@ Sobre 6809deb. Arreglos en b116d0e; cada uno con su prueba (`prueba_compat_marco
 | 11 | A las pruebas les faltaban casos | `doc.isTouched()` al final, caso 3d, la prueba del marco restaura `_state`, caso `warn_only` |
 | 12 | Detalles de texto y comentarios | Corregidos |
 
-No arreglados (chicos, anotados): una misma señal repetida dentro de un módulo ya anotado no se cuenta; el chequeo
-del ancla mira solo el árbol (un cambio en el menú de la vista 3D no lo ve); `View3DInventor` queda bajo la clave
-`ancla_menu` aunque `widget_kind` lo use para algo más.
+Los tres chicos que habían quedado, arreglados después (5/12, commit siguiente a cece59d):
+- **Señal repetida en un módulo ya anotado**: la vigía cuenta cuántas veces aparece cada señal
+  (`senales_contadas`; la deuda guarda `{señal: veces}`, 130 señales / 137 usos); un uso más FALLA, uno menos pide
+  bajar la cuenta (casos en `prueba_vigia_enganches`).
+- **El ancla miraba solo el árbol**: ahora mira también el clic derecho de la vista 3D (en 1.1.4 siempre trae
+  `Std_ViewFitAll`, medido con clic en vacío y sobre una cara); anda cuando vio los dos lados con su ancla, falla
+  con el primero que no la tenga (caso 3e de `prueba_ventana_compat_1_1_4`).
+- **`View3DInventor` bajo `ancla_menu`**: `widget_kind` lo usa solo para saber si el clic derecho fue en la vista,
+  que es justo lo que ahora cubre el chequeo del ancla de la vista: la clave es la correcta.
 
 **ruff** (5/12): el enganche corre los errores seguros (E9, F63, F7, F82) sobre todo `swui` y `tools`: sin hallazgos.
 Con las reglas de error de pyflakes (F, B023, RUF059) sobre los 16 archivos tocados en el paso 2 había 6 avisos:

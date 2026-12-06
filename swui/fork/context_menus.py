@@ -526,22 +526,29 @@ def widget_kind(w):
 # --- Chequeo de compatibilidad (fase 6): el ancla del clic derecho -------------------------------------------------
 
 CHECK = "ancla_menu"
-_anchor_seen = {"keys": None, "where": None, "kind": None}
+_anchor_seen = {"Tree": None, "View": None}  # comandos del último menú que sirve para decidir, de cada lado
+
+_ANCHOR_PLACE = {"Tree": "del árbol sobre una operación", "View": "de la vista 3D"}
 
 
 def _check_anchor():
-    """Lo decide el primer clic derecho en el árbol sobre una operación: en 1.1.4 ahí siempre está el ancla
-    (Std_Placement) antes de la cual FreeWorks pone lo suyo; en 26.3 no (#151): sin ancla no entra nada."""
+    """
+    Mira el ancla de los dos lados: el clic derecho del árbol sobre una operación (en 1.1.4 ahí siempre está
+    Std_Placement; en 26.3 no: #151) y el de la vista 3D (en 1.1.4 siempre trae Std_ViewFitAll, con clic en vacío
+    o sobre una cara). Falla con el primero que no tenga su ancla; anda cuando vio los dos con su ancla; mientras
+    falte ver uno, no decide (sigue prendido).
+    """
     from swui.fork import fc_internals as fci
 
-    keys, where, kind = _anchor_seen["keys"], _anchor_seen["where"], _anchor_seen["kind"]
-    if keys is None or where != "Tree" or kind != "feature":
-        return None
-    anchor = fci.context_anchor(where)
-    if anchor in keys:
+    for where in ("Tree", "View"):
+        keys = _anchor_seen[where]
+        anchor = fci.context_anchor(where)
+        if keys is not None and anchor not in keys:
+            return (False, "en el clic derecho %s no está el comando ancla %s" % (_ANCHOR_PLACE[where], anchor),
+                    "comandos del menú: %s" % ", ".join(keys[:40]))
+    if _anchor_seen["Tree"] is not None and _anchor_seen["View"] is not None:
         return True
-    return (False, "en el clic derecho del árbol sobre una operación no está el comando ancla %s" % anchor,
-            "comandos del menú: %s" % ", ".join(keys[:40]))
+    return None
 
 
 def register_check():
@@ -583,8 +590,9 @@ def _note_anchor(where, ctx, keys):
 
         if compat_check.state(CHECK) is not None:
             return
-        _anchor_seen.update(keys=list(keys), where=where, kind=getattr(ctx, "kind", None))
-        compat_check.use(CHECK)
+        if where == "View" or (where == "Tree" and getattr(ctx, "kind", None) == "feature"):
+            _anchor_seen[where] = list(keys)  # el último de cada lado mientras no se decide
+            compat_check.use(CHECK)
     except Exception:
         pass
 

@@ -55,6 +55,14 @@ def prueba():
     assert not any("Label" in s for s in trampa2), "falsa alarma con una propiedad pública: %s" % sorted(trampa2)
     # una constante CHECK sin register() no cuenta como chequeo registrado
     assert "panel_tareas" in v.claves_registradas() and "accept_t" not in v.claves_registradas()
+    # un uso más de una señal ya anotada en la deuda es un enganche nuevo; uno menos pide bajar la cuenta
+    assert v.senales_contadas('a = "Gui::TreeWidget"\nb = "Gui::TreeWidget"\n')["clase:Gui::TreeWidget"] == 2
+    nuevas, sobrantes, _k = v.comparar({"x.py": {"clase:Gui::Algo": 2}},
+                                       {"con_chequeo": {}, "deuda": {"x.py": {"clase:Gui::Algo": 1}}})
+    assert nuevas and not sobrantes, "no vio el segundo uso de una señal de la deuda: %s %s" % (nuevas, sobrantes)
+    nuevas, sobrantes, _k = v.comparar({"x.py": {"clase:Gui::Algo": 1}},
+                                       {"con_chequeo": {}, "deuda": {"x.py": {"clase:Gui::Algo": 2}}})
+    assert sobrantes and not nuevas, "no pidió bajar la cuenta de la deuda: %s %s" % (nuevas, sobrantes)
 
 
 from _base import ejecutar  # noqa: E402
