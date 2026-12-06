@@ -25,7 +25,12 @@ TASK_VIEW_CLASS = "Gui::TaskView::TaskView"
 TASK_PANEL_CLASS = "Gui::TaskView::TaskPanel"
 TASK_EDIT_CONTROL = "TaskEditControl"  # los botones de abajo del panel (Gui::TaskView::TaskEditControl)
 TREE_CLASS = "Gui::TreeWidget"
-VIEW3D_CLASS = "Gui::View3DInventor"
+TREE_PANEL_CLASS = "Gui::TreePanel"  # el árbol con su buscador
+TREE_VIEW_CLASS = "Gui::DocumentObjectTreeView"
+VIEW3D_CLASS = "Gui::View3DInventor"  # la ventana de la vista 3D (también es el tipo de mdiViewsOfType)
+VIEWER_CLASS = "Gui::View3DInventorViewer"  # el visor de adentro (su hijo es el widget donde se dibuja)
+MDI_VIEW_CLASS = "Gui::MDIView"  # cualquier ventana de documento (vista 3D, plano, planilla)
+QUANTITY_SPINBOX_CLASS = "Gui::QuantitySpinBox"  # caja de medida con unidades (se crea con UiLoader)
 
 # Comando del clic derecho de FreeCAD antes del cual FreeWorks inserta lo suyo (en 1.1.4 siempre está en el
 # menú del árbol con algo elegido; en 26.3 no: #151)
@@ -193,6 +198,131 @@ def tree_widgets():
         return [t for t in mw.findChildren(QtWidgets.QTreeWidget) if class_name(t) == TREE_CLASS]
     except Exception:
         return []
+
+
+def in_tree_zone(widget):
+    """¿El widget es (o está dentro de) el árbol de FreeCAD, con su panel y su buscador, o la vista 3D?"""
+    zones = (VIEW3D_CLASS, TREE_CLASS, TREE_PANEL_CLASS, TREE_VIEW_CLASS)
+    w = widget
+    while w is not None:
+        if class_name(w) in zones:
+            return True
+        try:
+            w = w.parentWidget()
+        except Exception:
+            return False
+    return False
+
+
+# --- Vista 3D (chequeo "vista3d") -----------------------------------------------------------------------------
+
+
+def views3d(gdoc):
+    """Las vistas 3D de un documento de la interfaz (lista vacía si no hay o si no se pueden pedir)."""
+    if gdoc is None:
+        return []
+    try:
+        return list(gdoc.mdiViewsOfType(VIEW3D_CLASS))
+    except Exception:
+        return []
+
+
+def mdi_views(gdoc):
+    """Todas las ventanas de un documento (vista 3D, planos, planillas)."""
+    if gdoc is None:
+        return []
+    try:
+        return list(gdoc.mdiViewsOfType(MDI_VIEW_CLASS))
+    except Exception:
+        return []
+
+
+def is_view3d(widget):
+    return class_name(widget) == VIEW3D_CLASS
+
+
+def is_viewer(widget):
+    return class_name(widget) == VIEWER_CLASS
+
+
+def in_view3d(widget):
+    """¿El widget es (o está dentro de) una vista 3D?"""
+    w = widget
+    while w is not None:
+        if class_name(w) == VIEW3D_CLASS:
+            return True
+        try:
+            w = w.parentWidget()
+        except Exception:
+            return False
+    return False
+
+
+def is_viewport(widget):
+    """¿Es el widget donde se dibuja la vista 3D (hijo del visor)? El clic sin aceptar sube a sus padres."""
+    try:
+        parent = widget.parentWidget()
+        return parent is not None and class_name(parent) == VIEWER_CLASS
+    except Exception:
+        return False
+
+
+def viewers():
+    """Los visores de las vistas 3D abiertas (Gui::View3DInventorViewer)."""
+    mw = main_window()
+    if mw is None:
+        return []
+    try:
+        return [w for w in mw.findChildren(QtWidgets.QWidget) if class_name(w) == VIEWER_CLASS]
+    except Exception:
+        return []
+
+
+def quantity_box(parent):
+    """Una caja de medida de FreeCAD (Gui::QuantitySpinBox), o None si FreeCAD no la da."""
+    try:
+        return FreeCADGui.UiLoader().createWidget(QUANTITY_SPINBOX_CLASS, parent)
+    except Exception:
+        return None
+
+
+def check_quantity_box():
+    """Chequeo "caja_medida": FreeCAD sigue dando su caja de medida con unidades por nombre de clase."""
+    box = quantity_box(None)
+    try:
+        if box is not None and class_name(box) == QUANTITY_SPINBOX_CLASS and hasattr(box, "lineEdit"):
+            return True
+        return (False, "FreeCAD no da la caja de medida %s" % QUANTITY_SPINBOX_CLASS,
+                "se obtuvo: %s" % (class_name(box) if box is not None else "nada"))
+    finally:
+        if box is not None:
+            try:
+                box.deleteLater()
+            except Exception:
+                pass
+
+
+def check_view3d():
+    """Chequeo "vista3d": con un documento abierto, su vista 3D se reconoce por su tipo y sus clases (ventana y
+    visor). None mientras no haya un documento con vista para mirar."""
+    gdoc = getattr(FreeCADGui, "ActiveDocument", None)
+    mw = main_window()
+    if gdoc is None or mw is None:
+        return None
+    v3 = views3d(gdoc)
+    try:
+        kinds = {class_name(w) for w in mw.findChildren(QtWidgets.QWidget)}
+    except Exception:
+        return None
+    if v3 and VIEW3D_CLASS in kinds and VIEWER_CLASS in kinds:
+        return True
+    if not v3 and not mdi_views(gdoc):
+        return None  # sin ventanas todavía
+    near = sorted(k for k in kinds if "View3D" in k or "Inventor" in k or "Viewer" in k)
+    if not v3 and VIEW3D_CLASS not in kinds and not near:
+        return None  # un documento sin vista 3D (solo un plano o una planilla): esperar otro
+    return (False, "la vista 3D de FreeCAD ya no se reconoce (%s / %s)" % (VIEW3D_CLASS, VIEWER_CLASS),
+            "vistas 3D del documento: %d; clases parecidas en la ventana: %s" % (len(v3), ", ".join(near) or "-"))
 
 
 def widget_kind(widget, depth=5):

@@ -35,6 +35,7 @@ import FreeCAD
 import FreeCADGui
 
 from swui.compat import QtCore, QtGui, QtWidgets
+from swui.fork import fc_internals as fci  # noqa: E402  (fase 6: lo interno de FreeCAD, en un lugar)
 
 PARAMS = "User parameter:BaseApp/Preferences/Mod/SWUI"
 KEY = "OrbitSpeed"
@@ -43,7 +44,7 @@ DEFAULT = 1.5
 CHOICES = (1.0, 1.5, 2.0, 2.5)
 SW_TEXT = "Como SolidWorks"
 NAV_STYLES = ("Gui::SolidWorksNavigationStyle",)  # estilos donde ruedita sin teclas = girar
-VIEW_CLASS = "Gui::View3DInventor"
+VIEW_CLASS = fci.VIEW3D_CLASS
 WB_NAME = "LikeSolidWorksUIWorkbench"
 COMMAND = "SWUI_OrbitSpeed"
 

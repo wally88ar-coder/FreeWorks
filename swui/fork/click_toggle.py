@@ -22,6 +22,7 @@ import FreeCAD
 import FreeCADGui
 
 from swui.compat import QtCore, QtWidgets
+from swui.fork import fc_internals as fci  # noqa: E402  (fase 6: lo interno de FreeCAD, en un lugar)
 
 WB_NAME = "LikeSolidWorksUIWorkbench"
 MOVE_PX = 4
@@ -55,7 +56,7 @@ def _is_viewport(widget):
     """El widget de dibujo de la vista 3D (el clic sin aceptar sube a sus padres: mirar solo este)."""
     try:
         parent = widget.parentWidget()
-        return parent is not None and parent.metaObject().className() == "Gui::View3DInventorViewer"
+        return parent is not None and parent.metaObject().className() == fci.VIEWER_CLASS
     except Exception:
         return False
 
@@ -64,7 +65,7 @@ def _in_view(widget):
     w = widget
     while w is not None:
         try:
-            if w.metaObject().className() == "Gui::View3DInventor":
+            if w.metaObject().className() == fci.VIEW3D_CLASS:
                 return True
         except Exception:
             return False

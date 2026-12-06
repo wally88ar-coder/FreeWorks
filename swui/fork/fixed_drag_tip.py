@@ -16,9 +16,10 @@ import FreeCAD
 import FreeCADGui
 
 from swui.compat import QtCore, QtWidgets
+from swui.fork import fc_internals as fci  # noqa: E402  (fase 6: lo interno de FreeCAD, en un lugar)
 
 TEXT = "El componente seleccionado está fijo. No se puede mover."
-VIEW_CLASS = "Gui::View3DInventor"
+VIEW_CLASS = fci.VIEW3D_CLASS
 ASSEMBLY_VP = "AssemblyGui::ViewProviderAssembly"
 MOVE_MIN_PX = 4.0  # menos que esto es un clic, no un arrastre
 

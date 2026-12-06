@@ -22,6 +22,8 @@ import traceback
 import FreeCAD
 import FreeCADGui
 
+from swui.fork import fc_internals as fci  # noqa: E402  (fase 6: lo interno de FreeCAD, en un lugar)
+
 PARAMS = "User parameter:BaseApp/Preferences/Mod/SWUI"
 KEY = "AlsoSaveStep"
 COMMAND = "SWUI_AlsoSaveStep"
@@ -180,7 +182,7 @@ def _sweep(folder):
 def _shown(name):
     """¿El usuario tiene ese documento en una ventana? (uno abierto oculto no tiene vista)"""
     try:
-        return bool(FreeCADGui.getDocument(name).mdiViewsOfType("Gui::View3DInventor"))
+        return bool(FreeCADGui.getDocument(name).mdiViewsOfType(fci.VIEW3D_CLASS))
     except Exception:
         return False
 

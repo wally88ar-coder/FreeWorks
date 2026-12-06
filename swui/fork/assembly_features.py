@@ -30,6 +30,7 @@ import FreeCAD
 import FreeCADGui
 
 from swui.compat import QtCore, QtWidgets
+from swui.fork import fc_internals as fci  # noqa: E402  (fase 6: lo interno de FreeCAD, en un lugar)
 from swui.fork import safe_ops  # noqa: E402  (#60: cerrar pasos con end_step)
 
 HOLE_CMD = "SWUI_AssemblyHole"
@@ -719,7 +720,7 @@ def edit_redirect(obj):
 def _shown(doc):
     """¿El usuario tiene el documento abierto en una ventana? (no solo cargado como dependencia)"""
     try:
-        return bool(FreeCADGui.getDocument(doc.Name).mdiViewsOfType("Gui::View3DInventor"))
+        return bool(FreeCADGui.getDocument(doc.Name).mdiViewsOfType(fci.VIEW3D_CLASS))
     except Exception:
         return False
 

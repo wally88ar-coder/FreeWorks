@@ -7,7 +7,8 @@ Chequeo de compatibilidad con la versión de FreeCAD (fase 6, paso 2; plan en do
 Cada función de FreeWorks que depende de algo interno de FreeCAD (ver docs/COMPAT_INVENTARIO.md) registra acá
 su chequeo con `register()`: qué usa, qué queda si falla (lo nativo) y una función corta que dice si anda. El
 chequeo corre al arrancar (`when="arranque"`, un rato después de que se arma la ventana) o la primera vez que se
-usa la función (`when="primer_uso"`, la función llama `use(clave)`). Si falla:
+usa la función (`when="primer_uso"`, la función llama `use(clave)`) o con el primer documento abierto
+(`when="documento"`: lo que solo se puede mirar con una vista 3D). Si falla:
   - la función se apaga sola (`enabled(clave)` da False) y queda la herramienta de FreeCAD;
   - avisa UNA vez por versión de FreeCAD, en castellano, sin frenar nada;
   - deja el detalle técnico en el informe (FreeWorks > Compatibilidad con FreeCAD...).
@@ -61,7 +62,7 @@ def register(key, label, depends, fallback, check=None, when="primer_uso", issue
     """
     Registrar el chequeo de una función. `label`: nombre para el usuario ("Panel de relaciones del croquis");
     `depends`: qué usa de FreeCAD por dentro; `fallback`: qué queda si falla; `check`: función sin argumentos
-    (ver arriba); `when`: "arranque" o "primer_uso"; `issue`: ficha de GitHub relacionada ("#157");
+    (ver arriba); `when`: "arranque", "documento" o "primer_uso"; `issue`: ficha de GitHub relacionada ("#157");
     `warn_only`: si falla no se apaga nada por sí mismo (solo avisa; otros chequeos lo pueden mirar con state()).
     Registrar otra vez la misma clave la reemplaza conservando lo ya chequeado.
     """
@@ -300,6 +301,53 @@ def run_startup():
         FreeCAD.Console.PrintLog("[FreeWorks] Aviso de versión:\n%s\n" % traceback.format_exc())
     _state["startup_ms"] = (time.perf_counter() - t0) * 1000.0  # con el aviso incluido
     _state["startup_done"] = True
+    if getattr(FreeCAD, "ActiveDocument", None) is not None:
+        _document_checks_later()  # FreeCAD se abrió con un archivo
+
+
+# --- Con el primer documento abierto ----------------------------------------------------------------------------
+
+
+class _DocWatch:
+    """Avisa cuando se crea o se activa un documento, para los chequeos que necesitan una vista abierta."""
+
+    def slotCreatedDocument(self, _doc):
+        _document_checks_later()
+
+    def slotActivateDocument(self, _doc):
+        _document_checks_later()
+
+
+def _pending_document_checks():
+    return [k for k, e in _registry.items() if e["when"] == "documento" and e["state"] is None]
+
+
+def _document_checks_later():
+    if _state.get("doc_pending") or not _pending_document_checks() or not _gui_up():
+        return
+    _state["doc_pending"] = True
+    try:
+        from swui.compat import QtCore
+
+        QtCore.QTimer.singleShot(1500, run_document_checks)  # que la vista termine de armarse
+    except Exception:
+        _state["doc_pending"] = False
+
+
+def run_document_checks():
+    """Corre los chequeos "documento" que todavía no decidieron. Nunca lanza."""
+    _state["doc_pending"] = False
+    for key in _pending_document_checks():
+        try:
+            run(key)
+        except Exception:
+            pass
+    if not _pending_document_checks() and _state.get("doc_watch") is not None:
+        try:
+            FreeCAD.removeDocumentObserver(_state["doc_watch"])
+        except Exception:
+            pass
+        _state["doc_watch"] = None
 
 
 def startup_ms():
@@ -322,7 +370,8 @@ def report_text(environment=True):
              ""]
     order = {FAIL: 0, ERROR: 1, None: 2, OK: 3}
     for e in sorted(_registry.values(), key=lambda x: (order.get(x["state"], 2), x["key"])):
-        st = e["state"] or ("sin usar todavía" if e["when"] == "primer_uso" else "sin chequear")
+        st = e["state"] or {"primer_uso": "sin usar todavía", "documento": "sin documento abierto todavía"}.get(
+            e["when"], "sin chequear")
         lines.append("[%s] %s (%s)%s" % (st, e["label"], e["key"], " " + e["issue"] if e["issue"] else ""))
         lines.append("    usa: %s" % e["depends"])
         lines.append("    si falla: %s" % e["fallback"])
@@ -456,6 +505,15 @@ def _register_base():
              "los paneles de FreeWorks dentro del croquis quedan apagados (se usan los de FreeCAD) y la esquina de "
              "confirmación puede no mostrarse", check=_check_task_view, when="arranque", issue="#157",
              warn_only=True)
+    from swui.fork import fc_internals as fci
+
+    register("vista3d", "Funciones de FreeWorks en la vista 3D",
+             "las clases Gui::View3DInventor y Gui::View3DInventorViewer de la vista 3D de FreeCAD",
+             "lo que FreeWorks agrega en la vista 3D (cotas con doble clic, clic para elegir y soltar, teclas de "
+             "vista, barra de vista, deshacer por vista...) puede no andar; la vista de FreeCAD sigue igual",
+             check=fci.check_view3d, when="documento", warn_only=True)
+    register("caja_medida", "Caja del largo en el croquis 3D", "la caja de medida Gui::QuantitySpinBox de FreeCAD",
+             "una caja de texto simple para el largo", check=fci.check_quantity_box, when="arranque")
 
 
 def install():
@@ -477,4 +535,10 @@ def install():
         timer.timeout.connect(run_startup)
         timer.start()
         _state["timer"] = timer
+    if _gui_up() and _state.get("doc_watch") is None:
+        try:
+            _state["doc_watch"] = _DocWatch()
+            FreeCAD.addDocumentObserver(_state["doc_watch"])
+        except Exception:
+            _state["doc_watch"] = None
     _state["install_ms"] = (time.perf_counter() - t0) * 1000.0

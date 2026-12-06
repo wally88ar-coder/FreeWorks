@@ -22,6 +22,8 @@ import traceback
 import FreeCAD
 import FreeCADGui
 
+from swui.fork import fc_internals as fci  # noqa: E402  (fase 6: lo interno de FreeCAD, en un lugar)
+
 
 ITEM_DATA = "application/x-qabstractitemmodeldatalist"  # lo que arrastra el árbol (no un archivo)
 
@@ -88,7 +90,7 @@ def reorder(feature, target, before):
 def _tree_of(viewport):
     try:
         tree = viewport.parent()
-        return tree if tree is not None and tree.metaObject().className() == "Gui::TreeWidget" else None
+        return tree if tree is not None and tree.metaObject().className() == fci.TREE_CLASS else None
     except Exception:
         return None
 

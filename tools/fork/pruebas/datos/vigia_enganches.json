@@ -2,10 +2,15 @@
  "_que": "Prueba vigía (fase 6): señales de enganche interno aceptadas. con_chequeo: módulo -> {señal: clave de compat_check}; deuda: módulo -> {señal: veces que aparece} todavía sin chequeo (el paso 3 las pasa a con_chequeo). Ver tools/fork/pruebas/vigia_comun.py.",
  "con_chequeo": {
   "fork/fc_internals.py": {
+   "clase:Gui::DocumentObjectTreeView": "arbol",
+   "clase:Gui::MDIView": "vista3d",
+   "clase:Gui::QuantitySpinBox": "caja_medida",
    "clase:Gui::TaskView::TaskPanel": "panel_tareas",
    "clase:Gui::TaskView::TaskView": "panel_tareas_vista",
+   "clase:Gui::TreePanel": "arbol",
    "clase:Gui::TreeWidget": "arbol",
-   "clase:Gui::View3DInventor": "ancla_menu",
+   "clase:Gui::View3DInventor": "vista3d",
+   "clase:Gui::View3DInventorViewer": "vista3d",
    "nombre:TaskEditControl": "esquina_croquis"
   },
   "sketch_relations.py": {
@@ -57,18 +62,10 @@
   "fork/asm_reference.py": {
    "import:UtilsAssembly": 1
   },
-  "fork/assembly_features.py": {
-   "clase:Gui::View3DInventor": 1
-  },
-  "fork/click_toggle.py": {
-   "clase:Gui::View3DInventor": 1,
-   "clase:Gui::View3DInventorViewer": 1
-  },
   "fork/component_patterns.py": {
    "import:UtilsAssembly": 1
   },
   "fork/confirm_corner.py": {
-   "clase:Gui::View3DInventor": 1,
    "pref:User parameter:BaseApp/Preferences/Document": 1,
    "pref:User parameter:BaseApp/Preferences/NaviCube": 1,
    "pref:User parameter:BaseApp/Preferences/View": 1
@@ -76,23 +73,11 @@
   "fork/dress_up_panel.py": {
    "pref:User parameter:BaseApp/Preferences/Mod/PartDesign/Preview": 1
   },
-  "fork/edit_context.py": {
-   "clase:Gui::View3DInventor": 3
-  },
-  "fork/edit_part.py": {
-   "clase:Gui::View3DInventor": 1
-  },
   "fork/es_texts.py": {
    "import:CommandInsertLink": 1,
    "pref:User parameter:BaseApp/Preferences/Mod/Assembly": 1,
    "reemplaza:cls.decrement_counter": 1,
    "reemplaza:cls.increment_counter": 1
-  },
-  "fork/esc_deselect.py": {
-   "clase:Gui::DocumentObjectTreeView": 1,
-   "clase:Gui::TreePanel": 1,
-   "clase:Gui::TreeWidget": 1,
-   "clase:Gui::View3DInventor": 1
   },
   "fork/first_run.py": {
    "pref:User parameter:BaseApp/MainWindow/Toolbars": 1,
@@ -101,14 +86,7 @@
    "pref:User parameter:BaseApp/Preferences/Mod/Sketcher": 1
   },
   "fork/fixed_drag_tip.py": {
-   "clase:AssemblyGui::ViewProviderAssembly": 1,
-   "clase:Gui::View3DInventor": 1
-  },
-  "fork/flyout_tree.py": {
-   "clase:Gui::View3DInventor": 1
-  },
-  "fork/frameless.py": {
-   "clase:Gui::View3DInventor": 1
+   "clase:AssemblyGui::ViewProviderAssembly": 1
   },
   "fork/ia/herramientas/ensamblaje.py": {
    "import:CommandCreateJoint": 1
@@ -117,9 +95,7 @@
    "clase:Gui::TaskView::TaskView": 1
   },
   "fork/instant_dims.py": {
-   "clase:AssemblyGui::ViewProviderAssembly": 1,
-   "clase:Gui::TreeWidget": 1,
-   "clase:Gui::View3DInventor": 3
+   "clase:AssemblyGui::ViewProviderAssembly": 1
   },
   "fork/look_sw.py": {
    "pref:User parameter:BaseApp/Preferences/Mod/Sketcher/View": 1
@@ -132,9 +108,6 @@
   "fork/mates_sw.py": {
    "import:JointObject": 1,
    "import:UtilsAssembly": 1
-  },
-  "fork/mates_tree.py": {
-   "clase:Gui::TreeWidget": 1
   },
   "fork/menus_sw.py": {
    "import:PartDesign.InvoluteGearFeature": 1,
@@ -157,7 +130,6 @@
   },
   "fork/orbit_speed.py": {
    "clase:Gui::SolidWorksNavigationStyle": 1,
-   "clase:Gui::View3DInventor": 1,
    "pref:User parameter:BaseApp/Preferences/View": 1
   },
   "fork/panel_sw.py": {
@@ -174,40 +146,13 @@
    "import:SheetMetalBaseCmd": 1,
    "import:SheetMetalCmd": 1
   },
-  "fork/sketch3d_panel.py": {
-   "clase:Gui::QuantitySpinBox": 1,
-   "clase:Gui::TreeWidget": 1,
-   "clase:Gui::View3DInventorViewer": 1
-  },
-  "fork/sketch_entities.py": {
-   "clase:Gui::View3DInventor": 1
-  },
   "fork/sketch_model_edges.py": {
-   "clase:Gui::View3DInventor": 1,
    "pref:User parameter:BaseApp/Preferences/View": 1
   },
   "fork/step_copy.py": {
-   "clase:Gui::View3DInventor": 1,
    "import:ImportGui": 1
   },
-  "fork/tree_drag.py": {
-   "clase:Gui::TreeWidget": 1
-  },
-  "fork/tree_overlay.py": {
-   "clase:Gui::TreeWidget": 1
-  },
-  "fork/tree_strip.py": {
-   "clase:Gui::TreeWidget": 1
-  },
-  "fork/undo_route.py": {
-   "clase:Gui::MDIView": 1,
-   "clase:Gui::View3DInventor": 1
-  },
-  "fork/view_bar.py": {
-   "clase:Gui::View3DInventorViewer": 1
-  },
   "fork/view_keys.py": {
-   "clase:Gui::View3DInventor": 1,
    "pref:User parameter:BaseApp/Preferences/View": 1
   },
   "i18n.py": {

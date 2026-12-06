@@ -41,9 +41,10 @@ import FreeCAD
 import FreeCADGui
 
 from swui.compat import QtCore, QtGui, QtWidgets
+from swui.fork import fc_internals as fci  # noqa: E402  (fase 6: lo interno de FreeCAD, en un lugar)
 from swui.fork import safe_ops  # noqa: E402  (#60: cerrar pasos con end_step)
 
-VIEW_CLASS = "Gui::View3DInventor"
+VIEW_CLASS = fci.VIEW3D_CLASS
 WB_NAME = "LikeSolidWorksUIWorkbench"
 SKETCH = "Sketcher::SketchObject"
 NATIVE_FROM = 26

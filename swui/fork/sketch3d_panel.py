@@ -32,6 +32,8 @@ import FreeCAD
 import FreeCADGui
 
 from swui.compat import QtCore, QtGui, QtWidgets
+from swui.fork import compat_check  # noqa: E402
+from swui.fork import fc_internals as fci  # noqa: E402  (fase 6: lo interno de FreeCAD, en un lugar)
 from swui.fork import sketch3d as s3
 from swui.fork import safe_ops  # noqa: E402  (#60: cerrar pasos con end_step)
 
@@ -92,7 +94,7 @@ def _view():
 def _is_viewport(widget):
     try:
         parent = widget.parentWidget()
-        return parent is not None and parent.metaObject().className() == "Gui::View3DInventorViewer"
+        return parent is not None and parent.metaObject().className() == fci.VIEWER_CLASS
     except Exception:
         return False
 
@@ -297,10 +299,7 @@ class _LengthBox:
                 break
         if viewer is None:
             return None
-        try:
-            box = FreeCADGui.UiLoader().createWidget("Gui::QuantitySpinBox", viewer)
-        except Exception:
-            box = None
+        box = fci.quantity_box(viewer) if compat_check.enabled("caja_medida") else None
         if box is None:
             box = QtWidgets.QLineEdit(viewer)
         box.setObjectName("SWUI_Sketch3DLength")
@@ -1191,7 +1190,7 @@ class _Watch(QtCore.QObject):
                     return True
                 return False
             parent = obj.parentWidget()
-            if parent is not None and parent.metaObject().className() == "Gui::TreeWidget":
+            if parent is not None and parent.metaObject().className() == fci.TREE_CLASS:
                 QtCore.QTimer.singleShot(0, _tree_double)
         except Exception:
             FreeCAD.Console.PrintLog("[SWUI fork] Croquis 3D (doble clic):\n%s\n" % traceback.format_exc())

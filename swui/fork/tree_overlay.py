@@ -30,9 +30,10 @@ import FreeCAD
 import FreeCADGui
 
 from swui.compat import QtCore, QtGui, QtWidgets
+from swui.fork import fc_internals as fci  # noqa: E402  (fase 6: lo interno de FreeCAD, en un lugar)
 from swui.fork import safe_ops
 
-TREE_CLASS = "Gui::TreeWidget"
+TREE_CLASS = fci.TREE_CLASS
 GREY = (247, 247, 247, 165)  # fondo del panel (look_sw), semitransparente: atenúa el renglón
 BAR_FILL = "#f2c200"
 BAR_LINE = "#6b5600"

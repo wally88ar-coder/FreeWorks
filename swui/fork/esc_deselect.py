@@ -26,9 +26,9 @@ import FreeCAD
 import FreeCADGui
 
 from swui.compat import QtCore, QtWidgets
+from swui.fork import fc_internals as fci  # noqa: E402  (fase 6: lo interno de FreeCAD, en un lugar)
 
 WB_NAME = "LikeSolidWorksUIWorkbench"
-_ZONES = ("Gui::View3DInventor", "Gui::TreeWidget", "Gui::TreePanel", "Gui::DocumentObjectTreeView")
 
 _state = {"filter": None}
 
@@ -39,15 +39,7 @@ def deselect():
 
 
 def _in_zone(widget):
-    w = widget
-    while w is not None:
-        try:
-            if w.metaObject().className() in _ZONES:
-                return True
-        except Exception:
-            return False
-        w = w.parentWidget()
-    return False
+    return fci.in_tree_zone(widget)
 
 
 def _busy():

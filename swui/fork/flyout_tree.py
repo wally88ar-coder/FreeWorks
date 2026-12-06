@@ -19,8 +19,9 @@ import FreeCAD
 import FreeCADGui
 
 from swui.compat import QtCore, QtWidgets
+from swui.fork import fc_internals as fci  # noqa: E402  (fase 6: lo interno de FreeCAD, en un lugar)
 
-VIEW_CLASS = "Gui::View3DInventor"
+VIEW_CLASS = fci.VIEW3D_CLASS
 QSS = ("QTreeWidget { background: rgba(247,247,247,225); border: 1px solid #C8C8C8; }"
        "QTreeWidget::item:hover { color: #ff8000; }")
 WIDTH = 230

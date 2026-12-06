@@ -31,6 +31,8 @@ import traceback
 import FreeCAD
 import FreeCADGui
 
+from swui.fork import fc_internals as fci  # noqa: E402  (fase 6: lo interno de FreeCAD, en un lugar)
+
 Context = collections.namedtuple("Context", "asm link prefix part pdoc")
 
 
@@ -725,7 +727,7 @@ def _part_windows(doc):
         return []
     out = []
     try:
-        views = gdoc.mdiViewsOfType("Gui::View3DInventor")
+        views = gdoc.mdiViewsOfType(fci.VIEW3D_CLASS)
     except Exception:
         return []
     for sub in area.subWindowList():
@@ -788,7 +790,7 @@ def _after_sketch_open(ctx, sketch, windows_before, camera=None):
                 return
             aside()
             gasm = FreeCADGui.getDocument(asm_name)
-            views = gasm.mdiViewsOfType("Gui::View3DInventor") if gasm is not None else []
+            views = gasm.mdiViewsOfType(fci.VIEW3D_CLASS) if gasm is not None else []
             if not views:
                 _stop()
                 return
@@ -934,7 +936,7 @@ def _look_at_sketch(asm_name, sketch):
     gasm = FreeCADGui.getDocument(asm_name)
     if ctx is None or gasm is None:
         return
-    views = gasm.mdiViewsOfType("Gui::View3DInventor")
+    views = gasm.mdiViewsOfType(fci.VIEW3D_CLASS)
     if not views:
         return
     view = gasm.activeView() if gasm.activeView() in views else views[0]

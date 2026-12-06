@@ -29,8 +29,9 @@ import FreeCAD
 import FreeCADGui
 
 from swui.compat import QtCore, QtGui, QtWidgets
+from swui.fork import fc_internals as fci  # noqa: E402  (fase 6: lo interno de FreeCAD, en un lugar)
 
-VIEW_CLASS = "Gui::View3DInventor"
+VIEW_CLASS = fci.VIEW3D_CLASS
 WB_NAME = "LikeSolidWorksUIWorkbench"
 UNDEF = -2000  # Sketcher::GeoEnum::GeoUndef
 LINE_COLOR = (0.15, 0.15, 0.15)
@@ -309,7 +310,7 @@ def _doc_of_view(view):
         target = view.graphicsView().viewport()
         for name in FreeCAD.listDocuments():
             gdoc = FreeCADGui.getDocument(name)
-            for v in (gdoc.mdiViewsOfType("Gui::View3DInventor") if gdoc is not None else []):
+            for v in (gdoc.mdiViewsOfType(fci.VIEW3D_CLASS) if gdoc is not None else []):
                 if v.graphicsView().viewport() == target:
                     return name
     except Exception:
@@ -679,7 +680,7 @@ def _view_of(viewport):
     try:
         for name in FreeCAD.listDocuments():
             gdoc = FreeCADGui.getDocument(name)
-            for v in (gdoc.mdiViewsOfType("Gui::View3DInventor") if gdoc is not None else []):
+            for v in (gdoc.mdiViewsOfType(fci.VIEW3D_CLASS) if gdoc is not None else []):
                 if v.graphicsView().viewport() == viewport:
                     return v
     except Exception:
@@ -825,7 +826,7 @@ def _attach():
                     vp.setProperty("swui_dims", True)
                     vp.installEventFilter(_filters["view"])
         for tree in mw.findChildren(QtWidgets.QTreeWidget):
-            if tree.metaObject().className() == "Gui::TreeWidget" and not tree.viewport().property("swui_dims"):
+            if tree.metaObject().className() == fci.TREE_CLASS and not tree.viewport().property("swui_dims"):
                 tree.viewport().setProperty("swui_dims", True)
                 tree.viewport().installEventFilter(_filters["tree"])
     except Exception:

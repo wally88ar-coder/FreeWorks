@@ -34,6 +34,8 @@ import traceback
 import FreeCAD
 import FreeCADGui
 
+from swui.fork import fc_internals as fci  # noqa: E402  (fase 6: lo interno de FreeCAD, en un lugar)
+
 PARAMS = "User parameter:BaseApp/Preferences/Mod/SWUI"
 KEY = "ConfirmationCorner"
 COMMAND = "SWUI_ConfirmationCorner"
@@ -570,7 +572,7 @@ def _front_view_widget(name=None):
     if gd is None:
         return None
     try:
-        views = gd.mdiViewsOfType("Gui::View3DInventor")
+        views = gd.mdiViewsOfType(fci.VIEW3D_CLASS)
         view = gd.activeView() if gd.activeView() in views else (views[0] if views else None)
         return view.graphicsView().viewport() if view is not None else None
     except Exception:

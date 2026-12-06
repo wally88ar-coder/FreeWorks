@@ -38,10 +38,11 @@ import FreeCAD
 import FreeCADGui
 
 from swui.compat import QtCore, QtGui, QtWidgets
+from swui.fork import fc_internals as fci  # noqa: E402  (fase 6: lo interno de FreeCAD, en un lugar)
 
 COMMAND = "SWUI_NormalTo"
 FIT_COMMAND = "SWUI_FitAll"
-VIEW_CLASS = "Gui::View3DInventor"
+VIEW_CLASS = fci.VIEW3D_CLASS
 FIT_MESSAGE = "ViewFit"  # mensaje de Std_ViewFitAll a la vista (3D u hoja de dibujo)
 VIEW_PARAMS = "User parameter:BaseApp/Preferences/View"
 ANIMATIONS = "UseNavigationAnimations"

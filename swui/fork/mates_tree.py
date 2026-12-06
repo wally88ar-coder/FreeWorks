@@ -40,8 +40,9 @@ import FreeCAD
 import FreeCADGui
 
 from swui.compat import QtCore, QtGui, QtWidgets
+from swui.fork import fc_internals as fci  # noqa: E402  (fase 6: lo interno de FreeCAD, en un lugar)
 
-TREE_CLASS = "Gui::TreeWidget"
+TREE_CLASS = fci.TREE_CLASS
 DOCUMENT_TYPE = 1000  # TreeWidget::DocumentType en FreeCAD 1.1.4 (QTreeWidgetItem::UserType)
 OBJECT_TYPE = 1001  # TreeWidget::ObjectType
 USER_TYPE = 1000  # QTreeWidgetItem::UserType (valor fijo de Qt)

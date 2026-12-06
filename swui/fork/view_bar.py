@@ -22,6 +22,7 @@ import FreeCAD
 import FreeCADGui
 
 from swui.compat import QtCore, QtGui, QtWidgets
+from swui.fork import fc_internals as fci  # noqa: E402  (fase 6: lo interno de FreeCAD, en un lugar)
 
 OBJECT_NAME = "SWUI_ViewBar"
 TOP = 4  # px desde arriba de la vista
@@ -157,7 +158,7 @@ def _hosts():
     try:
         mw = FreeCADGui.getMainWindow()
         for w in mw.findChildren(QtWidgets.QWidget):
-            if w.metaObject().className() == "Gui::View3DInventorViewer":
+            if w.metaObject().className() == fci.VIEWER_CLASS:
                 out.append(w)
     except Exception:
         pass

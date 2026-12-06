@@ -2,9 +2,11 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 # SPDX-FileCopyrightText: 2026 wally88ar-coder
 QUE = """Chequeo de compatibilidad en FreeCAD 1.1.4 de verdad (fase 6, paso 2):
-1) al arrancar: sin aviso de versión (1.1.4 está probada), los chequeos de arranque (árbol, panel de Tareas) dan
+1) al arrancar: sin aviso de versión (1.1.4 está probada), los chequeos de arranque (árbol, panel de Tareas, caja de
+   medida) dan
    "anda" y entre instalar el marco y correrlos tardan menos de 1 s; ningún aviso en pantalla;
-2) primer uso: con un croquis abierto, el panel de relaciones sale DENTRO de Tareas (sin el panel suelto
+2) con el primer documento abierto, el chequeo de la vista 3D da "anda" (antes no decide); primer uso: con un
+   croquis abierto, el panel de relaciones sale DENTRO de Tareas (sin el panel suelto
    "Beziehungen"), Mover entidades abre su panel dentro de Tareas, la esquina muestra Salir/Cancelar croquis y
    el clic derecho del árbol sobre una operación es el estilo SW: los tres chequeos dan "anda" (el del ancla
    decide recién después de ver la vista 3D y el árbol);
@@ -70,10 +72,11 @@ def prueba():
     assert demora < 1000, "el chequeo agrega %.0f ms al arranque" % demora
     assert cc.freecad_version() == "1.1.4" and cc.version_tested(), "versión %r" % cc.freecad_version()
     assert not cc.version_warning_due(), "en 1.1.4 pide el aviso de versión"
-    for clave in ("arbol", "panel_tareas_vista"):
+    for clave in ("arbol", "panel_tareas_vista", "caja_medida"):
         assert cc.state(clave) == cc.OK, "%s: %s (%s)" % (clave, cc.state(clave), cc.entry(clave))
     assert not _visibles("SWUI_CompatNotice"), "salió un aviso al arrancar en 1.1.4"
-    for clave in ("panel_tareas", "esquina_croquis", "ancla_menu"):
+    assert cc.state("vista3d") is None, "vista3d decidió sin documento: %s" % cc.entry("vista3d")
+    for clave in ("panel_tareas", "esquina_croquis", "ancla_menu", "vista3d"):
         assert cc.entry(clave) is not None, "no se registró el chequeo %s" % clave
 
     # comandos nativos que nombra FreeWorks: están en este FreeCAD
@@ -86,6 +89,11 @@ def prueba():
     FreeCADGui.ActiveDocument.ActiveView.viewIsometric()
     FreeCADGui.SendMsgToActiveView("ViewFit")
     yield 600
+    for _i in range(20):  # el chequeo de la vista 3D corre un rato después de abrir el documento
+        if cc.state("vista3d") is not None:
+            break
+        yield 250
+    assert cc.state("vista3d") == cc.OK, "vista3d: %s" % cc.entry("vista3d")
     sk = body.newObject("Sketcher::SketchObject", "CroquisPrueba")
     sk.AttachmentSupport = [(body.Origin.OriginFeatures[3], "")]
     sk.MapMode = "FlatFace"

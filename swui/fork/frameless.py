@@ -29,6 +29,7 @@ import FreeCAD
 import FreeCADGui
 
 from swui.compat import QtCore, QtWidgets
+from swui.fork import fc_internals as fci  # noqa: E402  (fase 6: lo interno de FreeCAD, en un lugar)
 
 OBJECT_NAME = "SWUI_WindowButtons"
 BUTTON_W = 40
@@ -66,7 +67,7 @@ def front_document():
     for name in FreeCAD.listDocuments():
         gd = FreeCADGui.getDocument(name)
         try:
-            views = gd.mdiViewsOfType("Gui::View3DInventor")
+            views = gd.mdiViewsOfType(fci.VIEW3D_CLASS)
         except Exception:
             continue
         for v in views:

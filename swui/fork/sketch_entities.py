@@ -29,6 +29,7 @@ import FreeCAD
 import FreeCADGui
 
 from swui.compat import QtCore, QtGui, QtWidgets
+from swui.fork import fc_internals as fci  # noqa: E402  (fase 6: lo interno de FreeCAD, en un lugar)
 from swui.fork import safe_ops  # noqa: E402  (#60: cerrar pasos con end_step)
 
 WB_NAME = "LikeSolidWorksUIWorkbench"
@@ -931,7 +932,7 @@ def _viewports():
         mdi = FreeCADGui.getMainWindow().findChild(QtWidgets.QMdiArea)
         for sub in mdi.subWindowList():
             view = sub.widget()
-            if view is None or view.metaObject().className() != "Gui::View3DInventor":
+            if view is None or view.metaObject().className() != fci.VIEW3D_CLASS:
                 continue
             for gv in view.findChildren(QtWidgets.QGraphicsView):
                 out.append(gv.viewport())

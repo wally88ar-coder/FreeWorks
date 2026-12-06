@@ -25,6 +25,8 @@ import traceback
 import FreeCAD
 import FreeCADGui
 
+from swui.fork import fc_internals as fci  # noqa: E402  (fase 6: lo interno de FreeCAD, en un lugar)
+
 _filter = None
 _state = {"routing": False}
 
@@ -79,13 +81,13 @@ def step(doc_name, undo=True):
     documento deshacían otro paso cada uno (revisión del 21/11). Sin vista 3D, en ese documento solo."""
     msg = "Undo" if undo else "Redo"
     gdoc = FreeCADGui.getDocument(doc_name)
-    views = gdoc.mdiViewsOfType("Gui::View3DInventor") if gdoc is not None else []
+    views = gdoc.mdiViewsOfType(fci.VIEW3D_CLASS) if gdoc is not None else []
     if views:
         view = views[0]
         if hasattr(view, "sendMessage"):
             view.sendMessage(msg)
             return "vista"
-        if len(gdoc.mdiViewsOfType("Gui::MDIView")) == 1:
+        if len(gdoc.mdiViewsOfType(fci.MDI_VIEW_CLASS)) == 1:
             gdoc.sendMsgToViews(msg)
             return "vista"
         return _step_active(view, msg)

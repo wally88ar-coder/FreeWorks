@@ -27,6 +27,8 @@ import traceback
 import FreeCAD
 import FreeCADGui
 
+from swui.fork import fc_internals as fci  # noqa: E402  (fase 6: lo interno de FreeCAD, en un lugar)
+
 EDIT_PART = "SWUI_EditPart"
 EDIT_FEATURE = "SWUI_EditPartFeature"
 EDIT_SKETCH = "SWUI_EditPartSketch"
@@ -91,7 +93,7 @@ def _assembly(link):
 
 def _view(doc):
     gdoc = FreeCADGui.getDocument(doc.Name)
-    for v in gdoc.mdiViewsOfType("Gui::View3DInventor"):
+    for v in gdoc.mdiViewsOfType(fci.VIEW3D_CLASS):
         return v
     view = gdoc.ActiveView
     if view is None or not hasattr(view, "setActiveObject"):

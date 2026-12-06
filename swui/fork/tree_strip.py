@@ -22,6 +22,7 @@ import FreeCAD
 import FreeCADGui
 
 from swui.compat import QtCore, QtGui, QtWidgets
+from swui.fork import fc_internals as fci  # noqa: E402  (fase 6: lo interno de FreeCAD, en un lugar)
 
 STRIP_NAME = "SWUI_TreeStrip"
 POLL_MS = 1000
@@ -211,7 +212,7 @@ def _tree_box(mw):
         if dock.objectName() != "Model":
             continue
         for tree in dock.findChildren(QtWidgets.QTreeWidget):
-            if tree.metaObject().className() != "Gui::TreeWidget" and "TreeWidget" not in tree.metaObject().className():
+            if fci.class_name(tree) != fci.TREE_CLASS and "TreeWidget" not in fci.class_name(tree):
                 continue
             parent = tree.parentWidget()
             box = parent.layout() if parent is not None else None
