@@ -200,6 +200,95 @@ def _path_active(root):
         root.setProperty("swui_path_armed", True)
 
 
+# --- Chequeo de compatibilidad (fase 6): ¿siguen estando los paneles y campos que se renombran? ------------------
+
+CHECK = "textos_paneles"
+# tipo del objeto en edición -> panel de FreeCAD que abre (en 1.1.4); sus campos están en las tablas de este
+# módulo o en las de swui/feature_terms.py (del original, que se chequea desde acá)
+EXPECT = {
+    "PartDesign::Pad": "PartDesignGui::TaskPadPocketParameters",
+    "PartDesign::Pocket": "PartDesignGui::TaskPadPocketParameters",
+    "PartDesign::Revolution": "PartDesignGui::TaskRevolutionParameters",
+    "PartDesign::Groove": "PartDesignGui::TaskRevolutionParameters",
+    "PartDesign::AdditivePipe": "PartDesignGui::TaskPipeParameters",
+    "PartDesign::SubtractivePipe": "PartDesignGui::TaskPipeParameters",
+    "PartDesign::AdditiveHelix": "PartDesignGui::TaskHelixParameters",
+    "PartDesign::SubtractiveHelix": "PartDesignGui::TaskHelixParameters",
+    "PartDesign::Plane": "PartGui::TaskAttacher",
+    "PartDesign::Line": "PartGui::TaskAttacher",
+    "PartDesign::Point": "PartGui::TaskAttacher",
+}
+MIN_TICKS = 4  # el panel tarda en armarse: recién después de ~1,6 s abierto se puede decir que no está
+_seen = {"obj": None, "ticks": 0, "root": "", "found": "", "names": []}
+
+
+def _field_names(root):
+    names = set(DIALOGS.get(root, {}).get("labels", {}))
+    try:
+        from swui import feature_terms as ft
+
+        for spec in ft.SPECS:
+            if spec.get("root") == root:
+                names |= set(spec.get("labels", {}))
+    except Exception:
+        pass
+    return names
+
+
+def _look(mw, obj):
+    """Mira el panel abierto para el chequeo: ¿está la raíz que se espera y alguno de sus campos?"""
+    root = EXPECT.get(getattr(obj, "TypeId", ""))
+    if root is None:
+        return
+    key = (obj.Document.Name, obj.Name)
+    if _seen["obj"] != key:
+        _seen.update(obj=key, ticks=0, root=root, found="", names=[])
+    _seen["ticks"] += 1
+    fields = _field_names(root)
+    for rn in root_names(root):
+        for w in mw.findChildren(QtWidgets.QWidget, rn):
+            if any(w.findChildren(QtWidgets.QWidget, f) for f in fields):
+                _seen["found"] = "campos"
+                return
+            _seen["found"] = "raíz sin campos"
+    if _seen["ticks"] >= MIN_TICKS:
+        import re
+
+        pat = re.compile(r"^(PartDesignGui|PartGui|TechDrawGui)(::|__)Task")
+        _seen["names"] = sorted({w.objectName() for w in mw.findChildren(QtWidgets.QWidget)
+                                 if pat.match(w.objectName() or "")})
+
+
+def _check_panels():
+    if not _seen["root"]:
+        return None
+    if _seen["found"] == "campos":
+        return True
+    if _seen["ticks"] < MIN_TICKS:
+        return None
+    what = "sus campos" if _seen["found"] else "el panel"
+    return (False, "al editar %s no se encontró %s (%s)" % (_seen["obj"][1], what, _seen["root"]),
+            "paneles de FreeCAD a la vista: %s" % (", ".join(_seen["names"]) or "-"))
+
+
+def register_check():
+    from swui.fork import compat_check
+
+    compat_check.register(CHECK, "Términos de SW en los paneles de FreeCAD",
+                          "los paneles de FreeCAD (Extruir, Revolución, Barrido, Hélice, Plano...) por el nombre de su "
+                          "clase y de sus campos",
+                          "los textos de FreeCAD (en castellano, sin los términos de SW)", check=_check_panels,
+                          issue="#154", warn_only=True)
+
+
+def _in_edit():
+    try:
+        vp = FreeCADGui.ActiveDocument.getInEdit()
+        return vp.Object if vp is not None else None
+    except Exception:
+        return None
+
+
 def tick():
     try:
         if FreeCADGui.activeWorkbench().name() != WB_NAME or not FreeCADGui.Control.activeDialog():
@@ -208,6 +297,13 @@ def tick():
         return
     try:
         mw = FreeCADGui.getMainWindow()
+        from swui.fork import compat_check
+
+        if compat_check.state(CHECK) is None:
+            obj = _in_edit()
+            if obj is not None and obj.TypeId in EXPECT:
+                _look(mw, obj)
+                compat_check.use(CHECK)
         translate_headers(mw)
         for name, spec in DIALOGS.items():
             for root_name in root_names(name):
@@ -243,6 +339,7 @@ def add_tree_names():
 
 def install():
     global _timer
+    register_check()
     add_tree_names()
     if _timer is None:
         _timer = QtCore.QTimer()

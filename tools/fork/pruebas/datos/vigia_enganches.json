@@ -1,6 +1,10 @@
 {
  "_que": "Prueba vigía (fase 6): señales de enganche interno aceptadas. con_chequeo: módulo -> {señal: clave de compat_check}; deuda: módulo -> {señal: veces que aparece} todavía sin chequeo (el paso 3 las pasa a con_chequeo). Ver tools/fork/pruebas/vigia_comun.py.",
  "con_chequeo": {
+  "feature_terms.py": {
+   "clase:PartDesignGui::TaskPadPocketParameters": "textos_paneles",
+   "clase:PartDesignGui::TaskRevolutionParameters": "textos_paneles"
+  },
   "fork/fc_internals.py": {
    "clase:Gui::DocumentObjectTreeView": "arbol",
    "clase:Gui::MDIView": "vista3d",
@@ -12,6 +16,16 @@
    "clase:Gui::View3DInventor": "vista3d",
    "clase:Gui::View3DInventorViewer": "vista3d",
    "nombre:TaskEditControl": "esquina_croquis"
+  },
+  "fork/native_terms.py": {
+   "clase:PartDesignGui::TaskHelixParameters": "textos_paneles",
+   "clase:PartDesignGui::TaskPadPocketParameters": "textos_paneles",
+   "clase:PartDesignGui::TaskPipeOrientation": "textos_paneles",
+   "clase:PartDesignGui::TaskPipeParameters": "textos_paneles",
+   "clase:PartDesignGui::TaskPipeScaling": "textos_paneles",
+   "clase:PartDesignGui::TaskPreviewParameters": "textos_paneles",
+   "clase:PartDesignGui::TaskRevolutionParameters": "textos_paneles",
+   "clase:PartGui::TaskAttacher": "textos_paneles"
   },
   "sketch_relations.py": {
    "clase:Gui::TaskView::TaskPanel": "panel_tareas"
@@ -41,8 +55,6 @@
    "import:TechDrawGui": 1
   },
   "feature_terms.py": {
-   "clase:PartDesignGui::TaskPadPocketParameters": 2,
-   "clase:PartDesignGui::TaskRevolutionParameters": 1,
    "clase:TechDrawGui::TaskBalloon": 1,
    "clase:TechDrawGui::TaskCenterLine": 1,
    "clase:TechDrawGui::TaskComplexSection": 1,
@@ -118,15 +130,6 @@
   "fork/multibody.py": {
    "clase:Gui::TaskView::TaskPanel": 1,
    "clase:PartDesignGui::Task": 1
-  },
-  "fork/native_terms.py": {
-   "clase:PartDesignGui::TaskHelixParameters": 1,
-   "clase:PartDesignGui::TaskPadPocketParameters": 1,
-   "clase:PartDesignGui::TaskPipeOrientation": 1,
-   "clase:PartDesignGui::TaskPipeParameters": 2,
-   "clase:PartDesignGui::TaskPipeScaling": 1,
-   "clase:PartDesignGui::TaskPreviewParameters": 1,
-   "clase:PartGui::TaskAttacher": 1
   },
   "fork/orbit_speed.py": {
    "clase:Gui::SolidWorksNavigationStyle": 1,
