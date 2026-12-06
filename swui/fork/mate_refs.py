@@ -672,12 +672,22 @@ def _recomputing():
     return any(getattr(d, "Recomputing", False) for d in FreeCAD.listDocuments().values())
 
 
+def _on():
+    """Reparar referencias usa el ensamblaje de FreeCAD por dentro (chequeo "ensamblaje_interno"): apagado, nada."""
+    try:
+        from swui.fork import compat_check
+
+        return compat_check.enabled("ensamblaje_interno")
+    except Exception:
+        return True
+
+
 class _Observer:
     def slotChangedObject(self, obj, prop):
         # relación nueva o cambiada a mano: lo elegido ahora es lo bueno. Los cambios que hace
         # FreeCAD solo (nombres de elementos al recalcular una pieza, o '?' si los da por perdidos)
         # no cuentan: esos son justamente los que hay que corregir.
-        if prop not in REFS or _state["busy"] or not is_joint(obj):
+        if prop not in REFS or _state["busy"] or not is_joint(obj) or not _on():
             return
         try:
             if obj.Document.Restoring or FreeCAD.isRestoring() or _recomputing():
@@ -701,7 +711,7 @@ class _Observer:
         # pieza cambió con el ensamblaje cerrado (como SW al abrir el ensamblaje). FreeCAD 1.1.4 no
         # avisa a Python el fin de la carga (slotFinishRestoreDocument no llega): se mira apenas
         # termina de abrir, con la interfaz ya libre.
-        if FreeCAD.GuiUp:
+        if FreeCAD.GuiUp and _on():
             from swui.compat import QtCore
 
             QtCore.QTimer.singleShot(0, lambda n=doc.Name: _after_open(n))

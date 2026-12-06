@@ -1828,7 +1828,7 @@ def _wrap_double_click():
     def doubleClicked(self, vobj, _original=original):
         try:
             joint = vobj.Object
-            if key_of(joint) is not None and _in_swui():
+            if key_of(joint) is not None and _in_swui() and tools_on():  # apagado: el diálogo de FreeCAD
                 # cerrar sin cancelar: cancelar deshacía también lo pendiente de antes (al salir de
                 # un croquis del que dependen piezas, FreeCAD las vuelve a mostrar; cancelando,
                 # quedaban ocultas: visto 2026-10-30 con el croquis de un taladro de ensamblaje)
@@ -1861,7 +1861,7 @@ def _wrap_original_panel():
     original_run, original_suggest = am.run_mate, am.suggest
 
     def run_mate(key, _original=original_run):
-        if key in ORIGINAL_KEYS and _in_swui():
+        if key in ORIGINAL_KEYS and _in_swui() and tools_on():
             start(ORIGINAL_KEYS[key])
             return
         _original(key)

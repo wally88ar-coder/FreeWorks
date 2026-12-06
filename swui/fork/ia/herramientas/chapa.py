@@ -34,6 +34,8 @@ def _folder(doc, carpeta):
 def dxf(documento=None, cuerpo=None, carpeta=None, reemplazar=False):
     from swui.fork import sheet_metal as sm
 
+    if not sm.usable():  # chequeo "chapa_sheetmetal" en falla: la chapa de FreeWorks quedó apagada
+        return ToolResult(success=False, output=sm.OFF_TEXT)
     doc = c.document(documento)
     c.require_free()
     if cuerpo:

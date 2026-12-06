@@ -292,6 +292,8 @@ def _hook_export():
         doc = FreeCAD.ActiveDocument
         if doc is None or sp._is_assembly(doc) or not cf.configured(doc):
             return _original()
+        if not sp._ready_to_start():  # chapa apagada por el chequeo, sin SheetMetal o con un panel abierto
+            return None
         scope = _ask_scope()
         if scope is None:
             return None

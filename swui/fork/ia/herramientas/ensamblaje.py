@@ -118,6 +118,9 @@ def relacion(tipo, referencia1, referencia2, valor=None, documento=None):
 
     from swui.fork import mates_sw
 
+    off = _apagado("Relación de posición")
+    if off is not None:
+        return off
     doc = c.document(documento)
     c.require_free()
     asm = _asm(doc)
@@ -195,12 +198,22 @@ def _unmet(doc, asm, key, refs, value):
     return ""
 
 
+def _apagado(que):
+    """Con el chequeo "ensamblaje_interno" en falla, las herramientas de ensamblaje de FreeWorks quedan apagadas."""
+    from swui.fork import mates_sw
+
+    if mates_sw.tools_on():
+        return None
+    return ToolResult(success=False, output="Con esta versión de FreeCAD, %s de FreeWorks quedó apagado "
+                      "(FreeWorks > Compatibilidad con FreeCAD...): usar las uniones de FreeCAD." % que)
+
+
 def fijar(componente, fijo=True, documento=None):
     from swui.fork import mates_sw
 
-    if not mates_sw.tools_on():
-        return ToolResult(success=False, output="Con esta versión de FreeCAD, Fijar/Flotar de FreeWorks quedó apagado "
-                          "(FreeWorks > Compatibilidad con FreeCAD...): usar la unión Fija de FreeCAD.")
+    off = _apagado("Fijar/Flotar")
+    if off is not None:
+        return off
     doc = c.document(documento)
     c.require_free()
     asm = _asm(doc)
@@ -248,6 +261,9 @@ def matriz_componentes(tipo, componentes, referencia, cantidad, espaciado=None, 
     from swui.fork import component_patterns as cp
     from swui.fork import mates_sw
 
+    off = _apagado("Matriz de componentes")
+    if off is not None:
+        return off
     doc = c.document(documento)
     c.require_free()
     asm = _asm(doc)
@@ -280,6 +296,9 @@ def matriz_componentes(tipo, componentes, referencia, cantidad, espaciado=None, 
 def simetria_componentes(componentes, plano, documento=None):
     from swui.fork import component_patterns as cp
 
+    off = _apagado("Simetría de componentes")
+    if off is not None:
+        return off
     doc = c.document(documento)
     c.require_free()
     asm = _asm(doc)

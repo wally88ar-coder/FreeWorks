@@ -121,7 +121,8 @@
    "import:SheetMetalTools": "chapa_sheetmetal",
    "import:SheetMetalUnfoldCmd": "chapa_sheetmetal",
    "reemplaza:cls.execute": "chapa_sheetmetal",
-   "reemplaza:tools.edges_to_sketch_object": "chapa_sheetmetal"
+   "reemplaza:tools.edges_to_sketch_object": "chapa_sheetmetal",
+   "reemplaza:tools.extract_manually": "chapa_sheetmetal"
   },
   "fork/sheet_panels.py": {
    "import:SheetMetalBaseCmd": "chapa_sheetmetal",

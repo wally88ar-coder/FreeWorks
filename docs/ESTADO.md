@@ -1,6 +1,25 @@
 # Estado del fork
 
-**Fase 6, paso 3 EN CURSO (6/12, el usuario dio el OK): un chequeo para cada enganche de la deuda.**
+**Fase 6, paso 3 HECHO el 6/12 (falta que lo revise el usuario; el paso 4, modo de prueba, NO se empezó).**
+- Qué quedó: la deuda de la vigía bajó de 130 usos a 0. Cada enganche a lo interno de FreeCAD tiene su chequeo
+  (12 nuevos o ampliados: textos de paneles, vista 3D, ensamblaje, banco al editar, chapa, caja de medida, hoja de
+  plano, paneles de planos, comandos de la cinta y menús, árbol e informe, navegación SW) o está, a propósito,
+  sin chequeo con su motivo (preferencias de FreeCAD, ImportGui, draftutils, 2 paneles de planos). Tabla completa
+  en `docs/COMPAT_INVENTARIO.md` > Paso 3.
+- Si un chequeo falla, esa función se apaga (ensamblaje SW, chapa, giro SW...) o, si es del original, avisa.
+- Probado: en 1.1.4 todos "anda" y cada uno, con la pieza de FreeCAD cambiada a mano, "no anda", avisa una vez y
+  deja lo nativo (`prueba_ventana_compat_recorrido`, `_planos`, `_1_1_4`, `prueba_compat_marco`). En 26.3 (mesa)
+  detectan #151, #152, #154, #157 y uno nuevo: **#162** (paneles de cota, globo y decorar línea). Lo de
+  comportamiento (#148, #149, #150, #153, #155, #156, #158) queda para el modo de prueba (paso 4).
+- Revisión por un agente que no lo escribió: 10 hallazgos, 8 arreglados con prueba (tabla en el inventario).
+- La batería completa encontró un error de chapa que no era del paso 3 (**#163**, desarrollo vacío con ventana en
+  algunas chapas: SheetMetal 0.8.27 busca la cara de arriba con tolerancia 1e-12 rad). Arreglado en
+  `sheet_metal.patch_top_face`, con su chequeo en `chapa_sheetmetal` y `prueba_chapa_cara_arriba_desarrollo`.
+- Decidido sin consultar (criterio): las preferencias de FreeCAD quedan sin chequeo, porque si FreeCAD las renombra
+  queda lo de fábrica, sin error. Los paneles de planos se prueban solo en la prueba completa, porque arman un plano
+  aparte.
+
+**Fase 6, paso 3 (lo escrito ANTES de programar, 6/12):**
 Qué tiene que pasar, escrito ANTES de programar:
 - Cada enganche de la deuda de la vigía (58 módulos, 130 usos) pasa a tener su chequeo registrado: lo que busca
   piezas de la interfaz por clase (vista 3D, árbol, panel de Tareas, hoja de planos) va a `fc_internals`; lo que

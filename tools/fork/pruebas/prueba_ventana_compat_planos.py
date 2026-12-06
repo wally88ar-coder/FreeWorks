@@ -129,7 +129,7 @@ def prueba():
                 grp.RemString("NavigationStyle")
 
         # 2) hoja de plano
-        doc, body, sk0, pad = pieza()
+        doc, body, _sk0, _pad = pieza()
         yield 600
         cc.reset(cp.PAGE_CHECK)
         cc.run(cp.PAGE_CHECK)

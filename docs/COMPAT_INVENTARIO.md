@@ -96,3 +96,56 @@ uno nuevo (variable sin usar en `prueba_ventana_compat_1_1_4`, corregido) y 5 de
 a 17/11): un import sin usar en sketch_entities, variables sin usar en config_asm, edit_part y mates_sw, y una
 función en un bucle en context_menus que se usa en la misma vuelta (no es error). Se dejan para cuando se toquen esos módulos (no se cambia código ya probado por
 estilo).
+
+## Paso 3 (6/12): un chequeo por enganche; deuda de la vigía de 130 usos a 0
+Cada enganche de la deuda quedó con su chequeo registrado (vigía: `con_chequeo`) o, a propósito, sin chequeo con su
+motivo escrito (vigía: `sin_chequeo`, sección nueva; la vigía falla si falta el motivo). Lo interno nuevo fue a
+`fc_internals` (constantes y búsquedas por clase de: vista 3D, árbol, panel de Tareas, caja de medida, ventana de la
+hoja, estilo de navegación; API usada de Ensamblaje, SheetMetal y TechDrawGui). Los archivos del original se
+chequean desde `swui/fork/compat_original.py` y `compat_planos.py`.
+
+| Chequeo | Cuándo | Qué mira | Si falla |
+|---|---|---|---|
+| `textos_paneles` (#154) | al editar Extruir, Revolución, Barrido, Hélice | el panel y TODOS los campos que se renombran (y la cantidad de opciones de las listas por posición) | textos de FreeCAD |
+| `panel_tareas` (#157) | primer uso | ahora también lo usan multicuerpo (Fusionar resultado / Alcance) y la IA | paneles de FreeCAD |
+| `vista3d` | con documento | clases de la ventana y del visor 3D | avisa: lo de la vista 3D puede no andar |
+| `ensamblaje_interno` (#156) | arranque | UtilsAssembly, JointObject (tipos), Joint.execute con su forma, CommandCreateJoint, CommandInsertLink | se apagan Relación de posición SW, Fijar/Flotar, matrices, geometría de referencia: quedan las uniones de FreeCAD |
+| `banco_al_editar` | arranque + primera edición | enganches del original a activateWorkbench; que el banco no cambie al editar | avisa |
+| `chapa_sheetmetal` | arranque | clases y funciones del addon SheetMetal que se usan, SMUnfold.execute con su forma | la chapa de FreeWorks se apaga: quedan los comandos de SheetMetal |
+| `caja_medida` | arranque | Gui::QuantitySpinBox | caja de texto simple |
+| `hoja_plano` | con documento y al cambiar de ventana | clase de la ventana de la hoja + PDF de TechDrawGui | avisa (la cinta no pasa sola a Planos...) |
+| `textos_planos` (#162) | **diagnóstico** (momento nuevo: solo en la prueba completa; arma un plano de prueba aparte) | 10 de los 12 paneles de TechDraw que traduce feature_terms | textos de FreeCAD |
+| `comandos_nativos` | arranque | los comandos de FreeCAD de la cinta y de los menús (cubre los módulos que se cargan por nombre) | avisa cuáles faltan |
+| `ventana_paneles` | arranque | árbol e informe por su nombre (layout del original) | quedan donde los pone FreeCAD |
+| `navegacion_sw` | arranque | el estilo de navegación SolidWorks | se apaga el giro SW de FreeWorks |
+
+**Sin chequeo a propósito** (motivo completo en `vigia_enganches.json`): las preferencias de FreeCAD que FreeWorks
+lee o escribe (si una versión nueva las renombra, queda lo de fábrica, sin error); `ImportGui` en step_copy (ya
+tiene repuesto: `Import.export`); `draftutils` en compat.py (solo informa); los paneles Nota (RichAnno) y Corte
+complejo (no se abren desde un guion; misma familia que los 10 probados).
+
+**Resultados.** En 1.1.4 todos dan "anda" (`prueba_ventana_compat_recorrido`, `prueba_ventana_compat_planos`,
+`prueba_ventana_compat_1_1_4`; con la pieza de FreeCAD cambiada a mano, cada uno da "no anda", avisa una vez y deja
+lo nativo). En 26.3 (sonda r_compat y la prueba de planos en la mesa): detectan #151, #152, #154, #157 y uno nuevo,
+**#162** (paneles de cota, globo y decorar línea cambiados). `ensamblaje_interno` da "anda" en 26.3: #156 es de
+comportamiento, como #148, #149, #150, #153, #155 y #158: quedan para el modo de prueba (paso 4).
+
+### Revisión del paso 3 (6/12, agente que no lo escribió; recibió el código, no las conclusiones)
+Sobre `154894e..f8d0ebb`. Arreglos con su caso en `prueba_ventana_compat_recorrido` y `prueba_compat_marco`.
+
+| # | Hallazgo | Qué se hizo |
+|---|---|---|
+| 1 | Con `ensamblaje_interno` en falla quedaban andando el doble clic en una relación (abría el panel SW), el panel de relaciones del original, reparar referencias (observador) y 3 herramientas de la IA | Todo eso mira `tools_on()` / `mate_refs._on()` al usarse; las 4 herramientas de la IA de ensamblaje devuelven "quedó apagado". Las acompañantes de la Tangente y el borrado de su eje siguen: usan solo objetos del documento, no lo interno |
+| 2 | Con `chapa_sheetmetal` en falla seguían el DXF de configuraciones, el DXF por lotes y el de la IA | Los tres miran el chequeo y dicen `OFF_TEXT` |
+| 3 | Un chequeo que falla al instalar una función (antes del arranque) abría su ventana y después el aviso de versión: dos ventanas | Antes de terminar el arranque, con el aviso de versión por salir, no abre ventana: lo nombra ese aviso |
+| 4 | `use()` podía correr un chequeo de la prueba completa en la sesión del usuario | `use()` nunca corre los de `diagnostico`; `textos_planos` no corre con un panel abierto |
+| 5 | Un error del chequeo de textos apagaba los términos SW de todos los paneles; la cuenta de miradas no volvía a cero entre ediciones | Bloque aparte con su `try`; la cuenta vuelve a cero sin panel abierto |
+| 6 | `vista3d`: falsa alarma con un plano al frente y la vista 3D en otro documento, o con la vista suelta | Mira todas las ventanas (no solo las de adentro de la principal); documento sin vista 3D con la clase presente: espera |
+| 7, 8 | `hoja_plano` podía lanzar y recorría todos los objetos en cada cambio de ventana | `try` por documento y `findObjects(Type=...)` |
+| 9 | `banco_al_editar`: falsa alarma si el usuario cambia de banco a mano en el 1,2 s después de abrir la edición, o si otro addon envuelve `activateWorkbench` | Se deja (poco probable; si pasa, solo avisa y lo dice el informe) |
+| 10 | Vigía: una señal en la deuda y en `sin_chequeo` a la vez | Se deja: la deuda quedó en 0 y la regeneración las excluye |
+
+Enganche nuevo después de la revisión (#163): `sheet_metal.patch_top_face` envuelve
+`SheetMetalNewUnfolder.SketchExtraction.extract_manually` (SheetMetal busca la cara de arriba del desarrollo con
+tolerancia 1e-12 rad y a veces no la encuentra). Chequeo: `chapa_sheetmetal` (que exista, con 2 parámetros); vigía:
+`reemplaza:tools.extract_manually`. Si falla, la chapa se apaga como el resto de `chapa_sheetmetal`.

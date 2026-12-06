@@ -1380,6 +1380,9 @@ def _is_assembly(doc):
 
 def export_all(doc=None):
     """DXF por lotes: un DXF por pieza de chapa del ensamblaje, en la carpeta del ensamblaje."""
+    if not sm.usable():  # chequeo "chapa_sheetmetal" (export_dxf ya lo mira; esto, para quien la llame directo)
+        _info(sm.OFF_TEXT)
+        return []
     doc = doc or _work_doc()
     bodies = sm.sheet_parts(doc)
     if not bodies:

@@ -98,7 +98,7 @@ def use(key):
     e = _registry.get(key)
     if e is None:
         return True
-    if e["state"] is None:
+    if e["state"] is None and e["when"] != "diagnostico":  # los de la prueba completa arman cosas: nunca acá
         run(key)
     return e["state"] != FAIL
 
@@ -155,7 +155,10 @@ def fail(key, reason, detail=""):
         text = ("FreeWorks: «%s» no anda con esta versión de FreeCAD (%s) y quedó apagado.\n\nEn su lugar: %s.\n\n"
                 % (e["label"], freecad_version(), e["fallback"]))
     text += "El detalle técnico está en FreeWorks > Compatibilidad con FreeCAD..."
-    if _already_notified(key) or _state.get("quiet"):
+    # antes de que termine el arranque (chequeos corridos al instalar una función), con el aviso de versión por salir:
+    # lo nombra ese aviso, UNA sola ventana (revisión del paso 3)
+    quiet = _state.get("quiet") or (not _state.get("startup_done") and version_warning_due())
+    if _already_notified(key) or quiet:
         # ya se avisó con esta versión (o lo dice el aviso de versión): una línea en el Informe en cada sesión
         _mark_notified(key)
         FreeCAD.Console.PrintMessage("[FreeWorks] %s\n" % text.split("\n\n")[0])
@@ -522,7 +525,7 @@ def _register_base():
              check=fci.check_assembly, when="arranque", issue="#156")
     register("chapa_sheetmetal", "Chapa de FreeWorks (Brida base, Brida de arista, Dobladillo, desarrollo, DXF)",
              "clases y funciones del addon SheetMetal por dentro (SMBaseBend, SMBendWall, SMHem, SMUnfold y su "
-             "execute, SketchOnSheetMetal, el cálculo del espesor)",
+             "execute, SketchOnSheetMetal, el cálculo del espesor, la cara de arriba del desarrollo)",
              "los comandos del banco SheetMetal (Ver > Bancos de trabajo > SheetMetal)",
              check=fci.check_sheetmetal, when="arranque")
     register("caja_medida", "Caja del largo en el croquis 3D", "la caja de medida Gui::QuantitySpinBox de FreeCAD",

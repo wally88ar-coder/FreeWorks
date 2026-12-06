@@ -170,7 +170,9 @@ castellano, coma decimal; ver "Falta" en `docs/ESTADO.md`.
    Hecho al 5/12: paso 1 (`docs/COMPAT_INVENTARIO.md`) y paso 2 (`swui/fork/fc_internals.py` = el módulo
    único, `swui/fork/compat_check.py` = el marco, `prueba_vigia_enganches` + `prueba_comandos_nativos`;
    en 26.3 detecta #157, #152 y #151 y deja lo nativo). Lo interno nuevo va a fc_internals con su
-   `compat_check.register`; si no, la vigía falla. Paso 3 (chequeos de la deuda) en curso desde el 6/12.
+   `compat_check.register`; si no, la vigía falla. Paso 3 HECHO el 6/12: deuda de la vigía en 0 (cada enganche con
+   su chequeo o, a propósito, en `sin_chequeo` con su motivo); momento nuevo "diagnostico" (solo en la prueba
+   completa); detalle en `docs/COMPAT_INVENTARIO.md` > Paso 3. Próximo: paso 4 (modo de prueba).
    Decidido 6/12: el aviso de versión ofrece un "modo de prueba" (FreeCAD aparte que prueba todo y da un solo
    resultado) en vez de avisos sueltos; va como paso 4, después del 3.
 

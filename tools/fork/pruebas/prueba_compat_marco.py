@@ -123,6 +123,30 @@ def prueba():
         assert not cc.enabled("b"), "registrar de nuevo prendió algo apagado"
         assert cc.enabled("nadie") and cc.use("nadie") and cc.run("nadie") is None
 
+        # revisión del paso 3: un chequeo de la prueba completa ("diagnostico") nunca corre con use(), solo con run()
+        estado["diag"] = 0
+
+        def diag():
+            estado["diag"] += 1
+            return False, "falla en la prueba completa", ""
+
+        cc.register("g", "Función G", "usa G", "lo nativo G", check=diag, when="diagnostico")
+        assert cc.use("g") and cc.state("g") is None and estado["diag"] == 0, "use() corrió un chequeo de diagnóstico"
+        assert "solo en la prueba completa" in cc.report_text(environment=False)
+        cc.run("g")
+        assert estado["diag"] == 1 and not cc.use("g")
+
+        # revisión del paso 3: lo que falla ANTES de que termine el arranque (chequeos al instalar una función), en
+        # una versión no probada todavía sin avisar, no abre su ventana: lo nombra el aviso de versión (UNA ventana)
+        version["v"] = "27.1.0"
+        cc._state["startup_done"] = False
+        avisos.clear()
+        cc.notice_hook = lambda texto, clave, informe: avisos.append((clave, informe, texto))
+        cc.register("h", "Función H", "usa H", "lo nativo H", check=no_anda)
+        assert not cc.use("h") and avisos == [], "avisó antes del aviso de versión: %s" % avisos
+        cc.run_startup()
+        assert [a[0] for a in avisos] == ["version"] and "Función H" in avisos[-1][2], avisos
+
         # sin ventana: avisar va al Informe sin romper
         cc.notice_hook = None
         cc.notify("aviso de prueba sin ventana")

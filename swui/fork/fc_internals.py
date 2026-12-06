@@ -346,11 +346,15 @@ def check_view3d():
         return None
     v3 = views3d(gdoc)
     try:
-        kinds = {class_name(w) for w in mw.findChildren(QtWidgets.QWidget)}
+        # todas las ventanas, no solo las de adentro de la principal: una vista suelta o a pantalla completa no es
+        # hija de la ventana principal (revisión del paso 3)
+        kinds = {class_name(w) for w in QtWidgets.QApplication.allWidgets()}
     except Exception:
         return None
     if v3 and VIEW3D_CLASS in kinds and VIEWER_CLASS in kinds:
         return True
+    if not v3 and VIEW3D_CLASS in kinds:
+        return None  # este documento no tiene vista 3D (un plano, una planilla) pero la clase anda: esperar
     if not v3 and not mdi_views(gdoc):
         return None  # sin ventanas todavía
     near = sorted(k for k in kinds if "View3D" in k or "Inventor" in k or "Viewer" in k)
@@ -474,10 +478,12 @@ SHEETMETAL_API = {
     "SheetMetalCmd": ("SMBendWall", "SMViewProviderFlat"),
     "SheetMetalHem": ("SMHem", "SMViewProviderFlat"),
     "SheetMetalUnfoldCmd": ("SMUnfold", "SMUnfold.execute", "SMUnfoldViewProvider"),
-    "SheetMetalNewUnfolder": ("EstimateThickness.using_best_method", "SketchExtraction.edges_to_sketch_object"),
+    "SheetMetalNewUnfolder": ("EstimateThickness.using_best_method", "SketchExtraction.edges_to_sketch_object",
+                              "SketchExtraction.extract_manually"),
     "SketchOnSheetMetalCmd": ("SMSketchOnSheet", "SMSketchOnSheetVP"),
 }
 SM_UNFOLD_EXECUTE_PARAMS = 2  # SMUnfold.execute(self, fp): sheet_metal.patch_unfold_document lo envuelve
+SM_EXTRACT_PARAMS = 2  # SketchExtraction.extract_manually(unfolded_shape, normal): sheet_metal.patch_top_face
 
 
 def check_sheetmetal():
@@ -491,6 +497,11 @@ def check_sheetmetal():
     if ex is not None and positional_params(ex) != SM_UNFOLD_EXECUTE_PARAMS:
         missing.append("SMUnfold.execute con %d parámetros (se esperaban %d)" % (positional_params(ex),
                                                                                   SM_UNFOLD_EXECUTE_PARAMS))
+    ext = dig(internal_module("SheetMetalNewUnfolder"), "SketchExtraction.extract_manually")
+    ext = getattr(ext, "_swui_original", ext)  # si sheet_metal ya la envolvió, mirar la del addon
+    if ext is not None and positional_params(ext) != SM_EXTRACT_PARAMS:
+        missing.append("SketchExtraction.extract_manually con %d parámetros (se esperaban %d)" % (
+            positional_params(ext), SM_EXTRACT_PARAMS))
     if not missing:
         return True
     return (False, "el addon SheetMetal cambió por dentro", "falta o cambió: %s" % ", ".join(missing))
@@ -531,16 +542,14 @@ def check_page_view():
     import FreeCAD
 
     shown = []
-    for name in FreeCAD.listDocuments():
-        doc, gdoc = FreeCAD.getDocument(name), FreeCADGui.getDocument(name)
-        if gdoc is None:
+    for name, doc in FreeCAD.listDocuments().items():
+        try:
+            gdoc = FreeCADGui.getDocument(name)
+            # findObjects es de FreeCAD (rápido): corre en cada cambio de ventana mientras no haya decidido
+            pages = doc.findObjects(Type="TechDraw::DrawPage") if gdoc is not None else []
+            shown += [(gdoc, p) for p in pages if gdoc.getObject(p.Name).Visibility]
+        except Exception:
             continue
-        for obj in doc.Objects:
-            try:
-                if obj.TypeId == "TechDraw::DrawPage" and gdoc.getObject(obj.Name).Visibility:
-                    shown.append((gdoc, obj))
-            except Exception:
-                pass
     if not shown:
         return None
     if not any(page_views(gdoc) for gdoc, _page in shown):

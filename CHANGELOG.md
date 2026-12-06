@@ -5,6 +5,17 @@ Neueste Version oben. / Newest version first.
 ## Unveröffentlicht / Unreleased
 
 **Fork (wally88ar-coder, español)**
+- **Chapa: desarrollo vacío en algunas piezas (#163, 06/12):** con ventana, algunas chapas (encontrada con medidas al
+  azar: 3 pliegues, K 0,25) daban el desarrollo vacío y sin DXF, por un error del addon SheetMetal 0.8.27 (busca la
+  cara de arriba con una tolerancia demasiado chica). FreeWorks ahora le pasa la cara correcta; si SheetMetal cambia,
+  queda como antes.
+- **Chequeo de compatibilidad, paso 3 (06/12):** todo lo interno de FreeCAD que usa FreeWorks tiene ahora su
+  chequeo. Se agregaron los de ensamblaje, chapa (addon SheetMetal), vista 3D, textos de los paneles, cambio de banco
+  al editar, caja de medida, hojas de planos, comandos de la cinta y los menús, árbol e informe, y navegación SW.
+  Si uno falla en otra versión de FreeCAD, esa parte de FreeWorks se apaga sola (por ejemplo, quedan las uniones de
+  FreeCAD o los comandos de SheetMetal) y avisa una vez. Las preferencias de FreeCAD quedan sin chequeo a propósito:
+  si cambian, queda lo de fábrica. Los paneles de planos se revisan solo en la prueba completa. En 1.1.4 no cambia
+  nada a la vista. En FreeCAD 26.3 encontró un cambio más: los paneles de cota, globo y decorar línea (#162).
 - **Chequeo de compatibilidad con la versión de FreeCAD (fase 6, paso 2, 05/12):** lo interno de FreeCAD que usa
   FreeWorks (panel de Tareas, botones del panel, árbol, ancla del clic derecho) se busca en un solo lugar
   (`swui/fork/fc_internals.py`). Cada función que depende de eso registra su chequeo (`swui/fork/compat_check.py`):

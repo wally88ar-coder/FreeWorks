@@ -750,7 +750,62 @@ def patch_sketch_names():
     edges_to_sketch_object._swui = True
     tools.edges_to_sketch_object = staticmethod(edges_to_sketch_object) if isinstance(
         tools.__dict__.get("edges_to_sketch_object"), staticmethod) else edges_to_sketch_object
+    patch_top_face()
     patch_unfold_document()
+    return True
+
+
+TOP_FACE_TOL = 1e-6  # rad: cara de arriba del desarrollo "paralela" a la cara fija (SheetMetal pide 1e-12)
+
+
+def _top_face_normal(shape, normal):
+    """La normal exacta de la cara del desarrollo alineada con `normal` (a menos de TOP_FACE_TOL); entre varias, la
+    de mayor área (no un pedazo chico de la cara de arriba). Si no hay ninguna, `normal` tal cual."""
+    best = None
+    for f in shape.Faces:
+        try:
+            n = f.normalAt(0, 0)
+            if n.getAngle(normal) >= TOP_FACE_TOL:
+                continue
+            area = f.Area
+        except Exception:
+            continue
+        if best is None or area > best[0]:
+            best = (area, n)
+    return best[1] if best is not None else normal
+
+
+def patch_top_face():
+    """
+    Para armar los croquis del desarrollo, SheetMetal (0.8.27) busca la cara de arriba entre las que tienen la
+    normal de la cara fija con tolerancia 1e-12 rad; por ruido numérico a veces queda a 2e-8 y no encuentra
+    ninguna: el desarrollo entero sale vacío y con error (prueba_ventana_azar_chapa, 06/12: 3 pliegues, K 0,25;
+    con K 0,5 anda). Si la estricta no encuentra nada, le paso la normal exacta de la cara más alineada (a menos
+    de 1e-6 rad). Si SheetMetal cambia, queda como antes.
+    """
+    try:
+        import SheetMetalNewUnfolder
+
+        tools = SheetMetalNewUnfolder.SketchExtraction
+        orig = tools.extract_manually
+    except Exception:
+        return False
+    if getattr(orig, "_swui", False):
+        return True
+
+    def extract_manually(unfolded_shape, normal, *args, **kw):
+        try:
+            return orig(unfolded_shape, normal, *args, **kw)
+        except IndexError:
+            better = _top_face_normal(unfolded_shape, normal)
+            if better is normal:
+                raise
+            return orig(unfolded_shape, better, *args, **kw)
+
+    extract_manually._swui = True
+    extract_manually._swui_original = orig  # el chequeo de compatibilidad mira la forma de la del addon
+    tools.extract_manually = staticmethod(extract_manually) if isinstance(
+        tools.__dict__.get("extract_manually"), staticmethod) else extract_manually
     return True
 
 

@@ -316,6 +316,8 @@ def _in_edit():
 def tick():
     try:
         if FreeCADGui.activeWorkbench().name() != WB_NAME or not FreeCADGui.Control.activeDialog():
+            if _seen["obj"] is not None:
+                _seen.update(obj=None, ticks=0)  # sin panel: la próxima edición cuenta de nuevo (revisión del paso 3)
             return
     except Exception:
         return
@@ -324,10 +326,16 @@ def tick():
         from swui.fork import compat_check
 
         if compat_check.state(CHECK) is None:
-            obj = _in_edit()
-            if obj is not None and obj.TypeId in EXPECT:
-                _look(mw, obj)
-                compat_check.use(CHECK)
+            # aparte: un problema del chequeo no tiene que apagar los términos SW (revisión del paso 3)
+            try:
+                obj = _in_edit()
+                if obj is not None and obj.TypeId in EXPECT:
+                    _look(mw, obj)
+                    compat_check.use(CHECK)
+                elif obj is None:
+                    _seen.update(obj=None, ticks=0)  # terminó la edición: contar de nuevo la próxima
+            except Exception:
+                FreeCAD.Console.PrintLog("[SWUI fork] Chequeo de textos:\n%s\n" % traceback.format_exc())
         translate_headers(mw)
         for name, spec in DIALOGS.items():
             for root_name in root_names(name):

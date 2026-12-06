@@ -149,6 +149,8 @@ def check_panels():
     lo borra al terminar. Necesita la ventana de FreeCAD."""
     if not getattr(FreeCAD, "GuiUp", False):
         return None
+    if FreeCADGui.Control.activeDialog():
+        return None  # con un panel abierto no se puede (y no se toca el del usuario)
     import TechDraw  # noqa: F401  (carga los tipos de TechDraw)
     import TechDrawGui  # noqa: F401
 
@@ -202,4 +204,5 @@ def install():
         PANELS_CHECK, "Términos de SW en los paneles de los planos",
         "los paneles de TechDraw (vista, corte, detalle, cota, globo, guía, rayado, línea de centro, acabado, "
         "decorar línea) por el nombre de su clase y de sus campos",
-        "los textos de FreeCAD en esos paneles", check=check_panels, when="diagnostico", warn_only=True)
+        "los textos de FreeCAD en esos paneles", check=check_panels, when="diagnostico", issue="#162",
+        warn_only=True)

@@ -159,6 +159,14 @@ def prueba():
             assert "funcionQueNoEsta" in cc.entry(ens)["detail"], cc.entry(ens)
             assert not mates_sw.tools_on() and not mates_sw._MateCommand().IsActive(), "siguió prendido"
             assert avisos.count(ens) == 1, "avisos: %s" % avisos
+            # revisión del paso 3: también se apagan reparar referencias y las herramientas de la IA
+            from swui.fork import mate_refs
+            from swui.fork.ia.herramientas import ensamblaje as ia_ens
+            assert not mate_refs._on(), "reparar referencias siguió prendido"
+            for res in (ia_ens.relacion("coincidente", "a", "b"), ia_ens.fijar("a"),
+                        ia_ens.matriz_componentes("lineal", ["a"], "b", 2, 10),
+                        ia_ens.simetria_componentes(["a"], "b")):
+                assert not res.success and "apagado" in res.output, "una herramienta de la IA siguió: %s" % res.output
         finally:
             fci.ASSEMBLY_API.clear()
             fci.ASSEMBLY_API.update(api)
@@ -209,6 +217,11 @@ def prueba():
             assert "SMClaseQueNoEsta" in cc.entry(ch)["detail"], cc.entry(ch)
             assert sp._ready_to_start() is False and textos == [sm.OFF_TEXT], "el botón no avisó: %s" % textos
             assert avisos.count(ch) == 1, "avisos: %s" % avisos
+            # revisión del paso 3: el DXF por lotes y el de la IA también quedan apagados
+            assert sp.export_all(doc) == [] and textos[-1] == sm.OFF_TEXT, "el DXF por lotes siguió: %s" % textos
+            from swui.fork.ia.herramientas import chapa as ia_chapa
+            res = ia_chapa.dxf()
+            assert not res.success and res.output == sm.OFF_TEXT, "el DXF de la IA siguió: %s" % res.output
         finally:
             sp._info = info
             fci.SHEETMETAL_API.clear()
