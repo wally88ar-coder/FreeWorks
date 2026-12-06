@@ -24,6 +24,9 @@ def install(workbench=None):
         from swui.fork import compat_check
 
         compat_check.install()
+        from swui.fork import compat_original  # los chequeos de lo que engancha el original
+
+        compat_original.install()
     except Exception:
         FreeCAD.Console.PrintError("[SWUI fork] Compatibilidad con FreeCAD:\n%s\n" % traceback.format_exc())
     try:

@@ -69,6 +69,11 @@
   "naming.py": {
    "import:JointObject": "ensamblaje_interno"
   },
+  "sketch_edit.py": {
+   "import:Show": "banco_al_editar",
+   "reemplaza:FreeCADGui.activateWorkbench": "banco_al_editar",
+   "reemplaza:cls.activateWorkbench": "banco_al_editar"
+  },
   "sketch_relations.py": {
    "clase:Gui::TaskView::TaskPanel": "panel_tareas"
   }
@@ -195,11 +200,6 @@
   "sheet_sketch.py": {
    "clase:Gui::View3DInventor": 1,
    "clase:TechDrawGui::MDIViewPage": 1
-  },
-  "sketch_edit.py": {
-   "import:Show": 1,
-   "reemplaza:FreeCADGui.activateWorkbench": 1,
-   "reemplaza:cls.activateWorkbench": 1
   },
   "view_background.py": {
    "pref:User parameter:BaseApp/Preferences/View": 1

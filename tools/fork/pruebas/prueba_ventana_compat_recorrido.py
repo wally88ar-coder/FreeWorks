@@ -14,7 +14,9 @@ FreeCAD, sin errores en el Informe.
 3) ensamblaje por dentro (UtilsAssembly, JointObject...): anda y el arreglo de Joint.execute queda puesto; con una
    función que falta, no anda, avisa una vez y se apagan Relación de posición, Fijar/Flotar, matrices y geometría de
    referencia de FreeWorks (quedan las uniones de FreeCAD); al volver, anda otra vez.
-4) nada de errores en el Informe; el documento queda sin recalcular pendiente."""
+4) croquis y operaciones sin cambiar de banco (enganche de sketch_edit): anda al arrancar y al editar el banco sigue
+   siendo FreeWorks; simulado que FreeCAD pasa a Part Design: no anda y avisa una vez.
+5) nada de errores en el Informe; el documento queda sin recalcular pendiente."""
 TIPO = "completa"
 import FreeCAD  # noqa: E402
 
@@ -162,6 +164,29 @@ def prueba():
             cc.run(ens)
             cc._params().RemString("Avisado_" + ens)
         assert cc.state(ens) == cc.OK, "no volvió: %s" % cc.entry(ens)
+
+        # 4) croquis y operaciones sin cambiar de banco (enganche de sketch_edit, del original): al arrancar anda y,
+        # con lo editado en 1), se miró el banco y siguió siendo FreeWorks; simulado: FreeCAD pasa a Part Design
+        from swui.fork import compat_original as co
+        bk = co.WORKBENCH_CHECK
+        assert cc.state(bk) == cc.OK, "%s: %s" % (bk, cc.entry(bk))
+        assert co._state["observer"] is None, "no miró el banco al editar (o no siguió en FreeWorks)"
+        _editar(pad)
+        yield 600
+        banco = co._workbench
+        co._workbench = lambda: "PartDesignWorkbench"
+        try:
+            co._look(doc.Name, pad.Name)
+            assert cc.state(bk) == cc.FAIL, "no detectó el cambio de banco: %s" % cc.entry(bk)
+            assert avisos.count(bk) == 1, "avisos: %s" % avisos
+        finally:
+            co._workbench = banco
+            _cerrar()
+            yield 400
+            cc.reset(bk)
+            cc.run(bk)
+            cc._params().RemString("Avisado_" + bk)
+        assert cc.state(bk) == cc.OK, "no volvió: %s" % cc.entry(bk)
 
         # con la raíz del Extruir cambiada: no anda, avisa una vez, lo dice el informe
         original = nt.EXPECT["PartDesign::Pad"]
