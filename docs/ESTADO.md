@@ -1,5 +1,23 @@
 # Estado del fork
 
+**Fase 6, paso 4 (modo de prueba): EN CURSO desde el 6/12. Plan aprobado por el usuario el 6/12 ("Dale así").**
+Qué tiene que pasar, escrito ANTES de programar:
+- En 1.1.4 no pregunta nada al arrancar; desde el menú FreeWorks, la prueba da todo "funciona" en menos de 15 min y
+  el FreeCAD del usuario se puede seguir usando (no le saca el foco ni el teclado).
+- En 26.3 (mesa): detecta los errores conocidos que la lista sabe ver y apaga esas funciones; al volver a abrir 26.3
+  no pregunta otra vez y siguen apagadas (hasta probar de nuevo o "Prender todo de nuevo").
+- Nunca toca archivos ni configuración del usuario; cancelar o cerrar FreeCAD a mitad no deja nada colgado ni a
+  medias (se corta solo el FreeCAD de prueba, por su número).
+Decidido con criterio (6/12, a confirmar por el usuario si quiere):
+- El FreeCAD de prueba corre en un **escritorio de Windows aparte e invisible** (sonda `r_foco`: con la ventana
+  fuera de pantalla igual sacaba el foco; sin pantalla, `offscreen`, la vista 3D no arranca por falta de OpenGL; en
+  el escritorio aparte: foco intacto, vista 3D, clic sobre la pieza e imágenes funcionan).
+- Prueba = las pruebas rápidas de la batería (sin las de medidas al azar: necesitan Hypothesis, que los amigos no
+  tienen), todos los chequeos (también los de "solo en la prueba completa") y una lista corta de pruebas con ventana
+  (una o dos por función). Cada prueba nombra la función que prueba.
+- Lo que no funciona se apaga si la función se puede apagar sola (queda lo de FreeCAD); si no se puede (por ejemplo
+  las esquinas de soldadas), el resultado lo dice con qué evitar. El resultado se guarda por versión de FreeCAD.
+
 **Fase 6, paso 3 HECHO el 6/12 (falta que lo revise el usuario; el paso 4, modo de prueba, NO se empezó).**
 - Qué quedó: la deuda de la vigía bajó de 130 usos a 0. Cada enganche a lo interno de FreeCAD tiene su chequeo
   (12 nuevos o ampliados: textos de paneles, vista 3D, ensamblaje, banco al editar, chapa, caja de medida, hoja de

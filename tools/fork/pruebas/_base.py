@@ -84,6 +84,22 @@ def _escribir(res):
         print(json.dumps(res, ensure_ascii=False, indent=1))
 
 
+def _escribir_chequeos():
+    """Con FW_CHEQUEOS (lo pone el modo de prueba, swui/fork/modo_prueba.py): el resultado de cada chequeo de
+    compatibilidad que se decidió en esta prueba, {clave: [estado, motivo, detalle]}."""
+    salida = os.environ.get("FW_CHEQUEOS")
+    if not salida:
+        return
+    try:
+        from swui.fork import compat_check as cc
+        vistos = {k: [e["state"], e["reason"], str(e["detail"])[-2000:]]
+                  for k, e in cc.registered().items() if e["state"] is not None}
+        with open(salida, "w", encoding="utf-8") as fh:
+            json.dump(vistos, fh, ensure_ascii=False, indent=1)
+    except Exception:
+        traza("no se pudieron anotar los chequeos:\n" + traceback.format_exc(limit=4))
+
+
 class _Corrida:
     def __init__(self, g):
         self.g = g
@@ -155,6 +171,7 @@ class _Corrida:
                 pass
         # el resultado ANTES de cerrar: si FreeCAD se cae al cerrar, lo que pasó ya quedó anotado
         _escribir(self.res)
+        _escribir_chequeos()
         cerrar_todo()
         import FreeCAD
         if FreeCAD.GuiUp:

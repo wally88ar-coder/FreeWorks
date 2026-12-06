@@ -1,0 +1,769 @@
+# -*- coding: utf-8 -*-
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# SPDX-FileCopyrightText: 2026 wally88ar-coder
+"""
+Modo de prueba (fase 6, paso 4; plan aprobado por el usuario el 6/12, ver docs/ESTADO.md).
+
+Con una versión de FreeCAD no probada (o a pedido, FreeWorks > Probar FreeWorks con esta versión...), prueba las
+funciones de FreeWorks en un FreeCAD aparte y da UN solo resultado: qué funciona y qué no. Lo que no funciona queda
+apagado con esa versión (compat_check.store_test_results), hasta probar de nuevo o "Prender todo de nuevo".
+
+Cómo prueba: corre, de a una, pruebas de la batería (tools/fork/pruebas: las rápidas sin ventana y una lista corta
+con ventana, sin las de medidas al azar, que necesitan Hypothesis) y un recorrido de todos los chequeos
+(prueba_ventana_modo_chequeos). Cada prueba en su propio FreeCAD, con COPIA de la configuración (-u / -s), en un
+escritorio de Windows aparte que no se ve: no saca el foco ni el teclado al usuario (sonda r_foco, 6/12). Los
+FreeCAD de prueba van en un "Job" de Windows que los corta si se cierra el FreeCAD del usuario.
+
+La lógica va en funciones (`families`, `test_list`, `Run`, `run_blocking`, `summarize`, `summary_text`); la ventana
+(`start_with_gui`) solo las llama.
+"""
+
+import json
+import os
+import queue
+import shutil
+import sys
+import tempfile
+import threading
+import time
+import traceback
+
+import FreeCAD
+
+from swui.fork import compat_check as cc
+
+ADDON = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+TESTS_DIR = os.path.join(ADDON, "tools", "fork", "pruebas")
+LAUNCHER = os.path.join(TESTS_DIR, "_lanzar.py")
+CHECKS_TEST = "prueba_ventana_modo_chequeos"  # recorre todos los chequeos y anota el resultado de cada uno
+RAPID_TIMEOUT, WINDOW_TIMEOUT = 180, 360  # segundos por prueba (normalmente tardan 1 a 10 y 25 a 90)
+
+# Funciones de FreeWorks y las pruebas que las prueban. Clave de compat_check: una que ya existe (si apaga algo,
+# lo apaga) o una nueva de acá (solo avisa: esas funciones no se pueden apagar solas). Pruebas: nombre del archivo
+# sin ".py"; las "prueba_ventana_*" necesitan la ventana de FreeCAD.
+_FAMILIES = [
+    ("croquis_sw", "Croquis estilo SW (entidades, cotas, relaciones)",
+     "las herramientas de croquis de FreeCAD siguen; revise lo que hagan las de FreeWorks",
+     ["prueba_croquis_entidades", "prueba_croquis_cota_atada", "prueba_croquis_borrar_cota_formulas",
+      "prueba_croquis_cota_sobra_funcion", "prueba_croquis_equidistanciar_recta", "prueba_esquina_pasos",
+      "prueba_ventana_croquis_esc_linea"]),
+    ("aristas_modelo", "Aristas del modelo dentro del croquis",
+     "elija las aristas con Convertir entidades; revise que no se enganchen las tapadas",
+     ["prueba_ventana_croquis_arista_tapada"]),
+    ("operaciones_pieza", "Operaciones de pieza (extruir, redondeo, taladro, matrices, planos de referencia)",
+     "las operaciones de Part Design de FreeCAD; revise el resultado de las de FreeWorks",
+     ["prueba_taladro_cancelar_sin_aceptar", "prueba_taladro_perfil_arista", "prueba_suprimir_chaflan_hijos",
+      "prueba_matrices_demasiadas", "prueba_matriz_copias_superpuestas", "prueba_referencia_plano_origen",
+      "prueba_ventana_extruir_textos", "prueba_ventana_redondeo_cancelar"]),
+    ("multicuerpo", "Varios sólidos en una pieza (alcance, eliminar y conservar sólidos)",
+     "las operaciones de Part Design de FreeCAD con un sólido por Cuerpo",
+     ["prueba_multicuerpo_quitar_alcance", "prueba_eliminar_solidos_reintentar",
+      "prueba_ventana_conservar_solido_un_paso"]),
+    ("mover_cara", "Mover y girar cara", "Extruir, Cortar y Ángulo de salida de FreeCAD",
+     ["prueba_ventana_mover_cara_suelto_un_paso"]),
+    ("chapa_sheetmetal", None, None,
+     ["prueba_chapa_contenedor_pieza", "prueba_chapa_desarrollo_sigue", "prueba_chapa_cara_arriba_desarrollo",
+      "prueba_muescas_plegado", "prueba_ventana_chapa_lineas_plegado"]),
+    ("soldadas", "Piezas soldadas (miembros, esquinas, tapas y cartelas)",
+     "revise las esquinas y los largos de los miembros antes de cortar",
+     ["prueba_inglete_sigue_esqueleto", "prueba_tope_sigue_esqueleto", "prueba_tapa_cartela_casos",
+      "prueba_tapa_cartela_siguen", "prueba_miembro_alargue_editado", "prueba_miembro_solo_rectas",
+      "prueba_soldada_archivo_anterior", "prueba_soldada_copiar"]),
+    ("ensamblaje_interno", None, None,
+     ["prueba_relacion_no_salta_de_cara", "prueba_rendimiento_alcance_ensamblaje", "prueba_ventana_coincidente_90",
+      "prueba_ventana_insertar_primero_fijo", "prueba_ventana_tangente_fija_quieta"]),
+    ("editar_pieza_ensamblaje", "Editar una pieza dentro del ensamblaje",
+     "abra la pieza en su propia ventana para cambiarla",
+     ["prueba_ventana_editar_pieza", "prueba_ventana_editar_pieza_deshacer_cartel"]),
+    ("configuraciones", "Configuraciones (piezas, chapa y ensamblajes)",
+     "la tabla de configuración de la planilla de FreeCAD; revise cada configuración",
+     ["prueba_config_agregar_con_error", "prueba_config_croquis_desactivado", "prueba_config_largo_redondeos",
+      "prueba_config_padre_suprimido", "prueba_ventana_config_nueva_deshacer"]),
+    ("ecuaciones_evaluar", "Ecuaciones, material y propiedades físicas",
+     "las expresiones y la planilla de FreeCAD; revise los valores",
+     ["prueba_ecuaciones_desborde_castellano", "prueba_ecuaciones_operacion_no_construye",
+      "prueba_ecuaciones_varset_interno", "prueba_formulas_tras_rehacer", "prueba_material_quitado_nativo"]),
+    ("arbol", None, None, ["prueba_clic_derecho_tabla", "prueba_ventana_arrastre_arbol"]),
+    ("ancla_menu", None, None, ["prueba_ventana_clic_derecho_sw"]),
+    ("archivos", "Abrir y guardar (sin quedar modificado, sin FreeWorks)",
+     "guarde con otro nombre y revise el archivo al abrirlo",
+     ["prueba_abrir_no_modifica", "prueba_guardar_sin_freeworks", "prueba_ventana_titulo_modificado"]),
+    ("navegacion_sw", None, None, ["prueba_ventana_giro_como_sw"]),
+    ("deshacer", "Deshacer y rehacer de las herramientas de FreeWorks",
+     "guarde antes de probar algo nuevo y use Deshacer con cuidado",
+     ["prueba_safe_ops", "prueba_transaccion_vacia", "prueba_transacciones_por_safe_ops"]),
+    ("ia", "Puente con la IA", "el puente queda igual; revise lo que haga la IA",
+     ["prueba_ia_script_documento_nuevo", "prueba_ia_script_otro_documento"]),
+    ("comandos_nativos", None, None, ["prueba_comandos_nativos", "prueba_paneles_registrados"]),
+]
+
+
+def families():
+    """[(clave, nombre, qué queda si no funciona, [pruebas])]; nombre y qué queda salen de compat_check si la clave
+    ya existía allá."""
+    out = []
+    for key, label, fallback, tests in _FAMILIES:
+        e = cc.entry(key)
+        if label is None:
+            label = e["label"] if e else key
+            fallback = e["fallback"] if e else ""
+        out.append((key, label, fallback, list(tests)))
+    return out
+
+
+def install():
+    """Registrar las claves nuevas (solo avisan: lo que no funciona lo dice el resultado). Sin chequeo propio: las
+    decide el modo de prueba."""
+    for key, label, fallback, _tests in _FAMILIES:
+        if label is not None and cc.entry(key) is None:
+            cc.register(key, label, "nada interno de FreeCAD por sí mismo: lo prueba el modo de prueba",
+                        fallback, check=None, when="diagnostico", warn_only=True)
+
+
+def is_window_test(name):
+    return name.startswith("prueba_ventana_")
+
+
+def test_list():
+    """Las pruebas a correr, en orden: el recorrido de los chequeos primero, después las rápidas, después las de
+    ventana. Las que no están (copia de FreeWorks sin tools/) quedan afuera: el resultado dice "sin probar"."""
+    names = [CHECKS_TEST]
+    for _key, _label, _fallback, tests in _FAMILIES:
+        names += [t for t in tests if t not in names]
+    names.sort(key=lambda n: (n != CHECKS_TEST, is_window_test(n), n))
+    return names
+
+
+# --- Dónde está FreeCAD y su configuración ----------------------------------------------------------------------
+
+
+def freecad_exe(window):
+    """El FreeCAD (window=True) o FreeCADCmd que está corriendo ahora, o "" si no se encuentra."""
+    home = FreeCAD.getHomePath()
+    names = ("FreeCAD.exe", "freecad.exe") if window else ("FreeCADCmd.exe", "freecadcmd.exe")
+    if sys.platform != "win32":
+        names = ("FreeCAD", "freecad") if window else ("FreeCADCmd", "freecadcmd")
+    for n in names:
+        p = os.path.join(home, "bin", n)
+        if os.path.isfile(p):
+            return p
+    return ""
+
+
+def config_files():
+    """(user.cfg, system.cfg) que usa este FreeCAD (los de -u / -s si se dieron)."""
+    user = FreeCAD.ConfigGet("UserParameter") or os.path.join(FreeCAD.getUserConfigDir(), "user.cfg")
+    system = FreeCAD.ConfigGet("SystemParameter") or os.path.join(FreeCAD.getUserConfigDir(), "system.cfg")
+    return user, system
+
+
+def missing_requirements():
+    """Lo que falta para poder probar (lista de textos en castellano; vacía si se puede)."""
+    out = []
+    if not os.path.isfile(LAUNCHER):
+        out.append("las pruebas de FreeWorks (carpeta tools/fork/pruebas)")
+    if not freecad_exe(True) or not freecad_exe(False):
+        out.append("el programa FreeCAD en %s" % os.path.join(FreeCAD.getHomePath(), "bin"))
+    if not os.path.isfile(config_files()[0]):
+        out.append("la configuración de FreeCAD (user.cfg)")
+    return out
+
+
+# --- Lanzar un FreeCAD de prueba sin que se vea (Windows: escritorio aparte + Job) -------------------------------
+
+
+class _Windows:
+    """Escritorio de Windows aparte (lo que se abre ahí no se ve ni saca el foco) y un Job que corta los FreeCAD
+    de prueba si se cierra este FreeCAD."""
+
+    def __init__(self):
+        import ctypes
+        from ctypes import wintypes as W
+
+        self.ct, self.W = ctypes, W
+        self.u32 = ctypes.WinDLL("user32", use_last_error=True)
+        self.k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        self.u32.CreateDesktopW.restype = W.HANDLE
+        self.k32.CreateJobObjectW.restype = W.HANDLE
+        self.desktop_name = "FreeWorksPrueba%d" % os.getpid()
+        self.desktop = self.u32.CreateDesktopW(self.desktop_name, None, None, 0, 0x10000000, None)  # GENERIC_ALL
+        if not self.desktop:
+            raise OSError("CreateDesktop: %d" % ctypes.get_last_error())
+        self.job = self.k32.CreateJobObjectW(None, None)
+
+        class LIMITS(ctypes.Structure):
+            _fields_ = [("PerProcessUserTimeLimit", ctypes.c_int64), ("PerJobUserTimeLimit", ctypes.c_int64),
+                        ("LimitFlags", W.DWORD), ("MinimumWorkingSetSize", ctypes.c_size_t),
+                        ("MaximumWorkingSetSize", ctypes.c_size_t), ("ActiveProcessLimit", W.DWORD),
+                        ("Affinity", ctypes.c_size_t), ("PriorityClass", W.DWORD), ("SchedulingClass", W.DWORD)]
+
+        class IO(ctypes.Structure):
+            _fields_ = [(n, ctypes.c_uint64) for n in ("r", "w", "o", "rt", "wt", "ot")]
+
+        class EXT(ctypes.Structure):
+            _fields_ = [("Basic", LIMITS), ("Io", IO), ("ProcessMemoryLimit", ctypes.c_size_t),
+                        ("JobMemoryLimit", ctypes.c_size_t), ("PeakProcessMemoryUsed", ctypes.c_size_t),
+                        ("PeakJobMemoryUsed", ctypes.c_size_t)]
+
+        info = EXT()
+        info.Basic.LimitFlags = 0x2000  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+        if self.job:
+            self.k32.SetInformationJobObject(self.job, 9, ctypes.byref(info), ctypes.sizeof(info))
+
+    def launch(self, args, env, out_path):
+        """Lanza el proceso en el escritorio aparte, con la salida a out_path. Devuelve (pid, handle)."""
+        import msvcrt
+
+        ct, W = self.ct, self.W
+
+        class SI(ct.Structure):
+            _fields_ = [("cb", W.DWORD), ("lpReserved", W.LPWSTR), ("lpDesktop", W.LPWSTR), ("lpTitle", W.LPWSTR),
+                        ("dwX", W.DWORD), ("dwY", W.DWORD), ("dwXSize", W.DWORD), ("dwYSize", W.DWORD),
+                        ("dwXCountChars", W.DWORD), ("dwYCountChars", W.DWORD), ("dwFillAttribute", W.DWORD),
+                        ("dwFlags", W.DWORD), ("wShowWindow", W.WORD), ("cbReserved2", W.WORD),
+                        ("lpReserved2", ct.c_void_p), ("hStdInput", W.HANDLE), ("hStdOutput", W.HANDLE),
+                        ("hStdError", W.HANDLE)]
+
+        class PI(ct.Structure):
+            _fields_ = [("hProcess", W.HANDLE), ("hThread", W.HANDLE), ("dwProcessId", W.DWORD),
+                        ("dwThreadId", W.DWORD)]
+
+        out = open(out_path, "wb")  # noqa: SIM115 (se cierra abajo, después de lanzar)
+        try:
+            h = msvcrt.get_osfhandle(out.fileno())
+            os.set_handle_inheritable(h, True)
+            si = SI()
+            si.cb = ct.sizeof(si)
+            si.lpDesktop = self.desktop_name
+            si.dwFlags = 0x100  # STARTF_USESTDHANDLES
+            si.hStdOutput = si.hStdError = h
+            pi = PI()
+            cmd = " ".join('"%s"' % a if (" " in a or not a) else a for a in args)
+            block = "".join("%s=%s\0" % kv for kv in env.items()) + "\0"
+            flags = 0x4 | 0x400 | 0x08000000  # CREATE_SUSPENDED | CREATE_UNICODE_ENVIRONMENT | CREATE_NO_WINDOW
+            ok = self.k32.CreateProcessW(None, ct.create_unicode_buffer(cmd), None, None, True, flags,
+                                         ct.create_unicode_buffer(block), None, ct.byref(si), ct.byref(pi))
+            if not ok:
+                raise OSError("CreateProcess: %d" % ct.get_last_error())
+            if self.job:
+                self.k32.AssignProcessToJobObject(self.job, pi.hProcess)
+            self.k32.ResumeThread(pi.hThread)
+            self.k32.CloseHandle(pi.hThread)
+            return pi.dwProcessId, pi.hProcess
+        finally:
+            out.close()
+
+    def wait(self, handle, ms):
+        """True si el proceso terminó."""
+        return self.k32.WaitForSingleObject(handle, int(ms)) == 0
+
+    def close_process(self, handle):
+        self.k32.CloseHandle(handle)
+
+    def close(self):
+        try:
+            if self.job:
+                self.k32.CloseHandle(self.job)  # corta lo que haya quedado (KILL_ON_JOB_CLOSE)
+            self.u32.CloseDesktop(self.desktop)
+        except Exception:
+            pass
+
+
+class _Plain:
+    """Fuera de Windows: el FreeCAD de prueba se ve (no hay escritorio aparte). Sin probar."""
+
+    def launch(self, args, env, out_path):
+        import subprocess
+
+        out = open(out_path, "wb")  # noqa: SIM115
+        try:
+            p = subprocess.Popen(args, env=env, stdout=out, stderr=subprocess.STDOUT)
+        finally:
+            out.close()
+        return p.pid, p
+
+    def wait(self, handle, ms):
+        try:
+            handle.wait(timeout=ms / 1000.0)
+            return True
+        except Exception:
+            return False
+
+    def close_process(self, handle):
+        pass
+
+    def close(self):
+        pass
+
+
+def kill_pid(pid):
+    """Cortar un FreeCAD de prueba y lo que haya lanzado, por su número (nunca por nombre)."""
+    import subprocess
+
+    try:
+        if sys.platform == "win32":
+            subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True,
+                           creationflags=0x08000000)
+        else:
+            os.kill(pid, 9)
+    except Exception:
+        pass
+
+
+# --- La corrida -----------------------------------------------------------------------------------------------
+
+
+class Run:
+    """Una corrida del modo de prueba, en un hilo aparte (no frena FreeCAD). Los avisos de progreso van a
+    `events` (una cola): ("empieza", i, total, prueba), ("termina", i, total, prueba, resultado), ("fin", datos)."""
+
+    def __init__(self, tests=None, tests_dir=None):
+        self.tests_dir = tests_dir or TESTS_DIR
+        self.tests = list(tests) if tests is not None else test_list()
+        self.events = queue.Queue()
+        self.results = {}
+        self.checks = {}  # clave -> [estado, motivo, detalle] (lo peor que se vio)
+        self.cancelled = False
+        self.done = False
+        self.current_pid = None
+        self.thread = None
+        self.tmp = None
+        self.started = None
+        self.data = None
+
+    # -- control --
+    def start(self):
+        self.started = time.time()
+        self.thread = threading.Thread(target=self._loop, name="FreeWorksModoPrueba", daemon=True)
+        self.thread.start()
+        return self
+
+    def cancel(self):
+        self.cancelled = True
+        pid = self.current_pid
+        if pid:
+            kill_pid(pid)
+
+    def wait(self, timeout=None):
+        if self.thread is not None:
+            self.thread.join(timeout)
+        return self.done
+
+    # -- trabajo --
+    def _loop(self):
+        launcher = None
+        try:
+            self.tmp = tempfile.mkdtemp(prefix="freeworks_modo_prueba_")
+            launcher = _Windows() if sys.platform == "win32" else _Plain()
+            total = len(self.tests)
+            for i, name in enumerate(self.tests):
+                if self.cancelled:
+                    break
+                self.events.put(("empieza", i, total, name))
+                try:
+                    res = self._one(launcher, name)
+                except Exception:
+                    res = {"ok": False, "sin_probar": True, "error": traceback.format_exc(limit=6)}
+                res["nombre"] = name
+                self.results[name] = res
+                self.events.put(("termina", i, total, name, res))
+        except Exception:
+            self.results["(modo de prueba)"] = {"ok": False, "sin_probar": True, "nombre": "(modo de prueba)",
+                                               "error": traceback.format_exc(limit=8)}
+        finally:
+            if launcher is not None:
+                launcher.close()
+            if self.tmp:
+                shutil.rmtree(self.tmp, ignore_errors=True)
+            self.data = summarize(self.results, self.checks, cancelled=self.cancelled,
+                                  seconds=time.time() - (self.started or time.time()))
+            self.done = True
+            self.events.put(("fin", self.data))
+
+    def _one(self, launcher, name):
+        path = os.path.join(self.tests_dir, name + ".py")
+        if not os.path.isfile(path):
+            return {"ok": False, "sin_probar": True, "error": "no está la prueba %s" % name}
+        window = is_window_test(name)
+        exe = freecad_exe(window)
+        if not exe:
+            return {"ok": False, "sin_probar": True, "error": "no se encontró FreeCAD%s" % ("" if window else "Cmd")}
+        work = tempfile.mkdtemp(prefix=name[:30] + "_", dir=self.tmp)
+        user, system = config_files()
+        cfg_user, cfg_system = os.path.join(work, "user.cfg"), os.path.join(work, "system.cfg")
+        shutil.copy(user, cfg_user)
+        if os.path.isfile(system):
+            shutil.copy(system, cfg_system)
+        result = os.path.join(work, "resultado.json")
+        checks = os.path.join(work, "chequeos.json")
+        temp = os.path.join(work, "temp")
+        os.makedirs(temp)
+        env = dict(os.environ)
+        env.update({"FW_RESULTADO": result, "FW_PRUEBA": path, "FW_CHEQUEOS": checks, "FREECAD_USER_TEMP": temp,
+                    "TEMP": temp, "TMP": temp, "PYTHONIOENCODING": "utf-8", cc.TEST_CHILD_ENV: "1"})
+        for k in ("FW_COBERTURA", "FW_HORA_TOPE"):
+            env.pop(k, None)
+        launcher_py = os.path.join(self.tests_dir, "_lanzar.py")
+        args = [exe, "-u", cfg_user, "-s", cfg_system, launcher_py]
+        limit = WINDOW_TIMEOUT if window else RAPID_TIMEOUT
+        t0 = time.time()
+        pid, handle = launcher.launch(args, env, os.path.join(work, "salida.txt"))
+        self.current_pid = pid
+        timed_out = False
+        try:
+            while not launcher.wait(handle, 500):
+                if self.cancelled:
+                    kill_pid(pid)
+                    break
+                if time.time() - t0 > limit:
+                    timed_out = True
+                    kill_pid(pid)
+                    break
+            launcher.wait(handle, 5000)
+        finally:
+            self.current_pid = None
+            launcher.close_process(handle)
+        res = None
+        if os.path.isfile(result):
+            try:
+                with open(result, encoding="utf-8") as fh:
+                    res = json.load(fh)
+            except ValueError:
+                res = None
+        if res is None:
+            tail = ""
+            try:
+                with open(os.path.join(work, "salida.txt"), encoding="utf-8", errors="replace") as fh:
+                    tail = fh.read()[-1500:]
+            except OSError:
+                pass
+            if self.cancelled:
+                res = {"ok": False, "sin_probar": True, "error": "cancelada"}
+            else:
+                res = {"ok": False, "error": ("se pasó de %d s (se colgó)" % limit if timed_out
+                                              else "no dejó resultado") + (":\n" + tail if tail else "")}
+        if os.path.isfile(result + ".log"):
+            try:
+                with open(result + ".log", encoding="utf-8", errors="replace") as fh:
+                    res["registro"] = fh.read()[-4000:]
+            except OSError:
+                pass
+        self._merge_checks(checks)
+        res["segundos"] = round(time.time() - t0, 1)
+        return res
+
+    def _merge_checks(self, path):
+        if not os.path.isfile(path):
+            return
+        try:
+            with open(path, encoding="utf-8") as fh:
+                seen = json.load(fh)
+        except (OSError, ValueError):
+            return
+        rank = {cc.FAIL: 3, cc.ERROR: 2, cc.OK: 1}
+        for key, (st, reason, detail) in seen.items():
+            old = self.checks.get(key)
+            if old is None or rank.get(st, 0) > rank.get(old[0], 0):
+                self.checks[key] = [st, reason, detail]
+
+
+def run_blocking(tests=None, tests_dir=None, store=False, timeout=None):
+    """Correr el modo de prueba y esperar (para guiones y pruebas). Devuelve los datos del resultado (summarize);
+    con store=True los guarda para esta versión y apaga lo que no funciona."""
+    r = Run(tests, tests_dir).start()
+    r.wait(timeout)
+    if not r.done:
+        r.cancel()
+        r.wait(30)
+    if store and r.data and not r.data.get("cancelada"):
+        cc.store_test_results(r.data)
+    return r.data
+
+
+# --- Resultado -------------------------------------------------------------------------------------------------
+
+
+def _first_line(error):
+    lines = [x.strip() for x in str(error or "").strip().splitlines() if x.strip()]
+    for x in reversed(lines):
+        if x.startswith(("AssertionError", "Error", "RuntimeError", "Exception", "se pasó", "no dejó", "no está")):
+            return x[:300]
+    return lines[-1][:300] if lines else ""
+
+
+def summarize(results, checks=None, cancelled=False, seconds=0.0):
+    """Datos del resultado: {"version", "fecha", "segundos", "cancelada", "funciones": [{clave, nombre, estado,
+    en_su_lugar, pruebas: [[nombre, estado, error]]}], "chequeos": {clave: [estado, motivo, detalle]},
+    "fallas": {clave: [motivo, detalle]}} (fallas: lo que queda apagado)."""
+    checks = checks or {}
+    funcs, fallas = [], {}
+    for key, label, fallback, tests in families():
+        rows, bad, ran = [], [], 0
+        for t in tests:
+            r = results.get(t)
+            if r is None or r.get("sin_probar"):
+                rows.append([t, "sin probar", (r or {}).get("error", "")[:300]])
+                continue
+            ran += 1
+            if r.get("ok") or r.get("conocido"):  # conocido: falló por su error ya registrado (#N)
+                rows.append([t, cc.OK + (" (error conocido %s)" % r["conocido"] if r.get("conocido") else ""), ""])
+            else:
+                rows.append([t, cc.FAIL, _first_line(r.get("error"))])
+                bad.append(rows[-1])
+        st = cc.FAIL if bad else (cc.OK if ran else "sin probar")
+        ck = checks.get(key)
+        if ck and ck[0] == cc.FAIL:
+            st = cc.FAIL
+        funcs.append({"clave": key, "nombre": label, "estado": st, "en_su_lugar": fallback, "pruebas": rows})
+        if bad:
+            fallas[key] = ["falló la prueba %s" % ", ".join(b[0] for b in bad),
+                           "\n".join("%s: %s" % (b[0], b[2]) for b in bad)]
+    for key, (st, reason, detail) in checks.items():
+        if st == cc.FAIL and key not in fallas:
+            fallas[key] = [reason or "el chequeo dio que no", detail or ""]
+    ran_checks = CHECKS_TEST in results and not results[CHECKS_TEST].get("sin_probar")
+    return {"version": cc.freecad_version(), "fecha": time.strftime("%d/%m/%Y %H:%M"), "segundos": round(seconds),
+            "cancelada": bool(cancelled), "funciones": funcs, "chequeos": checks, "chequeos_corridos": ran_checks,
+            "fallas": fallas,
+            "pruebas": {n: {"ok": bool(r.get("ok")), "segundos": r.get("segundos"), "error": _first_line(r.get("error"))}
+                        for n, r in results.items()}}
+
+
+def summary_text(data):
+    """El resultado en castellano, para copiar o mandar."""
+    if not data:
+        return "FreeWorks: sin resultado del modo de prueba"
+    lines = ["FreeWorks: modo de prueba con FreeCAD %s (%s, %d min)" % (
+        data.get("version", "?"), data.get("fecha", "?"), round((data.get("segundos") or 0) / 60.0)), "=" * 60]
+    if data.get("cancelada"):
+        lines += ["CANCELADA: no se apagó nada.", ""]
+    for f in data.get("funciones", []):
+        lines.append("[%s] %s" % (f["estado"], f["nombre"]))
+        if f["estado"] == cc.FAIL:
+            lines.append("    en su lugar: %s" % f["en_su_lugar"])
+            lines += ["    %s: %s" % (p[0], p[2]) for p in f["pruebas"] if p[1] == cc.FAIL]
+    bad_checks = [(k, v) for k, v in sorted((data.get("chequeos") or {}).items()) if v[0] in (cc.FAIL, cc.ERROR)]
+    lines += ["", "Chequeos internos: %d revisados, %d con problemas" % (len(data.get("chequeos") or {}),
+                                                                       len(bad_checks))]
+    for k, v in bad_checks:
+        e = cc.entry(k)
+        lines.append("[%s] %s (%s): %s" % (v[0], e["label"] if e else k, k, v[1]))
+    if not data.get("chequeos_corridos"):
+        lines.append("(el recorrido de los chequeos no corrió)")
+    off = sorted(data.get("fallas") or {})
+    lines += ["", "Quedó apagado (o con aviso): %s" % (", ".join(off) if off else "nada")]
+    lines += ["", "Pruebas:"]
+    for n, p in sorted((data.get("pruebas") or {}).items()):
+        lines.append("  %s %-50s %s s %s" % ("BIEN " if p["ok"] else "FALLA", n, p.get("segundos"),
+                                           p.get("error") or ""))
+    return "\n".join(lines)
+
+
+def save_report(data):
+    """Guarda el resultado en un archivo de texto (carpeta de datos de FreeCAD / FreeWorks). Devuelve la ruta."""
+    try:
+        folder = os.path.join(FreeCAD.getUserAppDataDir(), "FreeWorks")
+        os.makedirs(folder, exist_ok=True)
+        path = os.path.join(folder, "modo_prueba_%s_%s.txt" % (data.get("version", "x"), time.strftime("%Y%m%d_%H%M")))
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(summary_text(data))
+        return path
+    except Exception:
+        return ""
+
+
+# --- Con la ventana ---------------------------------------------------------------------------------------------
+
+_gui = {"run": None, "timer": None, "status": None, "dialog": None}
+
+
+def running():
+    r = _gui["run"]
+    return r is not None and not r.done
+
+
+def current():
+    return _gui["run"]
+
+
+def start_with_gui(ask=True, tests=None, tests_dir=None):
+    """Empezar el modo de prueba con su barra de progreso y la ventana del resultado. ask: preguntar antes (tiempo
+    y memoria). Devuelve la corrida o None."""
+    import FreeCADGui
+
+    from swui.compat import QtCore, QtWidgets
+
+    mw = FreeCADGui.getMainWindow()
+    if running():
+        QtWidgets.QMessageBox.information(mw, "FreeWorks", "La prueba de FreeWorks ya está corriendo.")
+        return None
+    missing = missing_requirements()
+    if missing:
+        QtWidgets.QMessageBox.information(mw, "FreeWorks", "No se puede probar: falta %s." % ", ".join(missing))
+        return None
+    if ask:
+        box = QtWidgets.QMessageBox(mw)
+        box.setObjectName("SWUI_ModoPruebaPregunta")
+        box.setWindowTitle("Probar FreeWorks con esta versión de FreeCAD")
+        box.setIcon(QtWidgets.QMessageBox.Icon.Question)
+        box.setText("Se prueban todas las funciones de FreeWorks en un FreeCAD aparte, que no se ve; usted puede "
+                    "seguir trabajando. Tarda unos 15 minutos y usa cerca de 1 GB más de memoria.\n\nAl terminar, "
+                    "una sola ventana dice qué funciona y qué no, y lo que no funciona queda apagado.")
+        yes = box.addButton(cc.TEST_MODE_BUTTON, QtWidgets.QMessageBox.ButtonRole.AcceptRole)
+        box.addButton("Cancelar", QtWidgets.QMessageBox.ButtonRole.RejectRole)
+        box.exec()
+        if box.clickedButton() is not yes:
+            return None
+    run = Run(tests, tests_dir).start()
+    _gui["run"] = run
+    _show_status(run)
+    timer = QtCore.QTimer()
+    timer.setInterval(500)
+    timer.timeout.connect(_poll)
+    timer.start()
+    _gui["timer"] = timer
+    return run
+
+
+def _show_status(run):
+    import FreeCADGui
+
+    from swui.compat import QtWidgets
+
+    bar = FreeCADGui.getMainWindow().statusBar()
+    # FreeWorks oculta la barra de estado (como SW): mientras prueba se muestra, y después vuelve como estaba
+    _gui["bar_hidden"] = not bar.isVisible()
+    bar.show()
+    w = QtWidgets.QWidget()
+    w.setObjectName("SWUI_ModoPruebaEstado")
+    lay = QtWidgets.QHBoxLayout(w)
+    lay.setContentsMargins(0, 0, 0, 0)
+    label = QtWidgets.QLabel("Probando FreeWorks con esta versión de FreeCAD...")
+    label.setObjectName("SWUI_ModoPruebaTexto")
+    stop = QtWidgets.QPushButton("Cancelar")
+    stop.setObjectName("SWUI_ModoPruebaCancelar")
+    stop.clicked.connect(lambda: (run.cancel(), label.setText("Cancelando la prueba de FreeWorks...")))
+    lay.addWidget(label)
+    lay.addWidget(stop)
+    bar.addPermanentWidget(w)
+    _gui["status"] = (w, label)
+
+
+def _poll():
+    run = _gui["run"]
+    if run is None:
+        return
+    status = _gui["status"]
+    while True:
+        try:
+            ev = run.events.get_nowait()
+        except queue.Empty:
+            break
+        if ev[0] == "empieza" and status and not run.cancelled:
+            fam = next((f[1] for f in families() if ev[3] in f[3]), "chequeos")
+            status[1].setText("Probando FreeWorks con esta versión: %d de %d (%s)" % (ev[1] + 1, ev[2], fam))
+        elif ev[0] == "fin":
+            _finish(ev[1])
+
+
+def _finish(data):
+    import FreeCADGui
+
+    if _gui["timer"] is not None:
+        _gui["timer"].stop()
+        _gui["timer"] = None
+    bar = FreeCADGui.getMainWindow().statusBar()
+    if _gui["status"] is not None:
+        try:
+            bar.removeWidget(_gui["status"][0])
+            _gui["status"][0].deleteLater()
+        except Exception:
+            pass
+        _gui["status"] = None
+    if data.get("cancelada"):
+        bar.showMessage("Prueba de FreeWorks cancelada: no se apagó nada.", 8000)
+        if _gui.pop("bar_hidden", False):
+            from swui.compat import QtCore
+
+            QtCore.QTimer.singleShot(8000, bar.hide)  # que se alcance a leer
+        return
+    if _gui.pop("bar_hidden", False):
+        bar.hide()
+    cc.store_test_results(data)
+    path = save_report(data)
+    FreeCAD.Console.PrintMessage("[FreeWorks] Modo de prueba terminado: %d funciones apagadas o con aviso. %s\n"
+                                 % (len(data.get("fallas") or {}), path))
+    show_result(data, path)
+
+
+def show_result(data, path=""):
+    """La ventana del resultado: cada función con funciona / no funciona / sin probar y qué queda en su lugar."""
+    import FreeCADGui
+
+    from swui.compat import QtCore, QtWidgets
+
+    dlg = QtWidgets.QDialog(FreeCADGui.getMainWindow())
+    dlg.setObjectName("SWUI_ModoPruebaResultado")
+    dlg.setWindowTitle("FreeWorks con FreeCAD %s: resultado de la prueba" % data.get("version", "?"))
+    dlg.resize(760, 520)
+    lay = QtWidgets.QVBoxLayout(dlg)
+    bad = [f for f in data.get("funciones", []) if f["estado"] == cc.FAIL]
+    head = QtWidgets.QLabel(
+        ("Todo funciona con esta versión." if not bad and not data.get("fallas") else
+         "No funciona bien: %d. Lo que se puede apagar quedó apagado (queda lo de FreeCAD); lo demás dice qué hacer."
+         % len(data.get("fallas") or {})) + "  Tardó %d min." % round((data.get("segundos") or 0) / 60.0))
+    head.setWordWrap(True)
+    lay.addWidget(head)
+    table = QtWidgets.QTreeWidget()
+    table.setObjectName("SWUI_ModoPruebaTabla")
+    table.setHeaderLabels(["Función", "Resultado", "En su lugar / qué pasó"])
+    table.setRootIsDecorated(False)
+    for f in sorted(data.get("funciones", []), key=lambda x: ({cc.FAIL: 0, "sin probar": 1}.get(x["estado"], 2))):
+        e = cc.entry(f["clave"])
+        off = f["clave"] in (data.get("fallas") or {}) and e is not None and not e.get("warn_only")
+        st = {cc.OK: "funciona", cc.FAIL: "apagada" if off else "no funciona"}.get(f["estado"], f["estado"])
+        why = f["en_su_lugar"] if f["estado"] == cc.FAIL else ""
+        table.addTopLevelItem(QtWidgets.QTreeWidgetItem([f["nombre"], st, why]))
+    names = {f["clave"] for f in data.get("funciones", [])}
+    for key, (st, reason, _detail) in sorted((data.get("chequeos") or {}).items()):
+        if key in names or st not in (cc.FAIL, cc.ERROR):
+            continue
+        e = cc.entry(key)
+        res = "no funciona" if st == cc.FAIL else "no se pudo chequear"
+        if st == cc.FAIL and e is not None and not e.get("warn_only"):
+            res = "apagada"
+        table.addTopLevelItem(QtWidgets.QTreeWidgetItem([e["label"] if e else key, res,
+                                                         (e["fallback"] if e else "") or reason]))
+    table.resizeColumnToContents(0)
+    lay.addWidget(table)
+    if path:
+        where = QtWidgets.QLabel("El informe completo quedó en: %s" % path)
+        where.setWordWrap(True)
+        where.setTextInteractionFlags(QtCore.Qt.TextInteractionFlag.TextSelectableByMouse)
+        lay.addWidget(where)
+    row = QtWidgets.QHBoxLayout()
+    copy = QtWidgets.QPushButton("Copiar informe")
+    again = QtWidgets.QPushButton("Prender todo de nuevo")
+    again.setObjectName("SWUI_ModoPruebaPrender")
+    close = QtWidgets.QPushButton("Cerrar")
+    row.addWidget(copy)
+    row.addWidget(again)
+    row.addStretch(1)
+    row.addWidget(close)
+    lay.addLayout(row)
+
+    def do_copy():
+        QtWidgets.QApplication.clipboard().setText(summary_text(data))
+        copy.setText("Copiado")
+
+    def do_again():
+        cc.clear_test_results()
+        again.setText("Prendido (vale hasta probar de nuevo)")
+        again.setEnabled(False)
+
+    copy.clicked.connect(do_copy)
+    again.clicked.connect(do_again)
+    close.clicked.connect(dlg.close)
+    _gui["dialog"] = dlg
+    dlg.show()
+    return dlg

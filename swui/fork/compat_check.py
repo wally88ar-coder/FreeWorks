@@ -36,6 +36,11 @@ OK, FAIL, ERROR = "funciona", "no funciona", "no se pudo chequear"
 
 _registry = {}  # clave -> dict (ver register)
 _state = {"startup_ms": None, "startup_done": False, "install_ms": None, "timer": None, "dialogs": []}
+# lo que el modo de prueba (paso 4, swui/fork/modo_prueba.py) encontró que no funciona con esta versión: clave ->
+# (motivo, detalle). Esas funciones quedan apagadas aunque después su chequeo dé bien (hasta probar de nuevo).
+_locked = {}
+# el FreeCAD de prueba que lanza el modo de prueba: sin aviso de versión ni resultados guardados (prueba de cero)
+TEST_CHILD_ENV = "FW_MODO_PRUEBA_HIJO"
 # las pruebas cambian esto por una función que guarda el texto en vez de mostrar una ventana
 notice_hook = None
 
@@ -71,6 +76,8 @@ def register(key, label, depends, fallback, check=None, when="primer_uso", issue
     _registry[key] = {"key": key, "label": label, "depends": depends, "fallback": fallback, "check": check,
                       "when": when, "issue": issue, "warn_only": warn_only, "state": old.get("state"),
                       "reason": old.get("reason", ""), "detail": old.get("detail", ""), "ms": old.get("ms")}
+    if key in _locked:
+        _apply_lock(key)
     return _registry[key]
 
 
@@ -132,7 +139,7 @@ def run(key):
 
 def ok(key):
     e = _registry.get(key)
-    if e is not None:
+    if e is not None and key not in _locked:  # lo apagado por el modo de prueba sigue apagado
         e["state"], e["reason"], e["detail"] = OK, "", ""
 
 
@@ -172,6 +179,80 @@ def reset(key=None):
     for k, e in _registry.items():
         if key is None or k == key:
             e["state"], e["reason"], e["detail"], e["ms"] = None, "", "", None
+            if k in _locked:
+                _apply_lock(k)
+
+
+# --- Resultado del modo de prueba (paso 4), guardado por versión de FreeCAD ------------------------------------
+
+
+def is_test_child():
+    """¿Este FreeCAD es el de prueba que lanzó el modo de prueba?"""
+    import os
+
+    return os.environ.get(TEST_CHILD_ENV) == "1"
+
+
+def _apply_lock(key):
+    e = _registry.get(key)
+    if e is not None:
+        e["state"], e["reason"], e["detail"] = FAIL, _locked[key][0], _locked[key][1]
+
+
+def _results_param(version=None):
+    return "ModoPrueba_" + (version or freecad_version())
+
+
+def stored_test_results(version=None):
+    """Lo que guardó el modo de prueba para esta versión de FreeCAD: dict con "fecha", "fallas" (clave -> [motivo,
+    detalle]) y "resumen" (texto), o None si nunca se probó con esta versión."""
+    import json
+
+    try:
+        raw = _params().GetString(_results_param(version), "")
+        return json.loads(raw) if raw else None
+    except Exception:
+        return None
+
+
+def store_test_results(data, version=None):
+    """Guardar el resultado del modo de prueba (ver stored_test_results) y aplicarlo ya: lo que no funciona queda
+    apagado (sin avisos sueltos: lo muestra la ventana del resultado)."""
+    import json
+
+    try:
+        _params().SetString(_results_param(version), json.dumps(data, ensure_ascii=False)[:60000])
+    except Exception:
+        FreeCAD.Console.PrintLog("[FreeWorks] Guardar el resultado del modo de prueba:\n%s\n" % traceback.format_exc())
+    if version is None or version == freecad_version():
+        lock_results(data)
+
+
+def lock_results(data):
+    """Apagar lo que el modo de prueba encontró que no funciona (deja prendido lo demás que había apagado)."""
+    for key in list(_locked):
+        _locked.pop(key)
+        e = _registry.get(key)
+        if e is not None and e["state"] == FAIL:
+            e["state"], e["reason"], e["detail"] = None, "", ""  # que su chequeo vuelva a decidir
+    for key, (reason, detail) in ((data or {}).get("fallas") or {}).items():
+        _locked[key] = (reason, detail)
+        _apply_lock(key)
+
+
+def clear_test_results(version=None):
+    """Prender todo de nuevo: olvidar el resultado del modo de prueba de esta versión (cada chequeo vuelve a
+    decidir solo)."""
+    try:
+        _params().RemString(_results_param(version))
+    except Exception:
+        pass
+    if version is None or version == freecad_version():
+        lock_results(None)
+
+
+def locked():
+    return dict(_locked)
 
 
 # --- Avisos --------------------------------------------------------------------------------------------------
@@ -232,10 +313,15 @@ def _show_notice(text, with_report, title):
     box.setText(text)
     box.setWindowModality(QtCore.Qt.WindowModality.NonModal)
     box.setAttribute(QtCore.Qt.WidgetAttribute.WA_DeleteOnClose, True)
+    test_mode = TEST_MODE_QUESTION in text
+    if test_mode:
+        probar = box.addButton(TEST_MODE_BUTTON, QtWidgets.QMessageBox.ButtonRole.AcceptRole)
+        probar.setObjectName("SWUI_CompatProbarAhora")
+        probar.clicked.connect(lambda: QtCore.QTimer.singleShot(0, _start_test_mode))
     if with_report:
         see = box.addButton("Ver qué no funciona", QtWidgets.QMessageBox.ButtonRole.ActionRole)
         see.clicked.connect(lambda: QtCore.QTimer.singleShot(0, show_report))
-    box.addButton("Cerrar", QtWidgets.QMessageBox.ButtonRole.RejectRole)
+    box.addButton("Más tarde" if test_mode else "Cerrar", QtWidgets.QMessageBox.ButtonRole.RejectRole)
     _state["dialogs"] = [d for d in _state["dialogs"] if _alive(d)] + [box]
     box.show()
 
@@ -251,7 +337,7 @@ def _alive(widget):
 def version_warning_due():
     """¿Hay que avisar que esta versión de FreeCAD no está probada? (una sola vez por versión)"""
     ver = freecad_version()
-    if not ver or version_tested(ver):
+    if not ver or version_tested(ver) or is_test_child():
         return False
     try:
         return _params().GetString("VersionAvisada", "") != ver
@@ -275,9 +361,28 @@ def warn_version():
         lines.append("Ya se encontró que no funciona: %s." % ", ".join("«%s»" % e["label"] for e in bad))
     else:
         lines.append("Por ahora no se encontró nada que no funcione (algunas cosas se revisan recién al usarlas).")
+    if stored_test_results(ver) is None:
+        lines.append(TEST_MODE_QUESTION)
     lines.append("Este aviso sale una sola vez para esta versión.")
     notify("\n\n".join(lines), key="version", with_report=True, title="FreeWorks: versión de FreeCAD no probada")
     return True
+
+
+# la pregunta del modo de prueba en el aviso de versión (el botón "Probar ahora" lo empieza)
+TEST_MODE_QUESTION = ("¿Pruebo todas las funciones ahora? Se prueba en un FreeCAD aparte, que no se ve; usted puede "
+                      "seguir trabajando. Tarda unos 15 minutos y usa cerca de 1 GB más de memoria. Al terminar, una "
+                      "sola ventana dice qué funciona y qué no, y lo que no funciona queda apagado. También se puede "
+                      "más tarde, desde FreeWorks > Probar FreeWorks con esta versión.")
+TEST_MODE_BUTTON = "Probar ahora"
+
+
+def _start_test_mode():
+    try:
+        from swui.fork import modo_prueba
+
+        modo_prueba.start_with_gui(ask=False)
+    except Exception:
+        FreeCAD.Console.PrintError("[FreeWorks] Modo de prueba:\n%s\n" % traceback.format_exc())
 
 
 # --- Arranque ------------------------------------------------------------------------------------------------
@@ -370,8 +475,14 @@ def report_text(environment=True):
              "FreeCAD: %s (%s)" % (ver or "?", "probada" if version_tested(ver) else "NO probada; probadas: "
                                    + ", ".join(TESTED_VERSIONS)),
              "Chequeos de arranque: %s" % ("%.0f ms" % _state["startup_ms"] if _state["startup_ms"] is not None
-                                           else "todavía no corrieron"),
-             ""]
+                                           else "todavía no corrieron")]
+    stored = stored_test_results(ver)
+    if stored:
+        lines.append("Modo de prueba: probado el %s; apagado por la prueba: %s" % (
+            stored.get("fecha", "?"), ", ".join(sorted(_locked)) or "nada"))
+    else:
+        lines.append("Modo de prueba: todavía no se probó con esta versión")
+    lines.append("")
     order = {FAIL: 0, ERROR: 1, None: 2, OK: 3}
     for e in sorted(_registry.values(), key=lambda x: (order.get(x["state"], 2), x["key"])):
         st = e["state"] or {"primer_uso": "sin usar todavía", "documento": "sin documento abierto todavía",
@@ -478,6 +589,32 @@ class _ReportCommand:
         show_report()
 
 
+TEST_MODE_COMMAND = "SWUI_CompatTestMode"
+
+
+class _TestModeCommand:
+    def GetResources(self):
+        return {"MenuText": "Probar FreeWorks con esta versión...",
+                "ToolTip": "Prueba todas las funciones de FreeWorks en un FreeCAD aparte, que no se ve (unos 15 "
+                           "minutos); al terminar dice qué funciona y apaga lo que no."}
+
+    def IsActive(self):
+        try:
+            from swui.fork import modo_prueba
+
+            return not modo_prueba.running()
+        except Exception:
+            return False
+
+    def Activated(self):
+        try:
+            from swui.fork import modo_prueba
+
+            modo_prueba.start_with_gui(ask=True)
+        except Exception:
+            FreeCAD.Console.PrintError("[FreeWorks] Modo de prueba:\n%s\n" % traceback.format_exc())
+
+
 # --- Chequeos de arranque propios (lo que no es de una función sola) --------------------------------------------
 
 
@@ -545,6 +682,16 @@ def install():
         FreeCADGui.addCommand(COMMAND, _ReportCommand())
     except Exception:
         pass  # ya registrado o sin interfaz
+    try:
+        import FreeCADGui
+
+        FreeCADGui.addCommand(TEST_MODE_COMMAND, _TestModeCommand())
+    except Exception:
+        pass
+    if not is_test_child() and not _locked:
+        stored = stored_test_results()
+        if stored:
+            lock_results(stored)  # lo que el modo de prueba apagó con esta versión sigue apagado
     _register_base()
     if _gui_up() and _state["timer"] is None:
         from swui.compat import QtCore

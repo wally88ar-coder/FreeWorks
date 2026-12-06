@@ -454,6 +454,7 @@ def menus():
             E("Chequear carpeta...", "SWUI_CheckFolder"),
             E("Diagnóstico", "SWUI_Diagnostics"),
             E("Compatibilidad con FreeCAD...", "SWUI_CompatReport"),
+            E("Probar FreeWorks con esta versión...", "SWUI_CompatTestMode"),
             S("Idioma", _language_items()),
             S("IA", [
                 E("Puente IA", "SWUI_IABridge"),
