@@ -17,7 +17,9 @@
   `prueba_comandos_nativos` (rápidas) y `prueba_ventana_compat_1_1_4`. **Batería en 1.1.4**: rápida 52/52 (enganche);
   completa sobre b116d0e: 178 pruebas, 176 BIEN, #137 conocido y 1 falla de la prueba nueva (usaba "#999" como
   ficha falsa y `prueba_azar_conocidos` lo toma por una ficha de GitHub: cambiado a "ficha-X9", vuelta a correr
-  BIEN). En 26.3 el arranque con la ventana de aviso tardó 194 ms.
+  BIEN). **Completa otra vez sobre cece59d (con el arreglo): 178 pruebas, 177 BIEN y #137 conocido.** ruff: errores
+  seguros sin hallazgos; detalle de la revisión y de ruff en `docs/COMPAT_INVENTARIO.md`. En 26.3 el arranque con la
+  ventana de aviso tardó 194 ms.
 - Las 8 preguntas: cancelar / deshacer / recalcular / guardar-abrir / otra herramienta / dos archivos: no aplican
   (el marco no crea ni cambia objetos; la prueba con ventana verifica que el documento no queda modificado); algo
   raro: los chequeos solo deciden con un panel abierto y en el árbol sobre una operación (si no, esperan); la
