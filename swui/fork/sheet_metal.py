@@ -72,7 +72,7 @@ def available():
 
 
 def usable():
-    """¿Anda la chapa de FreeWorks con esta versión de SheetMetal y FreeCAD? (chequeo de compatibilidad
+    """¿Funciona la chapa de FreeWorks con esta versión de SheetMetal y FreeCAD? (chequeo de compatibilidad
     "chapa_sheetmetal"; corre la primera vez)"""
     from swui.fork import compat_check
 
@@ -732,7 +732,7 @@ def patch_sketch_names():
     la vez anterior por ese texto entre los Name; con un espacio en el Label ("Chapa
     desplegada1") FreeCAD cambia el Name y no los encuentra: los borra y crea otros en cada
     recálculo. Paso el nombre ya como lo deja FreeCAD. Si SheetMetal cambia, queda como antes
-    (anda igual, solo rehace los croquis).
+    (funciona igual, solo rehace los croquis).
     """
     try:
         import SheetMetalNewUnfolder
@@ -780,7 +780,7 @@ def patch_top_face():
     Para armar los croquis del desarrollo, SheetMetal (0.8.27) busca la cara de arriba entre las que tienen la
     normal de la cara fija con tolerancia 1e-12 rad; por ruido numérico a veces queda a 2e-8 y no encuentra
     ninguna: el desarrollo entero sale vacío y con error (prueba_ventana_azar_chapa, 06/12: 3 pliegues, K 0,25;
-    con K 0,5 anda). Si la estricta no encuentra nada, le paso la normal exacta de la cara más alineada (a menos
+    con K 0,5 funciona). Si la estricta no encuentra nada, le paso la normal exacta de la cara más alineada (a menos
     de 1e-6 rad). Si SheetMetal cambia, queda como antes.
     """
     try:

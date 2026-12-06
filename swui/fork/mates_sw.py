@@ -142,7 +142,7 @@ def _assembly_modules():
 
 
 def tools_on():
-    """¿Andan las herramientas de ensamblaje de FreeWorks con esta versión de FreeCAD? (chequeo de compatibilidad
+    """¿Funcionan las herramientas de ensamblaje de FreeWorks con esta versión de FreeCAD? (chequeo de compatibilidad
     "ensamblaje_interno"; si no, quedan las uniones de FreeCAD)"""
     from swui.fork import compat_check
 

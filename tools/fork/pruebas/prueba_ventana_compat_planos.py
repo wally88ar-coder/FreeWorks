@@ -1,17 +1,17 @@
 # -*- coding: utf-8 -*-
 # SPDX-License-Identifier: LGPL-2.1-or-later
 # SPDX-FileCopyrightText: 2026 wally88ar-coder
-QUE = """Chequeos del resto de la deuda de la vigía (fase 6, paso 3) en FreeCAD 1.1.4 de verdad: dan "anda"; con la pieza
-de FreeCAD cambiada (lo que pasaría en otra versión) dan "no anda", avisan una vez y queda lo de FreeCAD, sin errores
+QUE = """Chequeos del resto de la deuda de la vigía (fase 6, paso 3) en FreeCAD 1.1.4 de verdad: dan "funciona"; con la pieza
+de FreeCAD cambiada (lo que pasaría en otra versión) dan "no funciona", avisan una vez y queda lo de FreeCAD, sin errores
 en el Informe.
 1) al arrancar: comandos de la cinta y de los menús, árbol e informe por su nombre, estilo de navegación SolidWorks:
-   "anda". Simulado que falta un comando (PartDesign_Pad), el informe por su nombre o el estilo: "no anda" con el
+   "funciona". Simulado que falta un comando (PartDesign_Pad), el informe por su nombre o el estilo: "no funciona" con el
    motivo, un aviso; sin el estilo, el giro SW de FreeWorks se apaga (queda la navegación de FreeCAD).
-2) hoja de plano: sin hojas, sin decidir; con una hoja abierta en su ventana (al cambiar de ventana) "anda" sola;
-   con la clase de la ventana cambiada, "no anda" y un aviso.
+2) hoja de plano: sin hojas, sin decidir; con una hoja abierta en su ventana (al cambiar de ventana) "funciona" sola;
+   con la clase de la ventana cambiada, "no funciona" y un aviso.
 3) paneles de los planos (solo en la prueba completa): arma un plano de prueba aparte, abre los 10 paneles (vista,
-   corte, detalle, cota, globo, guía, rayado, línea de centro, acabado, decorar línea) y da "anda"; el documento de
-   prueba se borra y el del usuario no se toca; con un panel cambiado, "no anda" diciendo cuál.
+   corte, detalle, cota, globo, guía, rayado, línea de centro, acabado, decorar línea) y da "funciona"; el documento de
+   prueba se borra y el del usuario no se toca; con un panel cambiado, "no funciona" diciendo cuál.
 4) nada de errores en el Informe; el documento queda sin recalcular pendiente."""
 TIPO = "completa"
 import FreeCAD  # noqa: E402
@@ -42,7 +42,7 @@ def _hoja(doc, body):
 
 
 def _simular(cc, clave, avisos, quitar):
-    """Corre el chequeo con la pieza cambiada (quitar() la cambia y devuelve cómo volver): no anda y avisa una vez."""
+    """Corre el chequeo con la pieza cambiada (quitar() la cambia y devuelve cómo volver): no funciona y avisa una vez."""
     volver = quitar()
     try:
         cc.reset(clave)

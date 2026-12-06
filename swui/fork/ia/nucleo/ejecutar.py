@@ -10,7 +10,7 @@ Pasos (idea tomada de ghbalf/freecad-ai, core/executor.py; código propio):
    (`saveCopy`: no cambian el nombre ni el archivo del usuario).
 2. Fuera del hilo principal: la copia se abre en un FreeCAD aparte sin pantalla (freecadcmd) y se
    corre el script ahí. Si da error, deja una operación con error o se cuelga (corte por tiempo
-   que sí anda en Windows), no se toca la pieza del usuario.
+   que sí funciona en Windows), no se toca la pieza del usuario.
 3. En el hilo principal: el script corre de verdad como UN paso de Ctrl+Z ("IA: <título>"), queda
    escrito en la consola de Python, y si falla a mitad se deshace solo.
 

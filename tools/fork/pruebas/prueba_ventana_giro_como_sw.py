@@ -7,7 +7,7 @@ horizontal, en cualquier parte de la vista y sin torcer; los grados son los medi
 (377° por alto de vista horizontal, por ancho + 236 px vertical) y proporcionales al recorrido. Con la
 pieza entera gira en su centro (no se mueve en pantalla); con mucho zoom, cerca de lo que hay en el
 centro de la pantalla. Ctrl + ruedita sigue desplazando, un clic suelto no mueve nada, girar no deja
-el archivo modificado ni toca la vista de otro archivo, anda editando un croquis, y "Como FreeCAD"
+el archivo modificado ni toca la vista de otro archivo, funciona editando un croquis, y "Como FreeCAD"
 deja girar a FreeCAD."""
 TIPO = "completa"
 

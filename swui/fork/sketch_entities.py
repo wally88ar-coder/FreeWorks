@@ -6,7 +6,7 @@ Herramientas de entidades del croquis como en SOLIDWORKS (Simetría de entidades
 
 En FreeCAD 1.1.4 los botones nativos (Sketcher_Symmetry, Sketcher_Offset...) están
 en gris si no hay nada elegido: toman la selección al hacer clic. En SW el botón
-siempre anda: abre su panel con un cuadro "Entidades a ..." y se marcan en pantalla,
+siempre funciona: abre su panel con un cuadro "Entidades a ..." y se marcan en pantalla,
 con vista previa al momento.
 
 Acá cada herramienta es:
@@ -1114,7 +1114,7 @@ CHECK = "panel_tareas"
 
 def _check_task_panel():
     """None mientras no haya un panel abierto (no se puede decidir); True si con un panel abierto se encuentra el
-    TaskPanel de FreeCAD; no anda si no (26.3, #157: el panel de relaciones y las herramientas quedaban sueltos)."""
+    TaskPanel de FreeCAD; no funciona si no (26.3, #157: el panel de relaciones y las herramientas quedaban sueltos)."""
     from swui.fork import compat_check, fc_internals as fci
 
     if compat_check.state("panel_tareas_vista") == compat_check.FAIL:

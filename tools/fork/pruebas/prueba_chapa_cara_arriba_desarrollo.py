@@ -48,7 +48,7 @@ def prueba():
         doc.recompute()
         sm.ensure_k(base)
         setattr(base, sm.K_PROP, K)
-        flat = sm.ensure_flat(body, sketches=False)  # sin croquis: el desarrollo sale (sin ventana anda)
+        flat = sm.ensure_flat(body, sketches=False)  # sin croquis: el desarrollo sale (sin ventana funciona)
         doc.recompute()
         desarrollo = flat.Shape
         assert desarrollo.Faces, "el desarrollo sin croquis salió vacío"

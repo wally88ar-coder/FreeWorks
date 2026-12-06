@@ -85,7 +85,7 @@ Los tres chicos que habían quedado, arreglados después (5/12, commit siguiente
   (`senales_contadas`; la deuda guarda `{señal: veces}`, 130 señales / 137 usos); un uso más FALLA, uno menos pide
   bajar la cuenta (casos en `prueba_vigia_enganches`).
 - **El ancla miraba solo el árbol**: ahora mira también el clic derecho de la vista 3D (en 1.1.4 siempre trae
-  `Std_ViewFitAll`, medido con clic en vacío y sobre una cara); anda cuando vio los dos lados con su ancla, falla
+  `Std_ViewFitAll`, medido con clic en vacío y sobre una cara); funciona cuando vio los dos lados con su ancla, falla
   con el primero que no la tenga (caso 3e de `prueba_ventana_compat_1_1_4`).
 - **`View3DInventor` bajo `ancla_menu`**: `widget_kind` lo usa solo para saber si el clic derecho fue en la vista,
   que es justo lo que ahora cubre el chequeo del ancla de la vista: la clave es la correcta.
@@ -124,10 +124,10 @@ lee o escribe (si una versión nueva las renombra, queda lo de fábrica, sin err
 tiene repuesto: `Import.export`); `draftutils` en compat.py (solo informa); los paneles Nota (RichAnno) y Corte
 complejo (no se abren desde un guion; misma familia que los 10 probados).
 
-**Resultados.** En 1.1.4 todos dan "anda" (`prueba_ventana_compat_recorrido`, `prueba_ventana_compat_planos`,
-`prueba_ventana_compat_1_1_4`; con la pieza de FreeCAD cambiada a mano, cada uno da "no anda", avisa una vez y deja
+**Resultados.** En 1.1.4 todos dan "funciona" (`prueba_ventana_compat_recorrido`, `prueba_ventana_compat_planos`,
+`prueba_ventana_compat_1_1_4`; con la pieza de FreeCAD cambiada a mano, cada uno da "no funciona", avisa una vez y deja
 lo nativo). En 26.3 (sonda r_compat y la prueba de planos en la mesa): detectan #151, #152, #154, #157 y uno nuevo,
-**#162** (paneles de cota, globo y decorar línea cambiados). `ensamblaje_interno` da "anda" en 26.3: #156 es de
+**#162** (paneles de cota, globo y decorar línea cambiados). `ensamblaje_interno` da "funciona" en 26.3: #156 es de
 comportamiento, como #148, #149, #150, #153, #155 y #158: quedan para el modo de prueba (paso 4).
 
 ### Revisión del paso 3 (6/12, agente que no lo escribió; recibió el código, no las conclusiones)

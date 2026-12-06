@@ -23,7 +23,7 @@ No arregla nada, no hace commit ni push, no abre Issues: deja un informe en
 que Claude lee a la mañana para registrar lo encontrado en las Issues.
 
     D:/Freecad/bin/python.exe tools/fork/pruebas/noche.py            (hasta las 07:30)
-    ... noche.py --hasta 06:00 --prueba                             (--prueba: tandas cortas, para ver que anda)
+    ... noche.py --hasta 06:00 --prueba                             (--prueba: tandas cortas, para ver que funciona)
     ... noche.py --prueba --sin-ventana                             (solo lo que no abre ventanas)
 
 Variables: FW_NOCHE_CASOS (casos al azar sin ventana, 300), FW_NOCHE_MONO (seguidillas por regla, 30),
@@ -80,7 +80,7 @@ class Noche:
 
     def tanda(self, titulo, args, env_extra, minimo=600):
         """Corre correr.py con esos argumentos si queda tiempo; anota el resultado. Devuelve cuántas
-        pruebas dieron resultado (0: no corrió o no anduvo)."""
+        pruebas dieron resultado (0: no corrió o no funcionó)."""
         if self.sin_ventana and ("solo_ventana" in args or "completa" in args):
             self.resumen.append("- %s: no corrió (--sin-ventana)" % titulo)
             return 0
@@ -159,7 +159,7 @@ class Noche:
             t0 = time.time()
             n = self.tanda("6. El mono, vuelta %d" % vuelta, ["solo_ventana", "mono"],
                            dict(largas, FW_CASOS_AZAR=mono, FW_LARGO_MONO=largo), minimo=3600)
-            if n == 0 or time.time() - t0 < 300:  # no anduvo (FreeCAD no arranca...): no insistir
+            if n == 0 or time.time() - t0 < 300:  # no funcionó (FreeCAD no arranca...): no insistir
                 self.resumen.append("- (las vueltas del mono se cortaron: la última no dio resultado o duró menos de 5 min)")
                 break
             vuelta += 1

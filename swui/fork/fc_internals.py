@@ -354,7 +354,7 @@ def check_view3d():
     if v3 and VIEW3D_CLASS in kinds and VIEWER_CLASS in kinds:
         return True
     if not v3 and VIEW3D_CLASS in kinds:
-        return None  # este documento no tiene vista 3D (un plano, una planilla) pero la clase anda: esperar
+        return None  # este documento no tiene vista 3D (un plano, una planilla) pero la clase funciona: esperar
     if not v3 and not mdi_views(gdoc):
         return None  # sin ventanas todavía
     near = sorted(k for k in kinds if "View3D" in k or "Inventor" in k or "Viewer" in k)

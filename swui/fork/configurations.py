@@ -269,7 +269,7 @@ def _bind_enum(sheet, body):
     vuelve a vacía pero la planilla la sigue contando como usada y aparecía una configuración
     fantasma "None" (Issue #50). La fórmula es una propiedad del Cuerpo: cambiarla en el mismo paso
     que la tabla hace que Deshacer y Rehacer la lleven junto con las filas. Los archivos con la
-    fórmula vieja siguen andando; pasan a la nueva al agregar o borrar una configuración.
+    fórmula vieja siguen funcionando; pasan a la nueva al agregar o borrar una configuración.
     """
     last = FIRST_ROW + max(1, len(config_rows(sheet))) - 1
     body.setExpression(ENUM_PATH, "%s.cells[<<A%d:A%d>>]" % (sheet.Name, FIRST_ROW, last))

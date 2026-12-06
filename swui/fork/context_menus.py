@@ -315,7 +315,7 @@ def _several(pairs):
     visible = all(bool(getattr(c, "Visibility", True)) for c in comps)
     if len(comps) == 1:  # dos caras del mismo componente: el menú de ese componente
         ctx = Context("component", component=comps[0], visible=visible)
-        ctx.many = True  # el "Abrir pieza" de FreeCAD no anda con dos caras elegidas: va el propio
+        ctx.many = True  # el "Abrir pieza" de FreeCAD no funciona con dos caras elegidas: va el propio
         return ctx
     return Context("components", components=comps, visible=visible)
 
@@ -535,7 +535,7 @@ def _check_anchor():
     """
     Mira el ancla de los dos lados: el clic derecho del árbol sobre una operación (en 1.1.4 ahí siempre está
     Std_Placement; en 26.3 no: #151) y el de la vista 3D (en 1.1.4 siempre trae Std_ViewFitAll, con clic en vacío
-    o sobre una cara). Falla con el primero que no tenga su ancla; anda cuando vio los dos con su ancla; mientras
+    o sobre una cara). Falla con el primero que no tenga su ancla; funciona cuando vio los dos con su ancla; mientras
     falte ver uno, no decide (sigue prendido).
     """
     from swui.fork import fc_internals as fci
@@ -564,7 +564,7 @@ def register_check():
 
 
 def menu_ok():
-    """¿Se arma el clic derecho estilo SW? (False si el chequeo del ancla dijo que no anda)."""
+    """¿Se arma el clic derecho estilo SW? (False si el chequeo del ancla dijo que no funciona)."""
     try:
         from swui.fork import compat_check
 
@@ -575,7 +575,7 @@ def menu_ok():
 
 def context_anchor(recipient):
     """Comando antes del cual los manipuladores de menú (feature_tree, mates_sw, config_asm) insertan lo suyo, o
-    None si no hay que insertar nada (otro menú, o el chequeo del ancla dijo que no anda: queda el de FreeCAD)."""
+    None si no hay que insertar nada (otro menú, o el chequeo del ancla dijo que no funciona: queda el de FreeCAD)."""
     if not menu_ok():
         return None
     from swui.fork import fc_internals as fci

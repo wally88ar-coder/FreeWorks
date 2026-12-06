@@ -98,7 +98,7 @@ def prueba():
         FreeCAD.setActiveDocument(doc.Name)
         FreeCADGui.setActiveDocument(doc.Name)
         yield 800
-        # como el usuario: el ensamblaje activo (el botón Insertar solo anda así y FreeCAD fija en el activo)
+        # como el usuario: el ensamblaje activo (el botón Insertar solo funciona así y FreeCAD fija en el activo)
         FreeCADGui.ActiveDocument.setEdit(asm)  # activo = en edición (UtilsAssembly.activeAssembly)
         yield 800
         import UtilsAssembly

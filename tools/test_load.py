@@ -5699,7 +5699,7 @@ def check_ia():
         if (t._classify_request("127.0.0.1:1", None, "Bearer clave") != "ok"
                 or t._classify_request("127.0.0.1:1", None, "Bearer otra") != "unauthorized"
                 or t._classify_request("127.0.0.1:1", "http://pagina.web", "Bearer clave") != "denied"):
-            print("  FEHLER: IA: la clave o el filtro de páginas web no andan")
+            print("  FEHLER: IA: la clave o el filtro de páginas web no funcionan")
             ok = False
         if mcp_protocol.LATEST_LEGACY_VERSION != "2025-11-25":
             print("  FEHLER: IA: versiones MCP cambiaron")

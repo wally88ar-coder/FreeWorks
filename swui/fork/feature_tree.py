@@ -72,7 +72,7 @@ MOVE_DOWN = "SWUI_MoveDown"
 REPAIR = "SWUI_RepairReferences"  # repair_refs.COMMAND (solo en el menú si la operación tiene error)
 
 # Ancla del menú (lo nuestro va antes de ese comando): vive en fc_internals.CONTEXT_ANCHOR (fase 6); se usa con
-# context_menus.context_anchor(), que da None si el chequeo del ancla dijo que no anda.
+# context_menus.context_anchor(), que da None si el chequeo del ancla dijo que no funciona.
 FREEZE = "Std_ToggleFreeze"
 
 _menu = None

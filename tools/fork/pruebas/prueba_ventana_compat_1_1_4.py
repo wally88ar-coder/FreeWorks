@@ -4,11 +4,11 @@
 QUE = """Chequeo de compatibilidad en FreeCAD 1.1.4 de verdad (fase 6, paso 2):
 1) al arrancar: sin aviso de versión (1.1.4 está probada), los chequeos de arranque (árbol, panel de Tareas, caja de
    medida) dan
-   "anda" y entre instalar el marco y correrlos tardan menos de 1 s; ningún aviso en pantalla;
-2) con el primer documento abierto, el chequeo de la vista 3D da "anda" (antes no decide); primer uso: con un
+   "funciona" y entre instalar el marco y correrlos tardan menos de 1 s; ningún aviso en pantalla;
+2) con el primer documento abierto, el chequeo de la vista 3D da "funciona" (antes no decide); primer uso: con un
    croquis abierto, el panel de relaciones sale DENTRO de Tareas (sin el panel suelto
    "Beziehungen"), Mover entidades abre su panel dentro de Tareas, la esquina muestra Salir/Cancelar croquis y
-   el clic derecho del árbol sobre una operación es el estilo SW: los tres chequeos dan "anda" (el del ancla
+   el clic derecho del árbol sobre una operación es el estilo SW: los tres chequeos dan "funciona" (el del ancla
    decide recién después de ver la vista 3D y el árbol);
 3) fallas simuladas (lo que pasa en 26.3): sin TaskPanel (#157) no hay panel de relaciones ni suelto, Mover
    entidades usa la herramienta de FreeCAD; con Aceptar en el panel del croquis (#152) la esquina se apaga; sin el
@@ -264,18 +264,18 @@ def prueba():
             prm.RemString("Avisado_" + clave)
     yield 500
 
-    # 4) en pantalla: el aviso (no modal) con "Ver qué no anda" abre el informe; el menú FreeWorks también
+    # 4) en pantalla: el aviso (no modal) con "Ver qué no funciona" abre el informe; el menú FreeWorks también
     from swui.compat import QtWidgets
     cc._show_notice("Aviso de prueba", True, "FreeWorks: versión de FreeCAD no probada")
     yield 500
     aviso = _visibles("SWUI_CompatNotice")
     assert len(aviso) == 1 and not aviso[0].isModal(), "el aviso no salió o frena la ventana"
-    ver = [b for b in aviso[0].findChildren(QtWidgets.QPushButton) if b.text() == "Ver qué no anda"]
-    assert ver, "el aviso no tiene el botón Ver qué no anda"
+    ver = [b for b in aviso[0].findChildren(QtWidgets.QPushButton) if b.text() == "Ver qué no funciona"]
+    assert ver, "el aviso no tiene el botón Ver qué no funciona"
     ver[0].click()
     yield 800
     dlg = _visibles("SWUI_CompatReportDialog")
-    assert dlg, "Ver qué no anda no abrió el informe"
+    assert dlg, "Ver qué no funciona no abrió el informe"
     texto = dlg[0].findChild(QtWidgets.QPlainTextEdit).toPlainText()
     assert "FreeCAD: 1.1.4 (probada)" in texto and "Esquina de confirmación" in texto, texto[:400]
     for w in _visibles("SWUI_CompatNotice") + dlg:

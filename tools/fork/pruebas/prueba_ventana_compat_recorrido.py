@@ -2,22 +2,22 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 # SPDX-FileCopyrightText: 2026 wally88ar-coder
 QUE = """Recorrido de los chequeos de compatibilidad (fase 6, paso 3) en FreeCAD 1.1.4 de verdad: cada chequeo que
-se agrega en el paso 3 se dispara acá haciendo lo que hace el usuario, y tiene que dar "anda"; con la pieza de
-FreeCAD que usa cambiada (lo que pasaría en otra versión) tiene que dar "no anda", avisar una vez y dejar lo de
+se agrega en el paso 3 se dispara acá haciendo lo que hace el usuario, y tiene que dar "funciona"; con la pieza de
+FreeCAD que usa cambiada (lo que pasaría en otra versión) tiene que dar "no funciona", avisar una vez y dejar lo de
 FreeCAD, sin errores en el Informe.
 1) textos de los paneles (#154): editar un Extruir, una Revolución y una Hélice: el panel de FreeCAD y todos los
    campos cuyos textos cambia FreeWorks están (en 26.3 la Revolución cambió: tiene que fallar); con la raíz del
    Extruir cambiada, el chequeo falla, avisa una vez y lo dice el informe. Al editar la Revolución (con un sólido antes) la
-   sección de multicuerpo (Fusionar resultado / Alcance) va dentro del panel de Tareas y panel_tareas da "anda";
+   sección de multicuerpo (Fusionar resultado / Alcance) va dentro del panel de Tareas y panel_tareas da "funciona";
    la IA encuentra el panel abierto y sus botones Aceptar y Cancelar.
 2) sin el panel de Tareas que se conoce (#157, simulado): sin sección de multicuerpo y sin errores.
-3) ensamblaje por dentro (UtilsAssembly, JointObject...): anda y el arreglo de Joint.execute queda puesto; con una
-   función que falta, no anda, avisa una vez y se apagan Relación de posición, Fijar/Flotar, matrices y geometría de
-   referencia de FreeWorks (quedan las uniones de FreeCAD); al volver, anda otra vez.
-4) croquis y operaciones sin cambiar de banco (enganche de sketch_edit): anda al arrancar y al editar el banco sigue
-   siendo FreeWorks; simulado que FreeCAD pasa a Part Design: no anda y avisa una vez.
-5) chapa (addon SheetMetal por dentro): anda y el arreglo del desarrollo queda puesto; con una clase que falta, no
-   anda, avisa una vez y los botones de chapa de FreeWorks dicen que usen los de SheetMetal.
+3) ensamblaje por dentro (UtilsAssembly, JointObject...): funciona y el arreglo de Joint.execute queda puesto; con una
+   función que falta, no funciona, avisa una vez y se apagan Relación de posición, Fijar/Flotar, matrices y geometría de
+   referencia de FreeWorks (quedan las uniones de FreeCAD); al volver, funciona otra vez.
+4) croquis y operaciones sin cambiar de banco (enganche de sketch_edit): funciona al arrancar y al editar el banco sigue
+   siendo FreeWorks; simulado que FreeCAD pasa a Part Design: no funciona y avisa una vez.
+5) chapa (addon SheetMetal por dentro): funciona y el arreglo del desarrollo queda puesto; con una clase que falta, no
+   funciona, avisa una vez y los botones de chapa de FreeWorks dicen que usen los de SheetMetal.
 6) nada de errores en el Informe; el documento queda sin recalcular pendiente."""
 TIPO = "completa"
 import FreeCAD  # noqa: E402
@@ -108,7 +108,7 @@ def prueba():
     FreeCADGui.SendMsgToActiveView("ViewFit")
     yield 600
     try:
-        # 1) cada panel: el chequeo da "anda" (se vuelve a empezar para cada uno)
+        # 1) cada panel: el chequeo da "funciona" (se vuelve a empezar para cada uno)
         for obj in (pad, rev, helice):
             cc.reset(nt.CHECK)
             nt._seen.update(obj=None)
@@ -142,7 +142,7 @@ def prueba():
         finally:
             cc.entry("panel_tareas")["state"] = cc.OK
 
-        # 3) ensamblaje por dentro: anda (y el reemplazo de Joint.execute quedó puesto); con una función que falta
+        # 3) ensamblaje por dentro: funciona (y el reemplazo de Joint.execute quedó puesto); con una función que falta
         # se apagan las herramientas de ensamblaje de FreeWorks (quedan las uniones de FreeCAD)
         import JointObject
         from swui.fork import mates_sw
@@ -175,7 +175,7 @@ def prueba():
             cc._params().RemString("Avisado_" + ens)
         assert cc.state(ens) == cc.OK, "no volvió: %s" % cc.entry(ens)
 
-        # 4) croquis y operaciones sin cambiar de banco (enganche de sketch_edit, del original): al arrancar anda y,
+        # 4) croquis y operaciones sin cambiar de banco (enganche de sketch_edit, del original): al arrancar funciona y,
         # con lo editado en 1), se miró el banco y siguió siendo FreeWorks; simulado: FreeCAD pasa a Part Design
         from swui.fork import compat_original as co
         bk = co.WORKBENCH_CHECK
@@ -198,7 +198,7 @@ def prueba():
             cc._params().RemString("Avisado_" + bk)
         assert cc.state(bk) == cc.OK, "no volvió: %s" % cc.entry(bk)
 
-        # 5) chapa (addon SheetMetal por dentro): anda y los dos arreglos de sheet_metal quedaron puestos; con una
+        # 5) chapa (addon SheetMetal por dentro): funciona y los dos arreglos de sheet_metal quedaron puestos; con una
         # clase que falta, la chapa de FreeWorks se apaga (cada botón lo dice) y quedan los comandos de SheetMetal
         import SheetMetalUnfoldCmd
         from swui.fork import sheet_metal as sm
@@ -231,7 +231,7 @@ def prueba():
             cc._params().RemString("Avisado_" + ch)
         assert cc.state(ch) == cc.OK, "no volvió: %s" % cc.entry(ch)
 
-        # con la raíz del Extruir cambiada: no anda, avisa una vez, lo dice el informe
+        # con la raíz del Extruir cambiada: no funciona, avisa una vez, lo dice el informe
         original = nt.EXPECT["PartDesign::Pad"]
         nt.EXPECT["PartDesign::Pad"] = "PartDesignGui::TaskNoExiste"
         try:

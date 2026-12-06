@@ -1154,7 +1154,7 @@ class _CutThroughThickness:
     del corte) termina sin corte, por ejemplo con Cancelar.
     """
 
-    GRACE_MS = 3000  # el flujo arranca en un QTimer: hasta verlo andar, no se desarma
+    GRACE_MS = 3000  # el flujo arranca en un QTimer: hasta verlo funcionar, no se desarma
 
     def __init__(self, doc_name):
         import time

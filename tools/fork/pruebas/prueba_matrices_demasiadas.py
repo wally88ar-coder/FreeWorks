@@ -3,7 +3,7 @@
 # SPDX-FileCopyrightText: 2026 wally88ar-coder
 QUE = """#90: una matriz de croquis con miles de copias dejaba al croquis calculando sin fin (la prueba de
 campos escribía 999 en una cantidad y FreeCAD no respondía más). Ahora se rechaza con un aviso en
-castellano, sin tocar el croquis; una cantidad normal sigue andando."""
+castellano, sin tocar el croquis; una cantidad normal sigue funcionando."""
 
 import FreeCAD  # noqa: E402
 import Part  # noqa: E402

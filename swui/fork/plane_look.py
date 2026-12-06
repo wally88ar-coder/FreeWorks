@@ -21,7 +21,7 @@ Lo que hace este módulo:
   - plano del origen: el cuadradito de FreeCAD queda en su lugar con `scaleFactor` 0 (moverlo dio
     "Access violation") y al final del mismo `SoFCSelection` va el rectángulo: un clic sobre el
     borde elige el plano como siempre, el color de elegido lo pinta, y ocultar / mostrar /
-    Ver > Planos siguen andando porque queda dentro del switch del plano;
+    Ver > Planos siguen funcionando porque queda dentro del switch del plano;
   - plano de referencia: sus 4 puntos pasan al rectángulo, sin relleno y en azul;
   - nombres: en una capa encima de todo (SoAnnotation en la raíz de la vista, como las vistas
     previas del croquis; adentro del SoFCSelection dejaba la vista en blanco), visibles solo si el

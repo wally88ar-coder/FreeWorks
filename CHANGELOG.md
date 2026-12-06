@@ -5,6 +5,8 @@ Neueste Version oben. / Newest version first.
 ## Unveröffentlicht / Unreleased
 
 **Fork (wally88ar-coder, español)**
+- **Textos (06/12):** los avisos de compatibilidad dicen "funciona" / "no funciona" en vez de "anda" / "no anda"
+  (botón "Ver qué no funciona"); lo mismo en comentarios y pruebas.
 - **Chapa: desarrollo vacío en algunas piezas (#163, 06/12):** con ventana, algunas chapas (encontrada con medidas al
   azar: 3 pliegues, K 0,25) daban el desarrollo vacío y sin DXF, por un error del addon SheetMetal 0.8.27 (busca la
   cara de arriba con una tolerancia demasiado chica). FreeWorks ahora le pasa la cara correcta; si SheetMetal cambia,

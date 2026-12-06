@@ -23,7 +23,7 @@ Casos (qué tiene que pasar):
      no instala nada ni crea la carpeta. (Instalar FreeCAD de verdad en la carpeta elegida no se puede probar acá.)
   Lo ajeno en Mod y en la carpeta de paquetes tiene que sobrevivir a todo. Cada corrida tiene 5 minutos de tope.
   --ventana (solo si no hay otro FreeCAD de prueba abierto): F. abre FreeCAD 1.1.4 con la configuración de la
-     prueba como lo haría el ícono y revisa que arranque en FreeWorks, en castellano, con SheetMetal andando y el
+     prueba como lo haría el ícono y revisa que arranque en FreeWorks, en castellano, con SheetMetal funcionando y el
      repositorio en el Administrador de complementos, que el Administrador vea FreeWorks instalado y al día.
   --rama NOMBRE: instala FreeWorks de esa rama (ya subida) en vez de release: para probar lo que va a salir antes de
      publicarlo (release todavía tiene la versión anterior).
@@ -334,7 +334,7 @@ def main():
          not os.path.exists(os.path.join(elegida, "FreeWorks")))
     lnk = os.path.join(i, "escritorio", "FreeWorks.lnk")
     destino, icono = acceso(lnk) if os.path.isfile(lnk) else ("", "")
-    caso("I el ícono anda", os.path.normcase(destino) == os.path.normcase(os.path.join(FREECAD, "bin", "FreeCAD.exe"))
+    caso("I el ícono funciona", os.path.normcase(destino) == os.path.normcase(os.path.join(FREECAD, "bin", "FreeCAD.exe"))
          and os.path.normcase(icono).startswith(os.path.normcase(os.path.join(elegida, "FreeWorks.ico"))), (destino, icono))
     caso("I otra vez (actualizar) termina bien", correr(exe, i) == 0)
     caso("I al actualizar sigue en la elegida", os.path.isfile(os.path.join(elegida, "unins000.exe")) and

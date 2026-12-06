@@ -106,7 +106,7 @@ CHECK = "esquina_croquis"
 
 def _check_sketch_panel():
     """None hasta que haya un croquis abierto con su panel armado; True si el panel del croquis tiene solo Cerrar
-    (1.1.4); no anda si trae Aceptar (26.3, #152): la esquina mostraría ✓/✗ en vez de Salir/Cancelar croquis."""
+    (1.1.4); no funciona si trae Aceptar (26.3, #152): la esquina mostraría ✓/✗ en vez de Salir/Cancelar croquis."""
     from swui.fork import fc_internals as fci
 
     _view, sketch = sketch_in_edit()

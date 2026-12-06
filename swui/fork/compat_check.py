@@ -5,7 +5,7 @@
 Chequeo de compatibilidad con la versión de FreeCAD (fase 6, paso 2; plan en docs/ESTADO.md > Decisiones).
 
 Cada función de FreeWorks que depende de algo interno de FreeCAD (ver docs/COMPAT_INVENTARIO.md) registra acá
-su chequeo con `register()`: qué usa, qué queda si falla (lo nativo) y una función corta que dice si anda. El
+su chequeo con `register()`: qué usa, qué queda si falla (lo nativo) y una función corta que dice si funciona. El
 chequeo corre al arrancar (`when="arranque"`, un rato después de que se arma la ventana) o la primera vez que se
 usa la función (`when="primer_uso"`, la función llama `use(clave)`) o con el primer documento abierto
 (`when="documento"`: lo que solo se puede mirar con una vista 3D o una hoja abierta) o solo en la prueba
@@ -17,8 +17,8 @@ Un chequeo que se cae (excepción) NO apaga la función ni frena el arranque: qu
 informe. En una versión de FreeCAD no probada sale además un aviso al arrancar, una sola vez por versión, con un
 botón para ver el informe.
 
-Lo que devuelve un chequeo: True (anda), None (no se puede decidir ahora: se vuelve a probar en el próximo uso),
-False o (False, motivo, detalle) (no anda).
+Lo que devuelve un chequeo: True (funciona), None (no se puede decidir ahora: se vuelve a probar en el próximo uso),
+False o (False, motivo, detalle) (no funciona).
 """
 
 import time
@@ -32,7 +32,7 @@ COMMAND = "SWUI_CompatReport"
 TESTED_VERSIONS = ("1.1.4",)
 STARTUP_DELAY_MS = 2500  # los chequeos de arranque, después de que FreeCAD terminó de armar la ventana
 
-OK, FAIL, ERROR = "anda", "no anda", "no se pudo chequear"
+OK, FAIL, ERROR = "funciona", "no funciona", "no se pudo chequear"
 
 _registry = {}  # clave -> dict (ver register)
 _state = {"startup_ms": None, "startup_done": False, "install_ms": None, "timer": None, "dialogs": []}
@@ -83,7 +83,7 @@ def entry(key):
 
 
 def enabled(key):
-    """¿La función sigue prendida? False solo si su chequeo dijo que no anda."""
+    """¿La función sigue prendida? False solo si su chequeo dijo que no funciona."""
     e = _registry.get(key)
     return e is None or e["state"] != FAIL
 
@@ -145,14 +145,14 @@ def fail(key, reason, detail=""):
     e["state"], e["reason"], e["detail"] = FAIL, reason, detail
     if not first:
         return
-    FreeCAD.Console.PrintLog("[FreeWorks] '%s' no anda en FreeCAD %s: %s\n%s\n"
+    FreeCAD.Console.PrintLog("[FreeWorks] '%s' no funciona en FreeCAD %s: %s\n%s\n"
                              % (key, freecad_version(), reason, detail))
     _store_report_later()
     if e.get("warn_only"):
-        text = ("FreeWorks: «%s» puede no andar bien con esta versión de FreeCAD (%s).\n\n%s.\n\n"
+        text = ("FreeWorks: «%s» puede no funcionar bien con esta versión de FreeCAD (%s).\n\n%s.\n\n"
                 % (e["label"], freecad_version(), e["fallback"][:1].upper() + e["fallback"][1:]))
     else:
-        text = ("FreeWorks: «%s» no anda con esta versión de FreeCAD (%s) y quedó apagado.\n\nEn su lugar: %s.\n\n"
+        text = ("FreeWorks: «%s» no funciona con esta versión de FreeCAD (%s) y quedó apagado.\n\nEn su lugar: %s.\n\n"
                 % (e["label"], freecad_version(), e["fallback"]))
     text += "El detalle técnico está en FreeWorks > Compatibilidad con FreeCAD..."
     # antes de que termine el arranque (chequeos corridos al instalar una función), con el aviso de versión por salir:
@@ -233,7 +233,7 @@ def _show_notice(text, with_report, title):
     box.setWindowModality(QtCore.Qt.WindowModality.NonModal)
     box.setAttribute(QtCore.Qt.WidgetAttribute.WA_DeleteOnClose, True)
     if with_report:
-        see = box.addButton("Ver qué no anda", QtWidgets.QMessageBox.ButtonRole.ActionRole)
+        see = box.addButton("Ver qué no funciona", QtWidgets.QMessageBox.ButtonRole.ActionRole)
         see.clicked.connect(lambda: QtCore.QTimer.singleShot(0, show_report))
     box.addButton("Cerrar", QtWidgets.QMessageBox.ButtonRole.RejectRole)
     _state["dialogs"] = [d for d in _state["dialogs"] if _alive(d)] + [box]
@@ -270,11 +270,11 @@ def warn_version():
         pass
     bad = [e for e in _registry.values() if e["state"] == FAIL]
     lines = ["FreeWorks se probó con FreeCAD %s y esta es la versión %s." % (", ".join(TESTED_VERSIONS), ver),
-             "Lo que no ande con esta versión se apaga solo y queda la herramienta de FreeCAD."]
+             "Lo que no funcione con esta versión se apaga solo y queda la herramienta de FreeCAD."]
     if bad:
-        lines.append("Ya se encontró que no anda: %s." % ", ".join("«%s»" % e["label"] for e in bad))
+        lines.append("Ya se encontró que no funciona: %s." % ", ".join("«%s»" % e["label"] for e in bad))
     else:
-        lines.append("Por ahora no se encontró nada que no ande (algunas cosas se revisan recién al usarlas).")
+        lines.append("Por ahora no se encontró nada que no funcione (algunas cosas se revisan recién al usarlas).")
     lines.append("Este aviso sale una sola vez para esta versión.")
     notify("\n\n".join(lines), key="version", with_report=True, title="FreeWorks: versión de FreeCAD no probada")
     return True
@@ -468,7 +468,7 @@ def show_report():
 class _ReportCommand:
     def GetResources(self):
         return {"MenuText": "Compatibilidad con FreeCAD...",
-                "ToolTip": "Qué funciones de FreeWorks andan con esta versión de FreeCAD y cuáles quedaron "
+                "ToolTip": "Qué funciones de FreeWorks funcionan con esta versión de FreeCAD y cuáles quedaron "
                            "apagadas (con lo de FreeCAD en su lugar); con botón para copiar el informe."}
 
     def IsActive(self):
@@ -515,7 +515,7 @@ def _register_base():
     register("vista3d", "Funciones de FreeWorks en la vista 3D",
              "las clases Gui::View3DInventor y Gui::View3DInventorViewer de la vista 3D de FreeCAD",
              "lo que FreeWorks agrega en la vista 3D (cotas con doble clic, clic para elegir y soltar, teclas de "
-             "vista, barra de vista, deshacer por vista...) puede no andar; la vista de FreeCAD sigue igual",
+             "vista, barra de vista, deshacer por vista...) puede no funcionar; la vista de FreeCAD sigue igual",
              check=fci.check_view3d, when="documento", warn_only=True)
     register("ensamblaje_interno", "Relaciones de posición estilo SW y ayudas del ensamblaje",
              "funciones del banco Ensamblaje de FreeCAD por dentro (UtilsAssembly, JointObject y su Joint.execute, "

@@ -10,7 +10,7 @@ del componente, en la ventana del ensamblaje: lo elegido viene con el camino del
 ("Comp.Extruir.;#..;F.Face6"), lo que se abre en edición se abre en la ventana del ensamblaje con ese camino
 (`Gui.Document.setEdit(ensamblaje, 0, "Comp.Op.")`), y lo nuevo tiene que ir al documento de la pieza.
 Una herramienta que pregunta acá en vez de a FreeCADGui.ActiveDocument / getDocument(obj.Document.Name)
-anda igual en los dos casos.
+funciona igual en los dos casos.
 
     edit_context.current()          contexto de edición del documento activo (o None)
     edit_context.for_document(doc)  contexto de edición de un documento de pieza (o None)
@@ -997,7 +997,7 @@ def reset_edit(doc):
 
 class EditGui:
     """
-    Reemplazo de FreeCADGui.getDocument(doc.Name) para un panel: getInEdit / setEdit / resetEdit andan
+    Reemplazo de FreeCADGui.getDocument(doc.Name) para un panel: getInEdit / setEdit / resetEdit funcionan
     también cuando la pieza se edita desde un ensamblaje (en la ventana del ensamblaje, por el camino del
     componente); lo demás (ActiveView, Document...) es de la ventana donde se ve la pieza.
     """

@@ -4467,6 +4467,9 @@ Etapas:
   FreeCAD, no acepta caras). Resuelto con el panel propio.
 
 ## Decisiones
+- **"Funciona" en vez de "anda" (usuario, 6/12/2026).** En los mensajes y el código de FreeWorks se dice
+  "funciona" / "no funciona" (más profesional): estados de los chequeos de compatibilidad, avisos, botón "Ver qué no
+  funciona", comentarios y pruebas. Los documentos viejos quedan como estaban. Lo nuevo, ya con "funciona".
 - **Modo de prueba con una versión no probada (usuario, 6/12/2026).** El aviso de versión ofrece probar todas
   las funciones en un FreeCAD aparte (Probar ahora / Más tarde) y muestra un solo resultado; reemplaza los
   avisos sueltos de a uno. Es el diagnóstico del paso 4, disparado por el aviso. Va después del paso 3.

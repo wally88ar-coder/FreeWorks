@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 # SPDX-FileCopyrightText: 2026 wally88ar-coder
 QUE = """#63: Equidistanciar entidades sobre una recta (una línea sola, o dos líneas alineadas unidas)
-anda como en SW: la copia queda paralela a la distancia pedida, del lado del mouse, y con
+funciona como en SW: la copia queda paralela a la distancia pedida, del lado del mouse, y con
 Bidireccional + tapas en arco queda el contorno cerrado (dos rectas y dos medias vueltas). Antes:
 'makeOffset2D: wires are nonplanar or noncoplanar'. Una cadena con curva sigue igual."""
 
@@ -68,7 +68,7 @@ def prueba():
     sk2 = doc.addObject("Sketcher::SketchObject", "Curva")
     sk2.addGeometry(Part.ArcOfCircle(Part.Circle(V(0, 0, 0), V(0, 0, 1), 20), 0, 1.5))
     doc.recompute()
-    assert so.offset_entities(sk2, [0], 3.0), "el arco dejó de andar"
+    assert so.offset_entities(sk2, [0], 3.0), "el arco dejó de funcionar"
     FreeCAD.closeDocument(doc.Name)
 
 

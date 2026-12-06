@@ -6,7 +6,7 @@ Cuántas copias puede calcular FreeCAD en una matriz lineal o circular sin queda
 
 Medido en esta PC (30/11, FreeCAD 1.1.4): una matriz circular de un agujero Ø6 cuyas copias se pisan
 entre sí tarda 2,7 s con 50 instancias, 25 s con 100, 723 s con 200 y no termina con 500. Con copias
-separadas (una chapa perforada) cientos andan bien. Por eso hay dos topes:
+separadas (una chapa perforada) cientos funcionan bien. Por eso hay dos topes:
 - MAX_INSTANCES: nunca más que esto (#90);
 - MAX_OVERLAPPING: si las copias se pisan entre sí, no más que esto (#142).
 Decisión del usuario (30/11): frenar solo cuando las copias se superponen, no bajar el tope general.

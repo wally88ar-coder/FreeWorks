@@ -37,7 +37,7 @@ def prueba():
     from swui.fork import configurations as cf
     from swui.fork import dress_up_panel as dp
     # medidas fijas: con las de fábrica (redondeo 10 y chaflán 10, las de SW) el chaflán no entra en la arista de
-    # 20 mm que queda entre redondeos (BRep_API: command not done, medido con FreeCADCmd el 18/11); antes andaba
+    # 20 mm que queda entre redondeos (BRep_API: command not done, medido con FreeCADCmd el 18/11); antes funcionaba
     # porque la configuración copiada del usuario guardaba las últimas medidas que él usó (se perdió el 17/11)
     FreeCAD.ParamGet(dp.FILLET_PARAMS).SetFloat("Radius", 10.0)
     for prop in ("Size", "Size2"):

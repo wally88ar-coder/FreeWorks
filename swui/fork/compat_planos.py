@@ -198,7 +198,7 @@ def install():
     compat_check.register(
         PAGE_CHECK, "Planos: la cinta, las vistas proyectadas y el croquis sobre la hoja",
         "la ventana de la hoja de FreeCAD (por su clase) y la exportación a PDF de TechDrawGui",
-        "la cinta no pasa sola a la pestaña Planos y las herramientas del original sobre la hoja pueden no andar: "
+        "la cinta no pasa sola a la pestaña Planos y las herramientas del original sobre la hoja pueden no funcionar: "
         "quedan los comandos de TechDraw", check=fci.check_page_view, when="documento", warn_only=True)
     compat_check.register(
         PANELS_CHECK, "Términos de SW en los paneles de los planos",

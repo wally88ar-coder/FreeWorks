@@ -2,13 +2,13 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 # SPDX-FileCopyrightText: 2026 wally88ar-coder
 QUE = """Marco del chequeo de compatibilidad (fase 6, paso 2; swui/fork/compat_check.py), sin ventana:
-- un chequeo que anda deja la función prendida; uno que todavía no puede decidir (None) se vuelve a probar en el
-  próximo uso; uno que no anda la apaga (enabled = False) y avisa UNA vez por versión de FreeCAD (otra corrida con
+- un chequeo que funciona deja la función prendida; uno que todavía no puede decidir (None) se vuelve a probar en el
+  próximo uso; uno que no funciona la apaga (enabled = False) y avisa UNA vez por versión de FreeCAD (otra corrida con
   la misma versión no vuelve a avisar; con otra versión, sí), con el detalle técnico en el informe;
 - un chequeo que se cae (excepción) NO apaga la función ni corta nada: queda "no se pudo chequear";
 - los chequeos de arranque corren todos aunque uno se caiga, y se mide cuánto tardan;
 - aviso de versión no probada: en una versión probada no sale; en otra sale una sola vez por versión, con el botón
-  para ver el informe, y nombra lo que ya se encontró que no anda;
+  para ver el informe, y nombra lo que ya se encontró que no funciona;
 - sin ventana (FreeCADCmd), avisar no rompe (va al Informe).
 No toca la configuración: las preferencias del marco se cambian por un diccionario."""
 
@@ -40,7 +40,7 @@ def prueba():
         cc._registry.clear()
         estado = {"bien": True, "decide": None, "llamadas": 0}
 
-        def anda():
+        def funciona():
             return True
 
         def no_anda():
@@ -53,7 +53,7 @@ def prueba():
             estado["llamadas"] += 1
             return estado["decide"]
 
-        cc.register("a", "Función A", "usa A", "lo nativo A", check=anda, when="arranque")
+        cc.register("a", "Función A", "usa A", "lo nativo A", check=funciona, when="arranque")
         cc.register("b", "Función B", "usa B", "lo nativo B", check=no_anda, when="arranque", issue="ficha-X9")
         cc.register("c", "Función C", "usa C", "lo nativo C", check=se_cae, when="arranque")
         cc.register("d", "Función D", "usa D", "lo nativo D", check=tarde)  # primer uso
@@ -62,7 +62,7 @@ def prueba():
         # arranque en una versión probada: corren los de arranque, ninguno frena, sin aviso de versión
         cc.run_startup()
         assert cc.state("a") == cc.OK and cc.enabled("a")
-        assert cc.state("b") == cc.FAIL and not cc.enabled("b"), "B no anda y quedó prendida"
+        assert cc.state("b") == cc.FAIL and not cc.enabled("b"), "B no funciona y quedó prendida"
         assert cc.state("c") == cc.ERROR and cc.enabled("c"), "un chequeo que se cae no tiene que apagar la función"
         assert cc.state("d") is None, "un chequeo de primer uso corrió al arrancar"
         assert cc.startup_ms() is not None and cc.startup_ms() < 1000, "los chequeos de arranque tardaron %s ms" % \
@@ -93,7 +93,7 @@ def prueba():
         cc.run_startup()
         assert not cc.enabled("b") and avisos == [], "volvió a avisar con la misma versión: %s" % avisos
 
-        # versión no probada: aviso de versión una sola vez, que nombra lo que no anda; B avisa de nuevo
+        # versión no probada: aviso de versión una sola vez, que nombra lo que no funciona; B avisa de nuevo
         version["v"] = "26.3.0"
         cc.reset()
         avisos.clear()
@@ -104,7 +104,7 @@ def prueba():
         assert claves == ["version"], "avisos en otra versión: %s" % claves
         aviso = avisos[-1]
         assert aviso[1], "el aviso de versión no tiene el botón para ver el informe"
-        assert "26.3.0" in aviso[2] and "Función B" in aviso[2], "el aviso de versión no dice qué no anda"
+        assert "26.3.0" in aviso[2] and "Función B" in aviso[2], "el aviso de versión no dice qué no funciona"
         assert not cc.version_warning_due()
         cc.reset()
         avisos.clear()
@@ -115,7 +115,7 @@ def prueba():
         avisos.clear()
         cc.notice_hook = lambda texto, clave, informe: avisos.append((clave, informe, texto))
         cc.run("e")
-        assert avisos and "puede no andar" in avisos[-1][2] and "quedó apagado" not in avisos[-1][2], avisos
+        assert avisos and "puede no funcionar" in avisos[-1][2] and "quedó apagado" not in avisos[-1][2], avisos
         assert cc.state("e") == cc.FAIL
 
         # un registro repetido conserva lo chequeado; una clave desconocida no rompe

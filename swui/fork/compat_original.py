@@ -63,7 +63,7 @@ def _wanted(obj):
 
 
 def _look(doc_name, obj_name):
-    """Un rato después de abrir la edición: si FreeCAD cambió de banco, el enganche del original ya no anda."""
+    """Un rato después de abrir la edición: si FreeCAD cambió de banco, el enganche del original ya no funciona."""
     _state["pending"] = None
     try:
         gdoc = FreeCADGui.getDocument(doc_name)
@@ -74,7 +74,7 @@ def _look(doc_name, obj_name):
         return
     wb = _workbench()
     if wb == WB_NAME:
-        _stop_watching()  # anduvo una vez: alcanza
+        _stop_watching()  # funcionó una vez: alcanza
         return
     compat_check.fail(WORKBENCH_CHECK, "al editar %s FreeCAD pasó al banco %s" % (obj_name, wb or "?"),
                       "el enganche de sketch_edit (TempoVis / activateWorkbench) no frenó el cambio")
@@ -116,7 +116,7 @@ def install():
     compat_check.register(
         COMMANDS_CHECK, "Botones de la cinta y renglones de los menús",
         "los comandos de FreeCAD por su nombre y los módulos de FreeCAD que los registran",
-        "esos botones o renglones no hacen nada (el informe dice cuáles); lo demás anda",
+        "esos botones o renglones no hacen nada (el informe dice cuáles); lo demás funciona",
         check=_check_commands, when="arranque", warn_only=True)
     compat_check.register(
         DOCKS_CHECK, "Árbol e informe acomodados como en SW",

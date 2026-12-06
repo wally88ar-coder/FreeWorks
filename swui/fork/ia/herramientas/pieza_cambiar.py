@@ -240,7 +240,7 @@ def comando(nombre, espera=1.5):
             return {"busy": busy}
 
         # Vigilante: cada 200 ms, hasta WATCH_S, cierra sin aceptar la ventanita que pida respuesta.
-        # Corre también adentro del bucle propio de la ventanita (los QTimer siguen andando ahí).
+        # Corre también adentro del bucle propio de la ventanita (los QTimer siguen funcionando ahí).
         # Una sola mirada no alcanza: hay ventanas (Preferencias) que tardan en aparecer.
         timer = QtCore.QTimer()
         timer.setInterval(200)

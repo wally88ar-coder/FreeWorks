@@ -12,7 +12,7 @@ configuración. Volver a poner la fórmula (sacarla y ponerla) rearma la depende
 deshacer nuevos y sin dejar la operación para recalcular (probado con FreeCADCmd).
 
 Se anotan los objetos que aparecen mientras FreeCAD deshace o rehace y, al terminar, se les
-reponen las fórmulas. Sin interfaz también anda (escucha de documento de FreeCAD).
+reponen las fórmulas. Sin interfaz también funciona (escucha de documento de FreeCAD).
 """
 
 import traceback

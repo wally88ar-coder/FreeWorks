@@ -172,7 +172,7 @@ def _object_items(tree):
     """
     [(renglón, documento)] de los objetos. El iterador de Qt recorre en orden (cada documento y
     después sus objetos): el documento se lleva al pasar, sin parent() ni child() a mano (con
-    esos, PySide da "already deleted" en el árbol de FreeCAD; el iterador anda, probado).
+    esos, PySide da "already deleted" en el árbol de FreeCAD; el iterador funciona, probado).
     """
     out = []
     doc = None

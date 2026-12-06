@@ -16,7 +16,7 @@ Cómo (desde afuera, sin tocar FreeCAD):
   - en el área derecha de la barra de menús (la misma de acceso rápido) van el nombre del documento
     (del documento activo, con " *" si tiene cambios) y los tres botones;
   - arrastrar la parte vacía de la barra de menús mueve la ventana con `startSystemMove` (lo hace
-    Windows: sigue andando el "pegado" a los bordes); doble clic ahí maximiza / restaura;
+    Windows: sigue funcionando el "pegado" a los bordes); doble clic ahí maximiza / restaura;
   - los bordes, el pegado y Win + flechas los sigue manejando Windows;
   - al restaurar una ventana que arrancó maximizada, queda al 80 % y centrada (si no, su "tamaño
     normal" es la pantalla entera).
