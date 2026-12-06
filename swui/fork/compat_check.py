@@ -512,6 +512,12 @@ def _register_base():
              "lo que FreeWorks agrega en la vista 3D (cotas con doble clic, clic para elegir y soltar, teclas de "
              "vista, barra de vista, deshacer por vista...) puede no andar; la vista de FreeCAD sigue igual",
              check=fci.check_view3d, when="documento", warn_only=True)
+    register("ensamblaje_interno", "Relaciones de posición estilo SW y ayudas del ensamblaje",
+             "funciones del banco Ensamblaje de FreeCAD por dentro (UtilsAssembly, JointObject y su Joint.execute, "
+             "CommandCreateJoint, CommandInsertLink)",
+             "las uniones de FreeCAD (en el menú al lado de Relación de posición), sin reparar referencias, sin "
+             "Fijar/Flotar, matrices ni geometría de referencia de FreeWorks",
+             check=fci.check_assembly, when="arranque", issue="#156")
     register("caja_medida", "Caja del largo en el croquis 3D", "la caja de medida Gui::QuantitySpinBox de FreeCAD",
              "una caja de texto simple para el largo", check=fci.check_quantity_box, when="arranque")
 

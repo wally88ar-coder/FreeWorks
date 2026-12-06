@@ -756,6 +756,10 @@ def _hook_joint_execute():
     unión llega rota a su recálculo, primero se repara con la geometría guardada (`check`) y
     después sigue lo nativo (que avisa solo si no se pudo reparar).
     """
+    from swui.fork import compat_check
+
+    if not compat_check.use("ensamblaje_interno"):
+        return  # otra versión de FreeCAD con el ensamblaje cambiado por dentro: el recálculo de FreeCAD tal cual
     try:
         import JointObject
     except Exception:
@@ -784,6 +788,7 @@ def _hook_joint_execute():
         return _original(self, joint)
 
     execute._swui_fork = True
+    execute._swui_original = original  # el chequeo de compatibilidad mira la forma del de FreeCAD
     JointObject.Joint.execute = execute
 
 

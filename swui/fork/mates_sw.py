@@ -141,6 +141,14 @@ def _assembly_modules():
     return JointObject, UtilsAssembly
 
 
+def tools_on():
+    """¿Andan las herramientas de ensamblaje de FreeWorks con esta versión de FreeCAD? (chequeo de compatibilidad
+    "ensamblaje_interno"; si no, quedan las uniones de FreeCAD)"""
+    from swui.fork import compat_check
+
+    return compat_check.enabled("ensamblaje_interno")
+
+
 def active_assembly():
     try:
         return _assembly_modules()[1].activeAssembly()
@@ -1965,7 +1973,7 @@ class _CompCommand:
         return {"MenuText": self.menu, "ToolTip": self.tip}
 
     def IsActive(self):
-        return self.applies()
+        return tools_on() and self.applies()
 
     def applies(self):
         asm, comp = selected_component()
@@ -2040,7 +2048,7 @@ class _MateCommand:
 
     def IsActive(self):
         doc = FreeCAD.ActiveDocument
-        return doc is not None and bool(_assemblies(doc))
+        return doc is not None and tools_on() and bool(_assemblies(doc))
 
     def Activated(self):
         start()
@@ -2052,7 +2060,7 @@ class _Manipulator:
             from swui.fork import context_menus as cm
 
             anchor = cm.context_anchor(recipient)
-            if anchor is None or not _in_swui():
+            if anchor is None or not _in_swui() or not tools_on():
                 return []
             asm, comp = selected_component()
             if comp is None:

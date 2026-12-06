@@ -179,6 +179,10 @@ def inserted_text(text, delta):
 
 def _patch_insert_panel():
     """FreeCAD cuenta los insertados leyendo "N inserted" del texto: se cambia el contador entero."""
+    from swui.fork import compat_check
+
+    if not compat_check.use("ensamblaje_interno"):
+        return  # el contador de FreeCAD tal cual
     try:
         import CommandInsertLink
     except Exception:

@@ -245,7 +245,7 @@ class _Command:
         from swui.fork import mates_sw
 
         doc = FreeCAD.ActiveDocument
-        return doc is not None and bool(mates_sw._assemblies(doc))
+        return doc is not None and mates_sw.tools_on() and bool(mates_sw._assemblies(doc))
 
     def Activated(self):
         start(self.kind)

@@ -381,3 +381,85 @@ def widget_kind(widget, depth=5):
 def context_anchor(recipient):
     """Comando del clic derecho de FreeCAD antes del cual va lo de FreeWorks ("Tree" o "View"), o None."""
     return CONTEXT_ANCHOR.get(recipient)
+
+
+# --- Módulos internos de otros bancos -------------------------------------------------------------------------
+
+
+def internal_module(name):
+    """Un módulo de Python de otro banco de FreeCAD (UtilsAssembly, SheetMetalCmd...), o None si no está."""
+    import importlib
+
+    try:
+        return importlib.import_module(name)
+    except Exception:
+        return None
+
+
+def dig(obj, dotted):
+    """obj.a.b.c, o None si falta algo en el camino."""
+    for part in dotted.split("."):
+        obj = getattr(obj, part, None)
+        if obj is None:
+            return None
+    return obj
+
+
+def missing_api(api):
+    """Lo que falta de {módulo: (atributos con puntos)}: lista de textos (módulo.atributo)."""
+    out = []
+    for mod, attrs in api.items():
+        m = internal_module(mod)
+        if m is None:
+            out.append("%s (no se puede importar)" % mod)
+            continue
+        out += ["%s.%s" % (mod, a) for a in attrs if dig(m, a) is None]
+    return out
+
+
+def positional_params(func):
+    """Cantidad de parámetros de una función (para ver si FreeCAD cambió la forma de algo que se reemplaza)."""
+    import inspect
+
+    try:
+        return len(inspect.signature(func).parameters)
+    except Exception:
+        return -1
+
+
+# --- Ensamblaje de FreeCAD por dentro (chequeo "ensamblaje_interno") --------------------------------------------
+
+ASSEMBLY_VP_CLASS = "AssemblyGui::ViewProviderAssembly"
+# lo que FreeWorks usa del banco Ensamblaje (relaciones SW, reparar referencias, fijar el primer componente,
+# matrices y simetría de componentes, geometría de referencia, el panel de Insertar componente)
+ASSEMBLY_API = {
+    "UtilsAssembly": ("activeAssembly", "getComponentReference", "getObject", "getJointGroup", "findPlacement",
+                      "getJcsGlobalPlc", "getMovingPart"),
+    "JointObject": ("Joint", "Joint.execute", "Joint.getAssembly", "JointTypes", "TranslatedJointTypes",
+                    "ViewProviderJoint"),
+    "CommandCreateJoint": ("createGroundedJoint",),
+    "CommandInsertLink": ("TaskAssemblyInsertLink", "TaskAssemblyInsertLink.increment_counter",
+                          "TaskAssemblyInsertLink.decrement_counter"),
+}
+# tipos de unión de FreeCAD con los que se arman las relaciones SW (mates_sw.MATES)
+ASSEMBLY_JOINT_TYPES = ("Fixed", "Cylindrical", "Distance", "Parallel", "Perpendicular", "Angle")
+JOINT_EXECUTE_PARAMS = 2  # Joint.execute(self, joint): mate_refs lo envuelve para reparar antes de recalcular
+
+
+def check_assembly():
+    """Chequeo "ensamblaje_interno": están las funciones del banco Ensamblaje que usa FreeWorks, los tipos de unión
+    y Joint.execute con la misma forma (mate_refs lo reemplaza por uno que repara la referencia y llama al de
+    FreeCAD)."""
+    missing = missing_api(ASSEMBLY_API)
+    jo = internal_module("JointObject")
+    if jo is not None:
+        types = list(getattr(jo, "JointTypes", []) or [])
+        missing += ["tipo de unión %s" % t for t in ASSEMBLY_JOINT_TYPES if t not in types]
+        ex = dig(jo, "Joint.execute")
+        ex = getattr(ex, "_swui_original", ex)  # si mate_refs ya lo envolvió, mirar el de FreeCAD
+        if ex is not None and positional_params(ex) != JOINT_EXECUTE_PARAMS:
+            missing.append("Joint.execute con %d parámetros (se esperaban %d)" % (positional_params(ex),
+                                                                                   JOINT_EXECUTE_PARAMS))
+    if not missing:
+        return True
+    return (False, "el banco Ensamblaje de FreeCAD cambió por dentro", "falta o cambió: %s" % ", ".join(missing))

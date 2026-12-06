@@ -198,6 +198,9 @@ def _unmet(doc, asm, key, refs, value):
 def fijar(componente, fijo=True, documento=None):
     from swui.fork import mates_sw
 
+    if not mates_sw.tools_on():
+        return ToolResult(success=False, output="Con esta versión de FreeCAD, Fijar/Flotar de FreeWorks quedó apagado "
+                          "(FreeWorks > Compatibilidad con FreeCAD...): usar la unión Fija de FreeCAD.")
     doc = c.document(documento)
     c.require_free()
     asm = _asm(doc)

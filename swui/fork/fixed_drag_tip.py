@@ -20,7 +20,7 @@ from swui.fork import fc_internals as fci  # noqa: E402  (fase 6: lo interno de 
 
 TEXT = "El componente seleccionado está fijo. No se puede mover."
 VIEW_CLASS = fci.VIEW3D_CLASS
-ASSEMBLY_VP = "AssemblyGui::ViewProviderAssembly"
+ASSEMBLY_VP = fci.ASSEMBLY_VP_CLASS
 MOVE_MIN_PX = 4.0  # menos que esto es un clic, no un arrastre
 
 _filter = None

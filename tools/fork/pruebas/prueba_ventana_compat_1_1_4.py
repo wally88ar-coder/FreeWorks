@@ -66,13 +66,15 @@ def prueba():
             break
         yield 250
     assert cc.startup_ms() is not None, "los chequeos de arranque no corrieron"
-    demora = (cc._state["install_ms"] or 0) + cc.startup_ms()
+    # todo lo del chequeo al arrancar: el marco, los de arranque y los que corren al instalar (ensamblaje)
+    demora = (cc._state["install_ms"] or 0) + cc.startup_ms() + sum(
+        e["ms"] or 0 for e in cc.registered().values() if e["when"] == "arranque")
     traza("  instalar el marco %.1f ms + chequeos de arranque %.1f ms" % (cc._state["install_ms"] or 0,
                                                                           cc.startup_ms()))
     assert demora < 1000, "el chequeo agrega %.0f ms al arranque" % demora
     assert cc.freecad_version() == "1.1.4" and cc.version_tested(), "versión %r" % cc.freecad_version()
     assert not cc.version_warning_due(), "en 1.1.4 pide el aviso de versión"
-    for clave in ("arbol", "panel_tareas_vista", "caja_medida"):
+    for clave in ("arbol", "panel_tareas_vista", "caja_medida", "ensamblaje_interno"):
         assert cc.state(clave) == cc.OK, "%s: %s (%s)" % (clave, cc.state(clave), cc.entry(clave))
     assert not _visibles("SWUI_CompatNotice"), "salió un aviso al arrancar en 1.1.4"
     assert cc.state("vista3d") is None, "vista3d decidió sin documento: %s" % cc.entry("vista3d")

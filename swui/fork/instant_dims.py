@@ -706,7 +706,7 @@ def _editing():
                 continue
             obj = getattr(vp, "Object", None)
             kind = getattr(obj, "TypeId", "") or getattr(vp, "TypeId", "")
-            if "Assembly" not in kind:  # el objeto o su proveedor de vista ("AssemblyGui::ViewProviderAssembly")
+            if "Assembly" not in kind:  # el objeto o su proveedor de vista (AssemblyGui::ViewProviderAssembly)
                 return True
         except Exception:
             pass

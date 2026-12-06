@@ -11,7 +11,10 @@ FreeCAD, sin errores en el Informe.
    sección de multicuerpo (Fusionar resultado / Alcance) va dentro del panel de Tareas y panel_tareas da "anda";
    la IA encuentra el panel abierto y sus botones Aceptar y Cancelar.
 2) sin el panel de Tareas que se conoce (#157, simulado): sin sección de multicuerpo y sin errores.
-3) nada de errores en el Informe; el documento queda sin recalcular pendiente."""
+3) ensamblaje por dentro (UtilsAssembly, JointObject...): anda y el arreglo de Joint.execute queda puesto; con una
+   función que falta, no anda, avisa una vez y se apagan Relación de posición, Fijar/Flotar, matrices y geometría de
+   referencia de FreeWorks (quedan las uniones de FreeCAD); al volver, anda otra vez.
+4) nada de errores en el Informe; el documento queda sin recalcular pendiente."""
 TIPO = "completa"
 import FreeCAD  # noqa: E402
 
@@ -134,6 +137,31 @@ def prueba():
             yield 400
         finally:
             cc.entry("panel_tareas")["state"] = cc.OK
+
+        # 3) ensamblaje por dentro: anda (y el reemplazo de Joint.execute quedó puesto); con una función que falta
+        # se apagan las herramientas de ensamblaje de FreeWorks (quedan las uniones de FreeCAD)
+        import JointObject
+        from swui.fork import mates_sw
+        ens = "ensamblaje_interno"
+        assert cc.state(ens) == cc.OK, "%s: %s" % (ens, cc.entry(ens))
+        assert getattr(JointObject.Joint.execute, "_swui_fork", False), "no quedó el arreglo de Joint.execute"
+        assert mates_sw.tools_on()
+        api = dict(fci.ASSEMBLY_API)
+        fci.ASSEMBLY_API["UtilsAssembly"] = api["UtilsAssembly"] + ("funcionQueNoEsta",)
+        try:
+            cc.reset(ens)
+            cc.run(ens)
+            assert cc.state(ens) == cc.FAIL, "no detectó la función que falta: %s" % cc.entry(ens)
+            assert "funcionQueNoEsta" in cc.entry(ens)["detail"], cc.entry(ens)
+            assert not mates_sw.tools_on() and not mates_sw._MateCommand().IsActive(), "siguió prendido"
+            assert avisos.count(ens) == 1, "avisos: %s" % avisos
+        finally:
+            fci.ASSEMBLY_API.clear()
+            fci.ASSEMBLY_API.update(api)
+            cc.reset(ens)
+            cc.run(ens)
+            cc._params().RemString("Avisado_" + ens)
+        assert cc.state(ens) == cc.OK, "no volvió: %s" % cc.entry(ens)
 
         # con la raíz del Extruir cambiada: no anda, avisa una vez, lo dice el informe
         original = nt.EXPECT["PartDesign::Pad"]
