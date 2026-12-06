@@ -233,11 +233,13 @@ def comparar(hallado, datos):
     clave no está registrada."""
     deuda = {m: _veces(v) for m, v in datos.get("deuda", {}).items()}
     con = {m: dict(v) for m, v in datos.get("con_chequeo", {}).items()}
+    # sin chequeo A PROPÓSITO, cada una con su motivo (paso 3): cuentan como aceptadas, sin clave
+    sin = {m: dict(v) for m, v in datos.get("sin_chequeo", {}).items()}
     claves = claves_registradas()
     nuevas, sobrantes, sin_clave = [], [], []
     for mod, ss in hallado.items():
         ss = _veces(ss)
-        d, c = deuda.get(mod, {}), con.get(mod, {})
+        d, c = deuda.get(mod, {}), dict(con.get(mod, {}), **sin.get(mod, {}))
         for s, n in ss.items():
             if s in c:
                 continue  # el módulo con chequeo puede usarla las veces que quiera
@@ -245,9 +247,9 @@ def comparar(hallado, datos):
                 nuevas.append("%s  %s" % (mod, s))
             elif n > d[s]:
                 nuevas.append("%s  %s (%d usos; anotados en la deuda: %d)" % (mod, s, n, d[s]))
-    for mod in set(deuda) | set(con):
+    for mod in set(deuda) | set(con) | set(sin):
         tiene = _veces(hallado.get(mod, {}))
-        for s in sorted(set(deuda.get(mod, {})) | set(con.get(mod, {}))):
+        for s in sorted(set(deuda.get(mod, {})) | set(con.get(mod, {})) | set(sin.get(mod, {}))):
             if s not in tiene:
                 sobrantes.append("%s  %s" % (mod, s))
             elif s in deuda.get(mod, {}) and s not in con.get(mod, {}) and tiene[s] < deuda[mod][s]:
@@ -257,6 +259,10 @@ def comparar(hallado, datos):
         for s, clave in d.items():
             if clave not in claves:
                 sin_clave.append("%s  %s -> %s" % (mod, s, clave))
+    for mod, d in sin.items():
+        for s, motivo in d.items():
+            if len(str(motivo).strip()) < 20:
+                sin_clave.append("%s  %s: sin chequeo a propósito, pero sin motivo escrito" % (mod, s))
     return sorted(nuevas), sorted(sobrantes), sorted(sin_clave)
 
 
@@ -267,15 +273,17 @@ def _regenerar():
     except (OSError, ValueError):
         datos = {}
     con = datos.get("con_chequeo", {})
+    sin = datos.get("sin_chequeo", {})
     deuda = {}
     for mod, ss in hallado.items():
-        resto = {s: n for s, n in ss.items() if s not in con.get(mod, {})}
+        resto = {s: n for s, n in ss.items() if s not in con.get(mod, {}) and s not in sin.get(mod, {})}
         if resto:
             deuda[mod] = resto
     nuevo = {"_que": "Prueba vigía (fase 6): señales de enganche interno aceptadas. con_chequeo: módulo -> "
                      "{señal: clave de compat_check}; deuda: módulo -> {señal: veces que aparece} todavía sin chequeo (el "
-                     "paso 3 las pasa a con_chequeo). Ver tools/fork/pruebas/vigia_comun.py.",
-             "con_chequeo": con, "deuda": deuda}
+                     "paso 3 las pasa a con_chequeo); sin_chequeo: módulo -> {señal: motivo} sin chequeo A PROPÓSITO "
+                     "(lo que pasa si cambia ya es lo nativo, o solo informa). Ver tools/fork/pruebas/vigia_comun.py.",
+             "con_chequeo": con, "sin_chequeo": sin, "deuda": deuda}
     with open(DATOS, "w", encoding="utf-8") as fh:
         json.dump(nuevo, fh, ensure_ascii=False, indent=1, sort_keys=True)
         fh.write("\n")

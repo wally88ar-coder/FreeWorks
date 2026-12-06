@@ -43,7 +43,7 @@ SW_KEY = "OrbitLikeSW"  # True = "Como SolidWorks"
 DEFAULT = 1.5
 CHOICES = (1.0, 1.5, 2.0, 2.5)
 SW_TEXT = "Como SolidWorks"
-NAV_STYLES = ("Gui::SolidWorksNavigationStyle",)  # estilos donde ruedita sin teclas = girar
+NAV_STYLES = (fci.NAV_STYLE_SW,)  # estilos donde ruedita sin teclas = girar (chequeo "navegacion_sw")
 VIEW_CLASS = fci.VIEW3D_CLASS
 WB_NAME = "LikeSolidWorksUIWorkbench"
 COMMAND = "SWUI_OrbitSpeed"
@@ -181,7 +181,11 @@ def _wanted():
         if FreeCADGui.activeWorkbench().name() != WB_NAME:
             return False
         style = FreeCAD.ParamGet("User parameter:BaseApp/Preferences/View").GetString("NavigationStyle", "")
-        return style in NAV_STYLES
+        if style not in NAV_STYLES:
+            return False
+        from swui.fork import compat_check
+
+        return compat_check.enabled("navegacion_sw")
     except Exception:
         return False
 

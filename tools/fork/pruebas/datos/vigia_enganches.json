@@ -1,5 +1,5 @@
 {
- "_que": "Prueba vigía (fase 6): señales de enganche interno aceptadas. con_chequeo: módulo -> {señal: clave de compat_check}; deuda: módulo -> {señal: veces que aparece} todavía sin chequeo (el paso 3 las pasa a con_chequeo). Ver tools/fork/pruebas/vigia_comun.py.",
+ "_que": "Prueba vigía (fase 6): señales de enganche interno aceptadas. con_chequeo: módulo -> {señal: clave de compat_check}; deuda: módulo -> {señal: veces que aparece} todavía sin chequeo (el paso 3 las pasa a con_chequeo); sin_chequeo: módulo -> {señal: motivo} sin chequeo A PROPÓSITO (lo que pasa si cambia ya es lo nativo, o solo informa). Ver tools/fork/pruebas/vigia_comun.py.",
  "con_chequeo": {
   "assembly_drop.py": {
    "import:CommandCreateJoint": "ensamblaje_interno",
@@ -11,12 +11,39 @@
   "commands/free_rotate.py": {
    "import:UtilsAssembly": "ensamblaje_interno"
   },
+  "commands/new_drawing.py": {
+   "import:TechDrawGui": "hoja_plano"
+  },
+  "drawing_export.py": {
+   "clase:TechDrawGui::MDIViewPage": "hoja_plano",
+   "import:TechDrawGui": "hoja_plano"
+  },
   "feature_terms.py": {
    "clase:PartDesignGui::TaskPadPocketParameters": "textos_paneles",
-   "clase:PartDesignGui::TaskRevolutionParameters": "textos_paneles"
+   "clase:PartDesignGui::TaskRevolutionParameters": "textos_paneles",
+   "clase:TechDrawGui::TaskBalloon": "textos_planos",
+   "clase:TechDrawGui::TaskCenterLine": "textos_planos",
+   "clase:TechDrawGui::TaskDetail": "textos_planos",
+   "clase:TechDrawGui::TaskDimension": "textos_planos",
+   "clase:TechDrawGui::TaskHatch": "textos_planos",
+   "clase:TechDrawGui::TaskLeaderLine": "textos_planos",
+   "clase:TechDrawGui::TaskLineDecor": "textos_planos",
+   "clase:TechDrawGui::TaskProjGroup": "textos_planos",
+   "clase:TechDrawGui::TaskSectionView": "textos_planos",
+   "clase:TechDrawGui::TaskSurfaceFinishSymbols": "textos_planos"
   },
   "fork/asm_reference.py": {
    "import:UtilsAssembly": "ensamblaje_interno"
+  },
+  "fork/compat_planos.py": {
+   "clase:TechDrawGui::TaskCenterLine": "textos_planos",
+   "clase:TechDrawGui::TaskComplexSection": "textos_planos",
+   "clase:TechDrawGui::TaskHatch": "textos_planos",
+   "clase:TechDrawGui::TaskLeaderLine": "textos_planos",
+   "clase:TechDrawGui::TaskLineDecor": "textos_planos",
+   "clase:TechDrawGui::TaskRichAnno": "textos_planos",
+   "clase:TechDrawGui::TaskSurfaceFinishSymbols": "textos_planos",
+   "import:TechDrawGui": "textos_planos"
   },
   "fork/component_patterns.py": {
    "import:UtilsAssembly": "ensamblaje_interno"
@@ -31,6 +58,7 @@
    "clase:Gui::DocumentObjectTreeView": "arbol",
    "clase:Gui::MDIView": "vista3d",
    "clase:Gui::QuantitySpinBox": "caja_medida",
+   "clase:Gui::SolidWorksNavigationStyle": "navegacion_sw",
    "clase:Gui::TaskView::TaskPanel": "panel_tareas",
    "clase:Gui::TaskView::TaskView": "panel_tareas_vista",
    "clase:Gui::TreePanel": "arbol",
@@ -38,6 +66,12 @@
    "clase:Gui::View3DInventor": "vista3d",
    "clase:Gui::View3DInventorViewer": "vista3d",
    "clase:PartDesignGui::Task": "panel_tareas",
+   "clase:TechDrawGui::MDIViewPage": "hoja_plano",
+   "clase:TechDrawGui::TaskBalloon": "textos_planos",
+   "clase:TechDrawGui::TaskDetail": "textos_planos",
+   "clase:TechDrawGui::TaskDimension": "textos_planos",
+   "clase:TechDrawGui::TaskProjGroup": "textos_planos",
+   "clase:TechDrawGui::TaskSectionView": "textos_planos",
    "import:CommandCreateJoint": "ensamblaje_interno",
    "import:CommandInsertLink": "ensamblaje_interno",
    "import:JointObject": "ensamblaje_interno",
@@ -48,6 +82,7 @@
    "import:SheetMetalTools": "chapa_sheetmetal",
    "import:SheetMetalUnfoldCmd": "chapa_sheetmetal",
    "import:SketchOnSheetMetalCmd": "chapa_sheetmetal",
+   "import:TechDrawGui": "hoja_plano",
    "import:UtilsAssembly": "ensamblaje_interno",
    "nombre:TaskEditControl": "esquina_croquis"
   },
@@ -62,6 +97,12 @@
   "fork/mates_sw.py": {
    "import:JointObject": "ensamblaje_interno",
    "import:UtilsAssembly": "ensamblaje_interno"
+  },
+  "fork/menus_sw.py": {
+   "import:PartDesign.InvoluteGearFeature": "comandos_nativos",
+   "import:PartDesign.SprocketFeature": "comandos_nativos",
+   "import:PartDesign.WizardShaft": "comandos_nativos",
+   "import:PartDesign.WizardShaft.WizardShaft": "comandos_nativos"
   },
   "fork/native_terms.py": {
    "clase:PartDesignGui::TaskHelixParameters": "textos_paneles",
@@ -88,8 +129,33 @@
    "import:SheetMetalHem": "chapa_sheetmetal",
    "import:SketchOnSheetMetalCmd": "chapa_sheetmetal"
   },
+  "layout.py": {
+   "nombre:ComboView": "ventana_paneles",
+   "nombre:Report view": "ventana_paneles"
+  },
   "naming.py": {
    "import:JointObject": "ensamblaje_interno"
+  },
+  "proj_views.py": {
+   "clase:TechDrawGui::MDIViewPage": "hoja_plano"
+  },
+  "ribbon.py": {
+   "clase:TechDrawGui::MDIViewPage": "hoja_plano"
+  },
+  "ribbon_layout.py": {
+   "import:CommandCreateAssembly": "comandos_nativos",
+   "import:CommandCreateJoint": "comandos_nativos",
+   "import:CommandCreateView": "comandos_nativos",
+   "import:CommandInsertLink": "comandos_nativos",
+   "import:CommandSolveAssembly": "comandos_nativos",
+   "import:PartDesignGui": "comandos_nativos",
+   "import:PartGui": "comandos_nativos",
+   "import:SketcherGui": "comandos_nativos",
+   "import:TechDrawGui": "comandos_nativos"
+  },
+  "sheet_sketch.py": {
+   "clase:Gui::View3DInventor": "vista3d",
+   "clase:TechDrawGui::MDIViewPage": "hoja_plano"
   },
   "sketch_edit.py": {
    "import:Show": "banco_al_editar",
@@ -100,120 +166,76 @@
    "clase:Gui::TaskView::TaskPanel": "panel_tareas"
   }
  },
- "deuda": {
+ "deuda": {},
+ "sin_chequeo": {
   "assembly_drop.py": {
-   "pref:User parameter:BaseApp/Preferences/Mod/Assembly": 1
+   "pref:User parameter:BaseApp/Preferences/Mod/Assembly": "escribe (o lee y escribe) una preferencia de FreeCAD, como Herramientas > Preferencias: si una versión nueva la cambia de nombre, FreeCAD la ignora y queda lo de fábrica de FreeCAD (lo nativo), sin error: no hay nada interno que apagar"
   },
   "commands/new_drawing.py": {
-   "import:TechDrawGui": 1,
-   "pref:User parameter:BaseApp/Preferences/Mod/TechDraw/Files": 1
+   "pref:User parameter:BaseApp/Preferences/Mod/TechDraw/Files": "lee una preferencia de FreeCAD con su valor de fábrica por omisión: si una versión nueva la cambia de nombre, usa ese valor (el de FreeCAD 1.1.4), sin error"
   },
   "compat.py": {
-   "import:draftutils": 1
-  },
-  "drawing_export.py": {
-   "clase:TechDrawGui::MDIViewPage": 1,
-   "import:TechDrawGui": 1
+   "import:draftutils": "solo informa si el banco Draft está, en el entorno del informe técnico; si no carga, lo dice ahí (el error de importación está atrapado)"
   },
   "feature_terms.py": {
-   "clase:TechDrawGui::TaskBalloon": 1,
-   "clase:TechDrawGui::TaskCenterLine": 1,
-   "clase:TechDrawGui::TaskComplexSection": 1,
-   "clase:TechDrawGui::TaskDetail": 1,
-   "clase:TechDrawGui::TaskDimension": 1,
-   "clase:TechDrawGui::TaskHatch": 1,
-   "clase:TechDrawGui::TaskLeaderLine": 1,
-   "clase:TechDrawGui::TaskLineDecor": 1,
-   "clase:TechDrawGui::TaskProjGroup": 1,
-   "clase:TechDrawGui::TaskRichAnno": 1,
-   "clase:TechDrawGui::TaskSectionView": 1,
-   "clase:TechDrawGui::TaskSurfaceFinishSymbols": 1
+   "clase:TechDrawGui::TaskComplexSection": "no se deja abrir desde un guion (en 1.1.4 la Nota no abre con setEdit; el Corte complejo pide un perfil): es la misma familia que los 10 paneles de TechDraw que prueba textos_planos; feature_terms solo cambia textos: si cambia, quedan los de FreeCAD",
+   "clase:TechDrawGui::TaskRichAnno": "no se deja abrir desde un guion (en 1.1.4 la Nota no abre con setEdit; el Corte complejo pide un perfil): es la misma familia que los 10 paneles de TechDraw que prueba textos_planos; feature_terms solo cambia textos: si cambia, quedan los de FreeCAD"
   },
   "fork/always_swui.py": {
-   "pref:User parameter:BaseApp/Preferences/General": 1
+   "pref:User parameter:BaseApp/Preferences/General": "escribe (o lee y escribe) una preferencia de FreeCAD, como Herramientas > Preferencias: si una versión nueva la cambia de nombre, FreeCAD la ignora y queda lo de fábrica de FreeCAD (lo nativo), sin error: no hay nada interno que apagar"
   },
   "fork/confirm_corner.py": {
-   "pref:User parameter:BaseApp/Preferences/Document": 1,
-   "pref:User parameter:BaseApp/Preferences/NaviCube": 1,
-   "pref:User parameter:BaseApp/Preferences/View": 1
+   "pref:User parameter:BaseApp/Preferences/Document": "lee una preferencia de FreeCAD con su valor de fábrica por omisión: si una versión nueva la cambia de nombre, usa ese valor (el de FreeCAD 1.1.4), sin error",
+   "pref:User parameter:BaseApp/Preferences/NaviCube": "lee una preferencia de FreeCAD con su valor de fábrica por omisión: si una versión nueva la cambia de nombre, usa ese valor (el de FreeCAD 1.1.4), sin error",
+   "pref:User parameter:BaseApp/Preferences/View": "lee una preferencia de FreeCAD con su valor de fábrica por omisión: si una versión nueva la cambia de nombre, usa ese valor (el de FreeCAD 1.1.4), sin error"
   },
   "fork/dress_up_panel.py": {
-   "pref:User parameter:BaseApp/Preferences/Mod/PartDesign/Preview": 1
+   "pref:User parameter:BaseApp/Preferences/Mod/PartDesign/Preview": "escribe (o lee y escribe) una preferencia de FreeCAD, como Herramientas > Preferencias: si una versión nueva la cambia de nombre, FreeCAD la ignora y queda lo de fábrica de FreeCAD (lo nativo), sin error: no hay nada interno que apagar"
   },
   "fork/es_texts.py": {
-   "pref:User parameter:BaseApp/Preferences/Mod/Assembly": 1
+   "pref:User parameter:BaseApp/Preferences/Mod/Assembly": "escribe (o lee y escribe) una preferencia de FreeCAD, como Herramientas > Preferencias: si una versión nueva la cambia de nombre, FreeCAD la ignora y queda lo de fábrica de FreeCAD (lo nativo), sin error: no hay nada interno que apagar"
   },
   "fork/first_run.py": {
-   "pref:User parameter:BaseApp/MainWindow/Toolbars": 1,
-   "pref:User parameter:BaseApp/Preferences/Addons": 1,
-   "pref:User parameter:BaseApp/Preferences/General": 1,
-   "pref:User parameter:BaseApp/Preferences/Mod/Sketcher": 1
+   "pref:User parameter:BaseApp/MainWindow/Toolbars": "escribe (o lee y escribe) una preferencia de FreeCAD, como Herramientas > Preferencias: si una versión nueva la cambia de nombre, FreeCAD la ignora y queda lo de fábrica de FreeCAD (lo nativo), sin error: no hay nada interno que apagar",
+   "pref:User parameter:BaseApp/Preferences/Addons": "escribe (o lee y escribe) una preferencia de FreeCAD, como Herramientas > Preferencias: si una versión nueva la cambia de nombre, FreeCAD la ignora y queda lo de fábrica de FreeCAD (lo nativo), sin error: no hay nada interno que apagar",
+   "pref:User parameter:BaseApp/Preferences/General": "escribe (o lee y escribe) una preferencia de FreeCAD, como Herramientas > Preferencias: si una versión nueva la cambia de nombre, FreeCAD la ignora y queda lo de fábrica de FreeCAD (lo nativo), sin error: no hay nada interno que apagar",
+   "pref:User parameter:BaseApp/Preferences/Mod/Sketcher": "escribe (o lee y escribe) una preferencia de FreeCAD, como Herramientas > Preferencias: si una versión nueva la cambia de nombre, FreeCAD la ignora y queda lo de fábrica de FreeCAD (lo nativo), sin error: no hay nada interno que apagar"
   },
   "fork/look_sw.py": {
-   "pref:User parameter:BaseApp/Preferences/Mod/Sketcher/View": 1
-  },
-  "fork/menus_sw.py": {
-   "import:PartDesign.InvoluteGearFeature": 1,
-   "import:PartDesign.SprocketFeature": 1,
-   "import:PartDesign.WizardShaft": 1,
-   "import:PartDesign.WizardShaft.WizardShaft": 1
+   "pref:User parameter:BaseApp/Preferences/Mod/Sketcher/View": "escribe (o lee y escribe) una preferencia de FreeCAD, como Herramientas > Preferencias: si una versión nueva la cambia de nombre, FreeCAD la ignora y queda lo de fábrica de FreeCAD (lo nativo), sin error: no hay nada interno que apagar"
   },
   "fork/orbit_speed.py": {
-   "clase:Gui::SolidWorksNavigationStyle": 1,
-   "pref:User parameter:BaseApp/Preferences/View": 1
+   "pref:User parameter:BaseApp/Preferences/View": "lee una preferencia de FreeCAD con su valor de fábrica por omisión: si una versión nueva la cambia de nombre, usa ese valor (el de FreeCAD 1.1.4), sin error"
   },
   "fork/panel_sw.py": {
-   "pref:User parameter:BaseApp/Preferences/OutputWindow": 1
+   "pref:User parameter:BaseApp/Preferences/OutputWindow": "escribe (o lee y escribe) una preferencia de FreeCAD, como Herramientas > Preferencias: si una versión nueva la cambia de nombre, FreeCAD la ignora y queda lo de fábrica de FreeCAD (lo nativo), sin error: no hay nada interno que apagar"
   },
   "fork/sketch_model_edges.py": {
-   "pref:User parameter:BaseApp/Preferences/View": 1
+   "pref:User parameter:BaseApp/Preferences/View": "lee una preferencia de FreeCAD con su valor de fábrica por omisión: si una versión nueva la cambia de nombre, usa ese valor (el de FreeCAD 1.1.4), sin error"
   },
   "fork/step_copy.py": {
-   "import:ImportGui": 1
+   "import:ImportGui": "ya tiene su repuesto: si ImportGui.export no está o falla, el STEP sale con Import.export (sin colores)"
   },
   "fork/view_keys.py": {
-   "pref:User parameter:BaseApp/Preferences/View": 1
+   "pref:User parameter:BaseApp/Preferences/View": "escribe (o lee y escribe) una preferencia de FreeCAD, como Herramientas > Preferencias: si una versión nueva la cambia de nombre, FreeCAD la ignora y queda lo de fábrica de FreeCAD (lo nativo), sin error: no hay nada interno que apagar"
   },
   "i18n.py": {
-   "pref:User parameter:BaseApp/Preferences/General": 1
+   "pref:User parameter:BaseApp/Preferences/General": "lee una preferencia de FreeCAD con su valor de fábrica por omisión: si una versión nueva la cambia de nombre, usa ese valor (el de FreeCAD 1.1.4), sin error"
   },
   "insert_image.py": {
-   "pref:User parameter:BaseApp/Preferences/Mod/TechDraw/Rez": 1
-  },
-  "layout.py": {
-   "nombre:ComboView": 1,
-   "nombre:Report view": 1
+   "pref:User parameter:BaseApp/Preferences/Mod/TechDraw/Rez": "lee una preferencia de FreeCAD con su valor de fábrica por omisión: si una versión nueva la cambia de nombre, usa ese valor (el de FreeCAD 1.1.4), sin error"
   },
   "overlay_panels.py": {
-   "pref:User parameter:BaseApp/MainWindow/DockWindows": 1
+   "pref:User parameter:BaseApp/MainWindow/DockWindows": "escribe (o lee y escribe) una preferencia de FreeCAD, como Herramientas > Preferencias: si una versión nueva la cambia de nombre, FreeCAD la ignora y queda lo de fábrica de FreeCAD (lo nativo), sin error: no hay nada interno que apagar"
   },
   "proj_views.py": {
-   "clase:TechDrawGui::MDIViewPage": 1,
-   "pref:User parameter:BaseApp/Preferences/Mod/TechDraw/Rez": 1
-  },
-  "ribbon.py": {
-   "clase:TechDrawGui::MDIViewPage": 1
-  },
-  "ribbon_layout.py": {
-   "import:CommandCreateAssembly": 1,
-   "import:CommandCreateJoint": 1,
-   "import:CommandCreateView": 1,
-   "import:CommandInsertLink": 1,
-   "import:CommandSolveAssembly": 1,
-   "import:PartDesignGui": 1,
-   "import:PartGui": 1,
-   "import:SketcherGui": 1,
-   "import:TechDrawGui": 1
+   "pref:User parameter:BaseApp/Preferences/Mod/TechDraw/Rez": "lee una preferencia de FreeCAD con su valor de fábrica por omisión: si una versión nueva la cambia de nombre, usa ese valor (el de FreeCAD 1.1.4), sin error"
   },
   "sheet_properties.py": {
-   "pref:User parameter:BaseApp/Preferences/Document": 1
-  },
-  "sheet_sketch.py": {
-   "clase:Gui::View3DInventor": 1,
-   "clase:TechDrawGui::MDIViewPage": 1
+   "pref:User parameter:BaseApp/Preferences/Document": "lee una preferencia de FreeCAD con su valor de fábrica por omisión: si una versión nueva la cambia de nombre, usa ese valor (el de FreeCAD 1.1.4), sin error"
   },
   "view_background.py": {
-   "pref:User parameter:BaseApp/Preferences/View": 1
+   "pref:User parameter:BaseApp/Preferences/View": "escribe (o lee y escribe) una preferencia de FreeCAD, como Herramientas > Preferencias: si una versión nueva la cambia de nombre, FreeCAD la ignora y queda lo de fábrica de FreeCAD (lo nativo), sin error: no hay nada interno que apagar"
   }
  }
 }

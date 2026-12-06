@@ -12,6 +12,11 @@ los que no se pueden apagar desde afuera solo avisan (warn_only) y lo cuentan en
   `FreeCADGui.activateWorkbench` para que abrir un croquis o el panel de una operación no cambie de banco (FreeCAD
   pasa a Sketcher o Part Design y vuelve al cerrar). Al arrancar: siguen estando y quedaron enganchados; al
   primer croquis u operación editada: el banco siguió siendo FreeWorks.
+- "comandos_nativos" (ribbon_layout.py, ribbon.py, y menus_sw del fork): los comandos de FreeCAD de la cinta y de
+  los menús existen (la cinta los registra cargando módulos de FreeCAD por su nombre: PartGui, CommandCreateJoint...).
+  Si falta alguno, ese botón o renglón no hace nada: se avisa cuáles.
+- "ventana_paneles" (layout.py): el árbol y el informe de FreeCAD se encuentran por su nombre
+  para acomodarlos como en SW (los nombres están en layout.py).
 """
 
 import FreeCAD
@@ -108,9 +113,110 @@ def install():
         "los enganches del original a Show.mTempoVis.TempoVis.activateWorkbench y FreeCADGui.activateWorkbench",
         "al editar un croquis o una operación FreeCAD pasa a su banco (Sketcher o Part Design) y vuelve al cerrar",
         check=_check_workbench_hooks, when="arranque", warn_only=True)
+    compat_check.register(
+        COMMANDS_CHECK, "Botones de la cinta y renglones de los menús",
+        "los comandos de FreeCAD por su nombre y los módulos de FreeCAD que los registran",
+        "esos botones o renglones no hacen nada (el informe dice cuáles); lo demás anda",
+        check=_check_commands, when="arranque", warn_only=True)
+    compat_check.register(
+        DOCKS_CHECK, "Árbol e informe acomodados como en SW",
+        "los paneles de la ventana de FreeCAD por su nombre (árbol, informe)",
+        "el árbol y el informe quedan donde los pone FreeCAD", check=_check_docks, when="arranque", warn_only=True)
     if getattr(FreeCAD, "GuiUp", False) and _state["observer"] is None:
         try:
             _state["observer"] = _EditWatch()
             FreeCADGui.addDocumentObserver(_state["observer"])
         except Exception:
             _state["observer"] = None
+
+
+# --- Comandos de la cinta y los menús -------------------------------------------------------------------------
+COMMANDS_CHECK = "comandos_nativos"
+# nombrados a propósito aunque no estén en todas las versiones (como vigia_comun.PROPOSITO)
+OPTIONAL_COMMANDS = {"Std_MassProperties", "TechDraw_ExportPagePDF", "Sketcher_External"}
+
+
+def _ribbon_commands():
+    """{comando: [repuestos]} de la cinta (ribbon_layout.TABS, con lo que el fork le cambió)."""
+    from swui import ribbon_layout
+
+    out = {}
+
+    def walk(items):
+        for it in items:
+            if isinstance(it, tuple) and it and isinstance(it[0], str):
+                opts = it[2] if len(it) > 2 and isinstance(it[2], dict) else {}
+                out.setdefault(it[0], list(opts.get("fallback", ())))
+            elif isinstance(it, dict):
+                for k in ("stack", "toggle", "flyout"):
+                    if isinstance(it.get(k), list):
+                        walk(it[k])
+            elif isinstance(it, list):
+                walk(it)
+
+    for tab in ribbon_layout.TABS:
+        walk(tab[1] if isinstance(tab, tuple) and len(tab) > 1 else [])
+    return out
+
+
+def _menu_commands():
+    from swui.fork import menus_sw
+
+    out = set()
+
+    def walk(items):
+        for it in items:
+            if not isinstance(it, dict):
+                continue
+            if "items" in it:
+                walk(it["items"])
+                continue
+            target = it.get("target")
+            if isinstance(target, str):
+                out.add(target)
+            elif isinstance(target, dict):
+                out.update(t for t in target.values() if isinstance(t, str))
+
+    for _title, items in menus_sw.menus():
+        walk(items)
+    return out
+
+
+def _check_commands():
+    try:
+        have = set(FreeCADGui.listCommands())
+    except Exception:
+        return None
+    wanted = {c: f for c, f in _ribbon_commands().items() if not c.startswith("SWUI_")}
+    for c in _menu_commands():
+        if not c.startswith("SWUI_"):
+            wanted.setdefault(c, [])
+    missing = sorted(c for c, alts in wanted.items()
+                     if c not in have and c not in OPTIONAL_COMMANDS and not any(a in have for a in alts))
+    if not missing:
+        return True
+    return (False, "faltan %d comandos de FreeCAD que usan la cinta o los menús" % len(missing),
+            "no están: %s" % ", ".join(missing))
+
+
+# --- Árbol e informe por su nombre (layout.py) ------------------------------------------------------------------
+DOCKS_CHECK = "ventana_paneles"
+
+
+def _check_docks():
+    from swui import layout
+    from swui.compat import QtWidgets
+
+    mw = FreeCADGui.getMainWindow()
+    if mw is None:
+        return None
+    names = {d.objectName() for d in mw.findChildren(QtWidgets.QDockWidget)}
+    missing = []
+    if not any(k in names for k in layout.MODEL_DOCK_KEYS):
+        missing.append("el árbol (%s)" % " / ".join(layout.MODEL_DOCK_KEYS))
+    if layout.REPORT_NAME not in names:
+        missing.append("el informe (%s)" % layout.REPORT_NAME)
+    if not missing:
+        return True
+    return (False, "no se encontró %s por su nombre" % " ni ".join(missing),
+            "paneles de la ventana: %s" % ", ".join(sorted(n for n in names if n)))

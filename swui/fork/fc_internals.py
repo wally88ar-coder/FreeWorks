@@ -494,3 +494,81 @@ def check_sheetmetal():
     if not missing:
         return True
     return (False, "el addon SheetMetal cambió por dentro", "falta o cambió: %s" % ", ".join(missing))
+
+
+# --- Planos (TechDraw) ------------------------------------------------------------------------------------------
+PAGE_VIEW_CLASS = "TechDrawGui::MDIViewPage"  # la ventana de una hoja (también es el tipo de mdiViewsOfType)
+TECHDRAW_GUI_API = {"TechDrawGui": ("exportPageAsPdf",)}  # el PDF de las hojas (drawing_export, del original)
+# tipo del objeto -> panel de FreeCAD que abre al editarlo (doble clic), en 1.1.4 y 26.3 (sonda t_planos, 6/12)
+TECHDRAW_EDIT_PANELS = {
+    "TechDraw::DrawProjGroup": "TechDrawGui::TaskProjGroup",
+    "TechDraw::DrawViewPart": "TechDrawGui::TaskProjGroup",
+    "TechDraw::DrawViewSection": "TechDrawGui::TaskSectionView",
+    "TechDraw::DrawViewDetail": "TechDrawGui::TaskDetail",
+    "TechDraw::DrawViewDimension": "TechDrawGui::TaskDimension",
+    "TechDraw::DrawViewBalloon": "TechDrawGui::TaskBalloon",
+}
+
+
+def page_views(gdoc):
+    """Las ventanas de las hojas de un documento (lista vacía si no hay o si FreeCAD no las reconoce)."""
+    try:
+        return list(gdoc.mdiViewsOfType(PAGE_VIEW_CLASS))
+    except Exception:
+        return []
+
+
+def is_page_view(widget):
+    return class_name(widget) == PAGE_VIEW_CLASS
+
+
+def check_page_view():
+    """Chequeo "hoja_plano": con una hoja abierta en su ventana, la ventana se reconoce por su clase (la cinta pasa
+    a Planos, las vistas proyectadas y el croquis sobre la hoja la buscan así) y está el PDF de TechDrawGui. None
+    mientras no haya ninguna hoja a la vista."""
+    import sys
+
+    import FreeCAD
+
+    shown = []
+    for name in FreeCAD.listDocuments():
+        doc, gdoc = FreeCAD.getDocument(name), FreeCADGui.getDocument(name)
+        if gdoc is None:
+            continue
+        for obj in doc.Objects:
+            try:
+                if obj.TypeId == "TechDraw::DrawPage" and gdoc.getObject(obj.Name).Visibility:
+                    shown.append((gdoc, obj))
+            except Exception:
+                pass
+    if not shown:
+        return None
+    if not any(page_views(gdoc) for gdoc, _page in shown):
+        mw = main_window()
+        kinds = sorted({class_name(w) for w in mw.findChildren(QtWidgets.QWidget)
+                        if "Page" in class_name(w) or "TechDraw" in class_name(w)}) if mw is not None else []
+        return (False, "la ventana de la hoja de FreeCAD ya no se reconoce (%s)" % PAGE_VIEW_CLASS,
+                "hojas a la vista: %s; clases parecidas en la ventana: %s" % (
+                    ", ".join(p.Name for _g, p in shown), ", ".join(kinds) or "-"))
+    if sys.modules.get("TechDrawGui") is None:
+        return None
+    missing = missing_api(TECHDRAW_GUI_API)
+    if missing:
+        return (False, "falta en TechDrawGui lo que usa la exportación a PDF", ", ".join(missing))
+    return True
+
+
+# --- Navegación ---------------------------------------------------------------------------------------------------
+NAV_STYLE_SW = "Gui::SolidWorksNavigationStyle"  # estilo de navegación de FreeCAD sobre el que se ajusta el giro
+
+
+def check_navigation_style():
+    """Chequeo "navegacion_sw": FreeCAD sigue teniendo el estilo de navegación SolidWorks (orbit_speed lo usa)."""
+    import FreeCAD
+
+    tid = getattr(getattr(FreeCAD, "Base", None), "TypeId", None)
+    if tid is None:
+        return None
+    if tid.fromName(NAV_STYLE_SW).isBad():
+        return (False, "FreeCAD ya no tiene el estilo de navegación %s" % NAV_STYLE_SW, "")
+    return True

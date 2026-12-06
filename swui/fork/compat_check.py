@@ -8,7 +8,8 @@ Cada función de FreeWorks que depende de algo interno de FreeCAD (ver docs/COMP
 su chequeo con `register()`: qué usa, qué queda si falla (lo nativo) y una función corta que dice si anda. El
 chequeo corre al arrancar (`when="arranque"`, un rato después de que se arma la ventana) o la primera vez que se
 usa la función (`when="primer_uso"`, la función llama `use(clave)`) o con el primer documento abierto
-(`when="documento"`: lo que solo se puede mirar con una vista 3D). Si falla:
+(`when="documento"`: lo que solo se puede mirar con una vista 3D o una hoja abierta) o solo en la prueba
+completa (`when="diagnostico"`: los que arman algo de prueba; no corren en la sesión del usuario). Si falla:
   - la función se apaga sola (`enabled(clave)` da False) y queda la herramienta de FreeCAD;
   - avisa UNA vez por versión de FreeCAD, en castellano, sin frenar nada;
   - deja el detalle técnico en el informe (FreeWorks > Compatibilidad con FreeCAD...).
@@ -62,7 +63,7 @@ def register(key, label, depends, fallback, check=None, when="primer_uso", issue
     """
     Registrar el chequeo de una función. `label`: nombre para el usuario ("Panel de relaciones del croquis");
     `depends`: qué usa de FreeCAD por dentro; `fallback`: qué queda si falla; `check`: función sin argumentos
-    (ver arriba); `when`: "arranque", "documento" o "primer_uso"; `issue`: ficha de GitHub relacionada ("#157");
+    (ver arriba); `when`: "arranque", "documento", "primer_uso" o "diagnostico"; `issue`: ficha de GitHub relacionada ("#157");
     `warn_only`: si falla no se apaga nada por sí mismo (solo avisa; otros chequeos lo pueden mirar con state()).
     Registrar otra vez la misma clave la reemplaza conservando lo ya chequeado.
     """
@@ -370,7 +371,8 @@ def report_text(environment=True):
              ""]
     order = {FAIL: 0, ERROR: 1, None: 2, OK: 3}
     for e in sorted(_registry.values(), key=lambda x: (order.get(x["state"], 2), x["key"])):
-        st = e["state"] or {"primer_uso": "sin usar todavía", "documento": "sin documento abierto todavía"}.get(
+        st = e["state"] or {"primer_uso": "sin usar todavía", "documento": "sin documento abierto todavía",
+                             "diagnostico": "solo en la prueba completa"}.get(
             e["when"], "sin chequear")
         lines.append("[%s] %s (%s)%s" % (st, e["label"], e["key"], " " + e["issue"] if e["issue"] else ""))
         lines.append("    usa: %s" % e["depends"])
@@ -525,6 +527,10 @@ def _register_base():
              check=fci.check_sheetmetal, when="arranque")
     register("caja_medida", "Caja del largo en el croquis 3D", "la caja de medida Gui::QuantitySpinBox de FreeCAD",
              "una caja de texto simple para el largo", check=fci.check_quantity_box, when="arranque")
+    register("navegacion_sw", "Giro de la vista como en SW (ruedita, velocidad)",
+             "el estilo de navegación SolidWorks de FreeCAD (por el nombre de su clase)",
+             "la navegación que tenga elegida FreeCAD, sin el ajuste de giro de FreeWorks",
+             check=fci.check_navigation_style, when="arranque")
 
 
 def install():
@@ -552,4 +558,17 @@ def install():
             FreeCAD.addDocumentObserver(_state["doc_watch"])
         except Exception:
             _state["doc_watch"] = None
+    if _gui_up() and not _state.get("mdi_watch"):
+        # una hoja de plano se abre en su ventana sin crear ni activar un documento: mirar también al cambiar de
+        # ventana (si ya no queda nada por decidir, _document_checks_later no hace nada)
+        try:
+            import FreeCADGui
+
+            from swui.compat import QtWidgets
+
+            area = FreeCADGui.getMainWindow().findChild(QtWidgets.QMdiArea)
+            area.subWindowActivated.connect(lambda _w: _document_checks_later())
+            _state["mdi_watch"] = True
+        except Exception:
+            pass
     _state["install_ms"] = (time.perf_counter() - t0) * 1000.0
