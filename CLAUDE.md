@@ -180,7 +180,7 @@ castellano, coma decimal; ver "Falta" en `docs/ESTADO.md`.
    Paso 5 HECHO del lado FreeWorks el 7/12 (`swui/fork/album.py`): álbum de 32 pantallas SW / FreeWorks aprobada /
    esta versión; el modo de prueba las saca (al final, sin apagar nada) y marca las que cambiaron. Las capturas de SW
    van FUERA del repositorio (`D:/FreeWorks-referencias/SolidWorks/<clave>.png`). Falta: sacar las de SW (necesita
-   que el usuario autorice sldworks.exe en la PC) y que apruebe las 17 nuevas de FreeWorks (#165).
+   que el usuario autorice sldworks.exe en la PC); las 17 nuevas de FreeWorks, aprobadas el 7/12.
 
 ## Forma de trabajo
 - Antes de tocar algo grande, explicar el plan al usuario en lenguaje simple (no es programador).

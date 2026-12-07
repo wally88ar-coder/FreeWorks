@@ -1,6 +1,6 @@
 # Estado del fork
 
-**Fase 6, paso 5 (álbum de referencia): HECHO del lado FreeWorks el 7/12; faltan las capturas de SW y que el usuario apruebe las de FreeWorks. Plan aprobado el 7/12 ("Así está ok").**
+**Fase 6, paso 5 (álbum de referencia): HECHO del lado FreeWorks el 7/12; faltan las capturas de SW (las 17 nuevas de FreeWorks, aprobadas por el usuario el 7/12). Plan aprobado el 7/12 ("Así está ok").**
 - Qué quedó: `swui/fork/album.py` (lista de 32 pantallas, página del álbum, resumen) y FreeWorks > Álbum de referencia
   (SolidWorks y FreeWorks)... `prueba_ventana_capturas` saca las 32 (antes 16) y, dentro del modo de prueba, las guarda
   en `<datos de FreeCAD>/FreeWorks/album/<versión>/`; el resultado del modo de prueba dice cuántas cambiaron y tiene el
@@ -12,8 +12,7 @@
   pestañas de la cinta. Pruebas: `prueba_album`, `prueba_album_atacante` (agente atacante), `prueba_ventana_capturas`,
   `prueba_ventana_modo_prueba`. Revisión por un agente que no lo escribió: 9 hallazgos y menores, todos arreglados.
 - Sin probar: la página con capturas de SW de verdad (todavía no hay); el examen de 26.3 con el código ya revisado.
-- Falta: (1) que el usuario apruebe las 17 capturas nuevas de FreeWorks (`tools/fork/pruebas/capturas/nuevas`, #165);
-  (2) las 32 de SolidWorks: las saca Claude manejando SW con el mouse, pero hace falta que el usuario autorice SW
+- Falta: las 32 de SolidWorks (las 17 nuevas de FreeWorks las aprobó el usuario el 7/12: #165 cerrada): las saca Claude manejando SW con el mouse, pero hace falta que el usuario autorice SW
   (sldworks.exe) desde la app de Claude en la PC (por Control remoto no se puede aprobar).
 Qué tiene que pasar, escrito ANTES de programar:
 - El álbum muestra, para cada pantalla, SW y FreeWorks con la misma pieza y el mismo paso.

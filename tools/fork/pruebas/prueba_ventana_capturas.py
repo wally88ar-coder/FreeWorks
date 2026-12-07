@@ -18,8 +18,6 @@ persona en el álbum.
 Lo que esto controla: que un cambio no desarme sin querer el aspecto SW (cinta cortada, textos en inglés, paneles
 corridos). Lo que no: si el aspecto es parecido a SW (eso lo juzga el usuario, con el álbum)."""
 TIPO = "completa"
-CONOCIDO = "#165"
-ESPERA = "falta que el usuario apruebe"
 TIEMPO_MAXIMO = 900
 
 import json  # noqa: E402
@@ -494,7 +492,7 @@ def prueba():
     assert not est.problemas, "\n".join(est.problemas)
     if est.pendientes:
         traza("  sin aprobada todavía (quedan en capturas/nuevas): %s" % ", ".join(est.pendientes))
-    assert not est.pendientes, "%s %d capturas (en capturas/nuevas)" % (ESPERA, len(est.pendientes))
+    assert not est.pendientes, "falta que el usuario apruebe %d capturas (en capturas/nuevas)" % len(est.pendientes)
 
 
 from _base import ejecutar  # noqa: E402
