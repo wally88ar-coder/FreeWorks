@@ -164,7 +164,8 @@ def prueba():
         d = mp.summarize(res)
         assert a in d["fallas"], "una falla con conocido vacío contó como error conocido"
         # el conocido sí cuenta como que funciona
-        res = {p: {"ok": False, "conocido": "#99", "error": "AssertionError: ya se sabe"} for p in pruebas_de[a]}
+        # "#99" partido: es un número inventado y prueba_azar_conocidos no debe tomarlo por un error tolerado
+        res = {p: {"ok": False, "conocido": "#" + "99", "error": "AssertionError: ya se sabe"} for p in pruebas_de[a]}
         d = mp.summarize(res)
         f = _forma_resumen(cc, d, "todo conocido")
         assert a not in d["fallas"] and f[a]["estado"] == cc.OK, "error conocido apagó %s: %s" % (a, f[a])

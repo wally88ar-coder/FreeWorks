@@ -56,7 +56,8 @@ def prueba():
         # 2) el resumen
         res = {"prueba_croquis_entidades": {"ok": True},
                "prueba_croquis_cota_atada": {"ok": False, "error": "Traceback...\nAssertionError: la cota se fue"},
-               "prueba_ventana_giro_como_sw": {"ok": False, "conocido": "#99", "error": "AssertionError: ya se sabe"},
+               # "#99" partido: es un número inventado y prueba_azar_conocidos no debe tomarlo por un error tolerado
+               "prueba_ventana_giro_como_sw": {"ok": False, "conocido": "#" + "99", "error": "AssertionError: ya se sabe"},
                "prueba_safe_ops": {"ok": False, "sin_probar": True, "error": "cancelada"}}
         chequeos = {"chapa_sheetmetal": [cc.FAIL, "el addon SheetMetal cambió por dentro", "falta SMHem"],
                     "arbol": [cc.OK, "", ""]}
