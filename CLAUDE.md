@@ -176,8 +176,11 @@ castellano, coma decimal; ver "Falta" en `docs/ESTADO.md`.
    Paso 4 HECHO el 6/12 (`swui/fork/modo_prueba.py`): el aviso de versión ofrece "Probar ahora" (y en el menú
    FreeWorks): FreeCAD aparte en un escritorio de Windows invisible prueba una lista de la batería y los chequeos, da
    un solo resultado y apaga por versión lo que no funciona. 1.1.4 todo bien; 26.3 ve 11 de 13 errores conocidos y
-   #164. Una prueba que se suma a esa lista (`_FAMILIES`) no usa Hypothesis ni mide tiempos. Próximo: paso 5
-   (capturas de referencia propias).
+   #164. Una prueba que se suma a esa lista (`_FAMILIES`) no usa Hypothesis ni mide tiempos.
+   Paso 5 HECHO del lado FreeWorks el 7/12 (`swui/fork/album.py`): álbum de 32 pantallas SW / FreeWorks aprobada /
+   esta versión; el modo de prueba las saca (al final, sin apagar nada) y marca las que cambiaron. Las capturas de SW
+   van FUERA del repositorio (`D:/FreeWorks-referencias/SolidWorks/<clave>.png`). Falta: sacar las de SW (necesita
+   que el usuario autorice sldworks.exe en la PC) y que apruebe las 17 nuevas de FreeWorks (#165).
 
 ## Forma de trabajo
 - Antes de tocar algo grande, explicar el plan al usuario en lenguaje simple (no es programador).

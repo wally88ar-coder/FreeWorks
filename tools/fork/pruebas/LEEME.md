@@ -290,6 +290,12 @@ que ya se arregló. Comprobado con un #16 (cerrada) y un #9999 (no existe) puest
 - anotan los chequeos que vieron si está `FW_CHEQUEOS` (`_base._escribir_chequeos`, automático).
 Cambiar el nombre de una prueba de la lista obliga a cambiarlo en `_FAMILIES` (la prueba lógica avisa si falta).
 
+Al final de la lista el modo de prueba corre `prueba_ventana_capturas` con `FW_ALBUM_SALIDA` (álbum de referencia,
+fase 6, paso 5): guarda cada pantalla y `album.json` en la carpeta de esa versión y no falla por diferencias; no
+recibe `FW_CHEQUEOS` (las capturas no apagan nada). Una pantalla nueva del álbum va en `swui/fork/album.py`
+(`PANTALLAS`) Y en esa prueba: la prueba falla si sobra o falta una. Sus capturas nuevas las aprueba el usuario
+(copiarlas de `capturas/nuevas/` a `capturas/aprobadas/`).
+
 ## La corrida de noche
 
 `noche.py` corre por tandas, una prueba a la vez, hasta la hora tope (07:30 por omisión):

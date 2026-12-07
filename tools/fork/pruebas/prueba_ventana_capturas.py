@@ -36,8 +36,9 @@ APROBADAS = os.path.join(AQUI, "capturas", "aprobadas")
 NUEVAS = os.path.join(AQUI, "capturas", "nuevas")
 SALIDA = os.environ.get("FW_ALBUM_SALIDA", "")  # modo de prueba: guardar todo para el álbum, sin fallar
 ANCHO, ALTO = 1366, 705  # la ventana de FreeCAD maximizada en la pantalla del usuario (1366 x 768)
-TOLERANCIA = 0.0002  # fracción de los píxeles comparados que puede cambiar: sin cambios da 0,00 %
-                     # (dos corridas, 09/11); un texto de un panel cambiado da 0,11 % (Redondeo)
+# fracción de los píxeles comparados que puede cambiar: sin cambios da 0,00 % (dos corridas, 09/11); un texto de un
+# panel cambiado da 0,11 % (Redondeo). La misma con la que el álbum marca "cambió" (revisión del 7/12)
+TOLERANCIA = 0.0002
 DIFERENTE = 40      # cuánto tiene que cambiar un píxel (0-255 por canal) para contar
 V = FreeCAD.Vector
 
@@ -47,11 +48,13 @@ class _Estado:
         self.problemas, self.pendientes, self.vistas = [], [], []
         self.album = {}
 
-    def anotar(self, clave, fraccion=None, error=""):
-        self.album[clave] = {"fraccion": fraccion, "error": error}
+    def anotar(self, clave, fraccion=None, error="", nota=""):
+        self.album[clave] = {"fraccion": fraccion, "error": error, "nota": nota}
         if SALIDA:  # después de cada foto: si FreeCAD se cae a mitad, queda lo sacado
-            with open(os.path.join(SALIDA, "album.json"), "w", encoding="utf-8") as fh:
+            ruta = os.path.join(SALIDA, "album.json")
+            with open(ruta + ".tmp", "w", encoding="utf-8") as fh:
                 json.dump(self.album, fh, ensure_ascii=False, indent=1)
+            os.replace(ruta + ".tmp", ruta)  # entero o el de antes: un corte a mitad no lo deja roto
 
     def fallo(self, clave, texto):
         self.problemas.append("%s: %s" % (clave, texto))
@@ -134,7 +137,9 @@ def _registrar(est, nombre, img, excluir=None, sin_abajo=0):
             img.save(os.path.join(NUEVAS, nombre + ".png"))
         est.problemas.append("%s: cambió el tamaño (%sx%s, aprobada %sx%s)" % (
             nombre, img.width(), img.height(), ref.width(), ref.height()))
-        est.anotar(nombre, 1.0)  # otro tamaño: cambió todo
+        # otro tamaño: cambió todo (con la escala de Windows distinta de 100 % pasa en todas)
+        est.anotar(nombre, 1.0, nota="otro tamaño (%dx%d; la aprobada, %dx%d): ¿escala de Windows distinta de 100 %%?"
+                   % (img.width(), img.height(), ref.width(), ref.height()))
         return
     fraccion, marca = diferencia(img, ref, excluir, sin_abajo)
     traza("  %s: %.2f %% distinto" % (nombre, 100 * fraccion))
@@ -178,9 +183,10 @@ def _pestanas():
 # --- Cada pantalla ------------------------------------------------------------------------------------------------
 
 
-def _con_panel(est, nombre, caso):
+def _con_panel(est, nombre, cls):
     """Arma la pieza del caso, abre su panel, saca la foto y cancela."""
     from mono_comun import correr
+    caso = cls()
     limpiar()
     doc = FreeCAD.newDocument("Captura")
     doc.UndoMode = 1
@@ -213,6 +219,17 @@ def _paneles():
             ("panel_matriz_circular", casos_pieza.MatrizCircular), ("panel_simetria", casos_pieza.Simetria),
             ("panel_taladro", Taladro), ("panel_plano", casos_pieza2.Plano),
             ("panel_mover_cara", casos_pieza2.MoverCara), ("panel_brida_arista", BridaArista)]
+
+
+def _cinta(est):
+    """Una foto con cada pestaña de la cinta al frente, con un documento vacío."""
+    limpiar()
+    FreeCAD.newDocument("Captura")
+    barra, textos = _pestanas()
+    assert barra is not None, "no encontré la cinta (barra de pestañas con Operaciones)"
+    for i, texto in enumerate(textos):
+        barra.setCurrentIndex(i)
+        _foto(est, "cinta_%02d_%s" % (i, "".join(c for c in texto if c.isalnum())))
 
 
 def _arbol(est):
@@ -377,6 +394,7 @@ def _ecuaciones(est):
     limpiar()
     doc = FreeCAD.newDocument("Captura")
     dlg = equations.show_dialog(doc)
+    assert dlg is not None, "no se abrió Ecuaciones"
     bombear(800)
     try:
         _foto_de(est, "dialogo_ecuaciones", dlg)
@@ -441,30 +459,24 @@ def prueba():
     if SALIDA:
         os.makedirs(SALIDA, exist_ok=True)
     _tamano_fijo()
-    limpiar()
-    FreeCAD.newDocument("Captura")
-    barra, textos = _pestanas()
-    if barra is None:
-        for c in album.CLAVES:
-            if c.startswith("cinta_"):
-                est.fallo(c, "no encontré la cinta (barra de pestañas con Operaciones)")
-    else:
-        for i, texto in enumerate(textos):
-            barra.setCurrentIndex(i)
-            _foto(est, "cinta_%02d_%s" % (i, "".join(c for c in texto if c.isalnum())))
-        # lo demás con la pestaña Operaciones al frente (como se trabaja), no la primera
-        barra.setCurrentIndex([i for i, t in enumerate(textos) if "Operaciones" in t][0])
+    _intentar(est, [c for c in album.CLAVES if c.startswith("cinta_")], _cinta)
     # primero las de antes del álbum, en su orden de siempre (el ancho del panel izquierdo depende de lo que se
     # abrió antes: así sus aprobadas siguen valiendo); después las nuevas del álbum (6/12)
-    paneles = _paneles()
+    try:
+        paneles = _paneles()
+    except Exception as exc:  # p. ej. un caso que no se puede importar en otra versión: siguen las demás
+        paneles = []
+        for c in album.CLAVES:
+            if c.startswith("panel_"):
+                est.fallo(c, "no se pudo preparar (%s: %s)" % (type(exc).__name__, exc))
     for nombre, cls in paneles[:5]:
-        _intentar(est, [nombre], _con_panel, nombre, cls())
+        _intentar(est, [nombre], _con_panel, nombre, cls)
     _intentar(est, ["dialogo_ecuaciones"], _ecuaciones)
     _intentar(est, ["menu_operacion_arbol", "menu_cara_vista"], _menus)
     _intentar(est, ["arbol_operaciones"], _arbol)
     _intentar(est, ["croquis_colores", "croquis_relaciones"], _croquis)
     for nombre, cls in paneles[5:]:
-        _intentar(est, [nombre], _con_panel, nombre, cls())
+        _intentar(est, [nombre], _con_panel, nombre, cls)
     _intentar(est, ["chapa_desarrollo"], _desarrollo)
     _intentar(est, ["propiedades_fisicas", "medir"], _evaluar)
     # una foto por pantalla del álbum, ni más ni menos (una pestaña nueva de la cinta va también al álbum)

@@ -80,7 +80,7 @@ def prueba():
         with open(pagina, encoding="utf-8") as fh:
             h = fh.read()
         assert "FreeWorks con FreeCAD 9.9" in h and "SolidWorks 2018" in h, "faltan las tres columnas"
-        assert "cambió el 5.00 %" in h, "no marca la que cambió"
+        assert "cambió el 5,00 %" in h, "no marca la que cambió"
         assert h.count('class="igual"') == 2, "las que no cambiaron tienen que decir igual (%d)" % h.count('class="igual"')
         assert "<script>" not in h and "&lt;script&gt;" in h, "el error de la prueba entró como HTML"
         assert "Cambiaron 1 de %d" % len(claves) in h and 'href="#%s"' % claves[1] in h, "falta la lista de arriba"
@@ -92,6 +92,27 @@ def prueba():
             h = fh.read()
         assert "no están las capturas de SolidWorks" in h and "FreeWorks con FreeCAD" not in h, "sin SW / sin versión"
         assert 'class="marca"' not in h, "sin versión no hay nada que marcar"
+
+        # 3b) revisión del 7/12: la frase del resultado no dice "ninguna cambió" si hubo pantallas sin comparar;
+        # enlaces con # y %; ".." como versión no sale de la carpeta del álbum
+        assert album.frase({"cambiadas": [], "sin_sacar": [], "sin_aprobada": [], "otras": []}).endswith(
+            "ninguna cambió respecto de las aprobadas."), "todo comparado e igual"
+        for k in ("sin_sacar", "sin_aprobada", "otras"):
+            f = album.frase({"cambiadas": [], k: ["x"]})
+            assert "ninguna cambió" not in f and "1 " in f, "%s: %r" % (k, f)
+        assert album.frase(None) == "" and "2 se ven distintas" in album.frase({"cambiadas": ["a", "b"]})
+        assert res["sin_aprobada"] == [] and res["otras"] == [], res
+        rara = os.path.join(base, "C# 100% á")
+        os.makedirs(rara)
+        _png(os.path.join(rara, claves[0] + ".png"))
+        pagina = album.armar_pagina(os.path.join(base, "nueva carpeta", "rara.html"), None, rara, aprob)
+        with open(pagina, encoding="utf-8") as fh:
+            h = fh.read()
+        assert "%23" in h and "%25" in h and "C# 100%" not in h.split("<h2>")[1], "el # o el % de la ruta no se codificó"
+        for v in ("..", ".", "../..", ""):
+            d = album.carpeta_version(v)
+            assert os.path.dirname(d).endswith(os.path.join("FreeWorks", "album")) and \
+                os.path.basename(d) not in ("", ".", ".."), "versión %r: %s" % (v, d)
 
         # 4) el modo de prueba: las capturas al final, fuera de las funciones (no apagan nada)
         lista = mp.test_list()

@@ -413,7 +413,7 @@ def warn_version():
 
 # la pregunta del modo de prueba en el aviso de versión (el botón "Probar ahora" lo empieza)
 TEST_MODE_QUESTION = ("¿Pruebo todas las funciones ahora? Se prueba en un FreeCAD aparte, que no se ve; usted puede "
-                      "seguir trabajando. Tarda unos 15 minutos y usa cerca de 1 GB más de memoria. Al terminar, una "
+                      "seguir trabajando. Tarda unos 20 minutos y usa cerca de 1 GB más de memoria. Al terminar, una "
                       "sola ventana dice qué funciona y qué no, y lo que no funciona queda apagado. También se puede "
                       "más tarde, desde FreeWorks > Probar FreeWorks con esta versión.")
 TEST_MODE_BUTTON = "Probar ahora"
@@ -638,7 +638,7 @@ TEST_MODE_COMMAND = "SWUI_CompatTestMode"
 class _TestModeCommand:
     def GetResources(self):
         return {"MenuText": "Probar FreeWorks con esta versión...",
-                "ToolTip": "Prueba todas las funciones de FreeWorks en un FreeCAD aparte, que no se ve (unos 15 "
+                "ToolTip": "Prueba todas las funciones de FreeWorks en un FreeCAD aparte, que no se ve (unos 20 "
                            "minutos); al terminar dice qué funciona y apaga lo que no."}
 
     def IsActive(self):

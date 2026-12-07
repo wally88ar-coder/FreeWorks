@@ -22,16 +22,19 @@ Funciones públicas (la ventana del resultado y el menú solo las llaman): `arma
 
 import html
 import json
+import math
 import os
+import pathlib
 
 import FreeCAD
 
 ADDON = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PARAM = "User parameter:BaseApp/Preferences/Mod/SWUI/Album"
 DATOS = "album.json"
-# parte de la pantalla (sin la vista 3D ni la barra de estado) que tiene que cambiar para marcarla: en 1.1.4, entre
-# dos corridas, 0,00 %; un texto cambiado en un panel, 0,11 % (prueba_ventana_capturas, 09/11)
-UMBRAL = 0.001
+# parte de la pantalla (sin la vista 3D ni la barra de estado) que tiene que cambiar para marcarla: la misma que hace
+# fallar la batería (prueba_ventana_capturas.TOLERANCIA; revisión del 7/12): en 1.1.4, entre dos corridas, 0,00 %;
+# un texto cambiado en un panel, 0,11 %
+UMBRAL = 0.0002
 
 # (clave, sección, título, cómo se saca la de SolidWorks: la misma pieza y el mismo paso que la de FreeWorks)
 PIEZA = "pieza: prisma de 40 x 30 x 20 mm con un agujero pasante de Ø6 a (10, 5) del centro"
@@ -84,8 +87,9 @@ def carpeta_aprobadas():
 
 
 def carpeta_sw():
-    """La carpeta con las capturas de SolidWorks: la de la preferencia AlbumCarpetaSW, o la primera que exista de
-    las de siempre; si no hay ninguna, la de la carpeta personal (puede no existir: en otra PC no hay)."""
+    """La carpeta con las capturas de SolidWorks: la de la preferencia Mod/SWUI/Album > CarpetaSW (sin interfaz:
+    se cambia en el editor de parámetros), o la primera que exista de las de siempre; si no hay ninguna, la de la
+    carpeta personal (puede no existir: en otra PC no hay)."""
     elegida = FreeCAD.ParamGet(PARAM).GetString("CarpetaSW", "")
     if elegida:
         return elegida
@@ -102,12 +106,13 @@ def carpeta_version(version=None):
         from swui.fork import compat_check as cc
 
         version = cc.freecad_version()
-    limpia = "".join(c if c.isalnum() or c in "._-" else "_" for c in str(version))[:40] or "x"
+    limpia = "".join(c if c.isalnum() or c in "._-" else "_" for c in str(version))[:40].strip(".") or "x"
     return os.path.join(FreeCAD.getUserAppDataDir(), "FreeWorks", "album", limpia)
 
 
 def leer_datos(carpeta):
-    """{clave: {"fraccion": float o None, "error": texto}} de album.json; {} si no hay o está roto."""
+    """{clave: {"fraccion": float o None, "error": texto, "nota": texto}} de album.json; {} si no hay o está roto.
+    Puede traer claves que no están en el álbum (una pestaña nueva de la cinta en otra versión)."""
     try:
         with open(os.path.join(carpeta, DATOS), encoding="utf-8") as fh:
             datos = json.load(fh)
@@ -120,8 +125,9 @@ def leer_datos(carpeta):
         if not isinstance(clave, str) or not isinstance(v, dict):
             continue
         f = v.get("fraccion")
-        out[clave] = {"fraccion": float(f) if isinstance(f, (int, float)) and not isinstance(f, bool) else None,
-                      "error": str(v.get("error") or "")[:500]}
+        ok = isinstance(f, (int, float)) and not isinstance(f, bool) and math.isfinite(f)
+        out[clave] = {"fraccion": max(0.0, min(1.0, float(f))) if ok else None,
+                      "error": str(v.get("error") or "")[:500], "nota": str(v.get("nota") or "")[:300]}
     return out
 
 
@@ -134,19 +140,42 @@ def cambio(dato):
 
 
 def _clasificar(datos):
-    """(sacadas, cambiadas, sin_sacar): listas de claves en el orden del álbum."""
+    """{"sacadas", "cambiadas", "sin_aprobada" (sacadas sin aprobada con qué comparar), "sin_sacar", "otras" (claves
+    que no están en el álbum)}: listas de claves, las del álbum en su orden."""
     sacadas = [c for c in CLAVES if c in datos and not datos[c]["error"]]
-    return sacadas, [c for c in sacadas if cambio(datos[c])], [c for c in CLAVES if c not in sacadas]
+    return {"sacadas": sacadas, "cambiadas": [c for c in sacadas if cambio(datos[c])],
+            "sin_aprobada": [c for c in sacadas if datos[c]["fraccion"] is None],
+            "sin_sacar": [c for c in CLAVES if c not in sacadas],
+            "otras": sorted(c for c in datos if c not in CLAVES)}
 
 
 def resumen(carpeta):
-    """Para el resultado del modo de prueba: {"carpeta", "sacadas", "cambiadas": [claves], "sin_sacar": [claves]};
-    None si la corrida no dejó capturas."""
+    """Para el resultado del modo de prueba: {"carpeta", "sacadas" (cuántas), "cambiadas", "sin_aprobada",
+    "sin_sacar", "otras": [claves]}; None si la corrida no dejó capturas."""
     datos = leer_datos(carpeta)
     if not datos:
         return None
-    sacadas, cambiadas, sin_sacar = _clasificar(datos)
-    return {"carpeta": carpeta, "sacadas": len(sacadas), "cambiadas": cambiadas, "sin_sacar": sin_sacar}
+    c = _clasificar(datos)
+    return {"carpeta": carpeta, "sacadas": len(c["sacadas"]), "cambiadas": c["cambiadas"],
+            "sin_aprobada": c["sin_aprobada"], "sin_sacar": c["sin_sacar"], "otras": c["otras"]}
+
+
+def frase(res):
+    """Una frase en castellano sobre las pantallas, para el resultado del modo de prueba ("" sin resumen). Nunca dice
+    que no cambió nada si hubo pantallas sin comparar (sin sacar o sin aprobada)."""
+    if not isinstance(res, dict):
+        return ""
+    partes = []
+    n = len(res.get("cambiadas") or [])
+    if n:
+        partes.append("%d se ven distintas de las aprobadas" % n)
+    for clave, texto in (("sin_sacar", "%d no se pudieron sacar"), ("sin_aprobada", "%d sin aprobada para comparar"),
+                         ("otras", "%d nuevas en esta versión")):
+        if res.get(clave):
+            partes.append(texto % len(res[clave]))
+    if not partes:
+        return "Pantallas: ninguna cambió respecto de las aprobadas."
+    return "Pantallas: %s (Ver capturas; no se apaga nada por eso)." % ", ".join(partes)
 
 
 def _enlaces(claves):
@@ -154,7 +183,8 @@ def _enlaces(claves):
 
 
 def _uri(path):
-    return "file:///" + path.replace(os.sep, "/").lstrip("/")
+    """file:// bien armado (también rutas de red y nombres con #, % o espacios)."""
+    return pathlib.Path(os.path.abspath(path)).as_uri()
 
 
 def _imagen(path, alt):
@@ -175,11 +205,13 @@ def armar_pagina(destino=None, version_dir=None, sw_dir=None, aprobadas_dir=None
         base = version_dir or os.path.join(FreeCAD.getUserAppDataDir(), "FreeWorks", "album")
         os.makedirs(base, exist_ok=True)
         destino = os.path.join(base, "album.html")
+    elif os.path.dirname(destino):
+        os.makedirs(os.path.dirname(destino), exist_ok=True)
     hay_sw = bool(sw_dir) and os.path.isdir(sw_dir)
     cols = ["SolidWorks 2018", "FreeWorks aprobada (FreeCAD 1.1.4)"]
     if version_dir:
         cols.append("FreeWorks con FreeCAD %s" % (version or os.path.basename(version_dir)))
-    _sacadas, cambiadas, sin_sacar = _clasificar(datos)
+    cl = _clasificar(datos)
     partes = ["<!DOCTYPE html>", '<html lang="es"><head><meta charset="utf-8">',
               "<title>FreeWorks: álbum de referencia</title>", "<style>", _CSS, "</style></head><body>",
               "<h1>FreeWorks: álbum de referencia</h1>",
@@ -192,13 +224,22 @@ def armar_pagina(destino=None, version_dir=None, sw_dir=None, aprobadas_dir=None
         if not datos:
             partes.append('<p class="aviso">La prueba no dejó capturas de esta versión.</p>')
         else:
-            if cambiadas:
+            if cl["cambiadas"]:
                 partes.append('<p class="aviso">Cambiaron %d de %d pantallas: %s.</p>' % (
-                    len(cambiadas), len(CLAVES), _enlaces(cambiadas)))
+                    len(cl["cambiadas"]), len(CLAVES), _enlaces(cl["cambiadas"])))
+            elif not cl["sin_sacar"] and not cl["sin_aprobada"]:
+                partes.append('<p class="bien">Ninguna pantalla cambió respecto de la aprobada.</p>')
             else:
-                partes.append('<p class="bien">Ninguna de las pantallas sacadas cambió respecto de la aprobada.</p>')
-            if sin_sacar:
-                partes.append('<p class="aviso">No se pudieron sacar %d: %s.</p>' % (len(sin_sacar), _enlaces(sin_sacar)))
+                partes.append('<p class="bien">De las que se pudieron comparar, ninguna cambió.</p>')
+            if cl["sin_aprobada"]:
+                partes.append('<p class="aviso">Sin aprobada para comparar (mírelas): %s.</p>'
+                              % _enlaces(cl["sin_aprobada"]))
+            if cl["sin_sacar"]:
+                partes.append('<p class="aviso">No se pudieron sacar %d: %s.</p>' % (
+                    len(cl["sin_sacar"]), _enlaces(cl["sin_sacar"])))
+            if cl["otras"]:
+                partes.append('<p class="aviso">Hay %d pantallas que no están en el álbum (al final): puede ser una '
+                              'pestaña nueva o cambiada de la cinta.</p>' % len(cl["otras"]))
     seccion = None
     for clave, sec, titulo, como in PANTALLAS:
         if sec != seccion:
@@ -214,9 +255,11 @@ def armar_pagina(destino=None, version_dir=None, sw_dir=None, aprobadas_dir=None
             elif dato["fraccion"] is None:
                 marca = '<span class="marca">sin aprobada para comparar</span>'
             elif cambio(dato):
-                marca = '<span class="marca">cambió el %.2f %%</span>' % (100 * dato["fraccion"])
+                marca = '<span class="marca">cambió el %s %%</span>' % ("%.2f" % (100 * dato["fraccion"])).replace(".", ",")
             else:
                 marca = '<span class="igual">igual</span>'
+            if dato is not None and dato.get("nota"):
+                marca += ' <span class="nota">%s</span>' % html.escape(dato["nota"])
         partes.append('<div class="pantalla" id="%s"><h3>%s %s</h3><p class="como">%s</p><table><tr>%s</tr><tr>' % (
             clave, html.escape(titulo), marca, html.escape("En SolidWorks: " + como), "".join(
                 "<th>%s</th>" % html.escape(c) for c in cols)))
@@ -225,6 +268,12 @@ def armar_pagina(destino=None, version_dir=None, sw_dir=None, aprobadas_dir=None
         if version_dir:
             celdas.append(_imagen(os.path.join(version_dir, clave + ".png"), "no se sacó en esta versión"))
         partes.append("".join("<td>%s</td>" % c for c in celdas) + "</tr></table></div>")
+    if cl["otras"]:
+        partes.append("<h2>Pantallas que no están en el álbum</h2>")
+        for clave in cl["otras"]:
+            partes.append('<div class="pantalla"><h3>%s</h3><table><tr><th>%s</th></tr><tr><td>%s</td></tr></table>'
+                          '</div>' % (html.escape(clave), html.escape(cols[-1]), _imagen(
+                              os.path.join(version_dir, os.path.basename(clave) + ".png"), "sin imagen")))
     partes.append("</body></html>")
     with open(destino, "w", encoding="utf-8") as fh:
         fh.write("\n".join(partes))
@@ -240,7 +289,7 @@ td{vertical-align:top;padding:2px}img{width:100%;border:1px solid #ccc}
 .falta{border:1px dashed #bbb;color:#888;padding:40px 8px;text-align:center;font-size:12px}
 .marca{background:#c0392b;color:#fff;font-size:11px;padding:1px 6px;border-radius:3px;margin-left:6px}
 .igual{background:#2e7d32;color:#fff;font-size:11px;padding:1px 6px;border-radius:3px;margin-left:6px}
-.aviso{background:#fff3cd;border:1px solid #e0c36a;padding:6px}.bien{background:#e3f2e3;padding:6px}"""
+.nota{color:#8a5a00;font-size:11px}.aviso{background:#fff3cd;border:1px solid #e0c36a;padding:6px}.bien{background:#e3f2e3;padding:6px}"""
 
 
 def abrir(path):
@@ -265,7 +314,12 @@ class _AlbumCommand:
         return True
 
     def Activated(self):
-        ver_album()
+        import traceback
+
+        try:
+            ver_album()
+        except Exception:
+            FreeCAD.Console.PrintError("[FreeWorks] Álbum de referencia:\n%s\n" % traceback.format_exc())
 
 
 ALBUM_COMMAND = "SWUI_ReferenceAlbum"

@@ -1,5 +1,33 @@
 # Estado del fork
 
+**Fase 6, paso 5 (álbum de referencia): HECHO del lado FreeWorks el 7/12; faltan las capturas de SW y que el usuario apruebe las de FreeWorks. Plan aprobado el 7/12 ("Así está ok").**
+- Qué quedó: `swui/fork/album.py` (lista de 32 pantallas, página del álbum, resumen) y FreeWorks > Álbum de referencia
+  (SolidWorks y FreeWorks)... `prueba_ventana_capturas` saca las 32 (antes 16) y, dentro del modo de prueba, las guarda
+  en `<datos de FreeCAD>/FreeWorks/album/<versión>/`; el resultado del modo de prueba dice cuántas cambiaron y tiene el
+  botón "Ver capturas" (3 columnas: SolidWorks, FreeWorks aprobada, esta versión). Detalle en
+  `docs/COMPAT_INVENTARIO.md` > Paso 5.
+- Probado: en 1.1.4 el modo de prueba completo da todo "funciona", 32 sacadas, 0 cambiadas (18,5 min, sin sacar el
+  foco); en 26.3 (con el código antes de la revisión) marca los menús del botón derecho (#151), el croquis con
+  Aceptar/Cancelar (#152), Revolución con un texto en inglés (#154), el panel de relaciones con otra caja y las
+  pestañas de la cinta. Pruebas: `prueba_album`, `prueba_album_atacante` (agente atacante), `prueba_ventana_capturas`,
+  `prueba_ventana_modo_prueba`. Revisión por un agente que no lo escribió: 9 hallazgos y menores, todos arreglados.
+- Sin probar: la página con capturas de SW de verdad (todavía no hay); el examen de 26.3 con el código ya revisado.
+- Falta: (1) que el usuario apruebe las 17 capturas nuevas de FreeWorks (`tools/fork/pruebas/capturas/nuevas`, #165);
+  (2) las 32 de SolidWorks: las saca Claude manejando SW con el mouse, pero hace falta que el usuario autorice SW
+  (sldworks.exe) desde la app de Claude en la PC (por Control remoto no se puede aprobar).
+Qué tiene que pasar, escrito ANTES de programar:
+- El álbum muestra, para cada pantalla, SW y FreeWorks con la misma pieza y el mismo paso.
+- En 26.3 marca las pantallas que cambiaron; en 1.1.4 ninguna.
+- Suma como mucho 3 min al modo de prueba y nunca toca la configuración del usuario.
+Decidido con criterio (7/12, a confirmar por el usuario si quiere):
+- Las capturas de SW NO van al repositorio (son pantallas de Dassault): van a `D:/FreeWorks-referencias/SolidWorks/`
+  (se puede cambiar en la preferencia Mod/SWUI/Album > CarpetaSW). Conviene una copia en un pendrive.
+- Un solo umbral para "cambió" (0,02 % de los píxeles), el mismo de la prueba de capturas.
+- El álbum nunca apaga funciones: solo muestra. Por eso su prueba no manda chequeos al modo de prueba.
+- La captura aprobada de Extruir se sacó para aprobarla de nuevo: con el orden nuevo de las pantallas el panel
+  queda 0,97 % distinto (la vieja está guardada aparte, por si se quiere comparar).
+- Se arregló de paso **#166** (Revolución y Revolución de corte con el título del panel en inglés).
+
 **Fase 6, paso 4 (modo de prueba): HECHO el 6/12 (falta que lo revise el usuario). Plan aprobado el 6/12 ("Dale así").**
 - Qué quedó: `swui/fork/modo_prueba.py`; "Probar ahora" en el aviso de versión y FreeWorks > Probar FreeWorks con esta
   versión... Detalle, revisión y resultados en `docs/COMPAT_INVENTARIO.md` > Paso 4.

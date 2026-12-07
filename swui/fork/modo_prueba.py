@@ -458,9 +458,6 @@ class Run:
         try:
             clean_old_folders()
             self.tmp = tempfile.mkdtemp(prefix="freeworks_modo_prueba_")
-            if self.album_dir:  # las capturas de la corrida anterior con esta versión ya no valen
-                shutil.rmtree(self.album_dir, ignore_errors=True)
-                os.makedirs(self.album_dir, exist_ok=True)
             launcher = _Windows() if sys.platform == "win32" else _Plain()
             total = len(self.tests)
             for i, name in enumerate(self.tests):
@@ -527,12 +524,24 @@ class Run:
         temp = os.path.join(work, "temp")
         os.makedirs(temp)
         env = dict(os.environ)
+        album_test = name == ALBUM_TEST
+        if album_test and self.album_dir:
+            # las capturas de la corrida anterior con esta versión ya no valen: se borran recién ahora (cancelar
+            # antes no las pierde) y, si no se puede preparar la carpeta, solo las capturas quedan sin probar
+            try:
+                shutil.rmtree(self.album_dir, ignore_errors=True)
+                os.makedirs(self.album_dir, exist_ok=True)
+            except OSError as exc:
+                return {"ok": False, "sin_probar": True, "error": "no se pudo preparar la carpeta del álbum: %s" % exc}
         env.update({"FW_RESULTADO": result, "FW_PRUEBA": path, "FW_CHEQUEOS": checks, "FREECAD_USER_TEMP": temp,
                     "TEMP": temp, "TMP": temp, "PYTHONIOENCODING": "utf-8", cc.TEST_CHILD_ENV: "1"})
         for k in ("FW_COBERTURA", "FW_HORA_TOPE", "FW_ALBUM_SALIDA"):
             env.pop(k, None)
-        if name == ALBUM_TEST and self.album_dir:
-            env["FW_ALBUM_SALIDA"] = self.album_dir
+        if album_test:
+            # las capturas no apagan nada: tampoco por los chequeos que se corran adentro (revisión del 7/12)
+            env.pop("FW_CHEQUEOS", None)
+            if self.album_dir:
+                env["FW_ALBUM_SALIDA"] = self.album_dir
         launcher_py = os.path.join(self.tests_dir, "_lanzar.py")
         args = [exe, "-u", cfg_user, "-s", cfg_system, launcher_py]
         limit, known_hang = test_limits(path)
@@ -580,7 +589,7 @@ class Run:
                     res["registro"] = fh.read()[-4000:]
             except OSError:
                 pass
-        if self._merge_checks(checks) and name == CHECKS_TEST:
+        if not album_test and self._merge_checks(checks) and name == CHECKS_TEST:
             self.checks_seen = True
         res["segundos"] = round(time.time() - t0, 1)
         return res
@@ -732,10 +741,11 @@ def summary_text(data):
         lines.append("(el recorrido de los chequeos no corrió)")
     alb = _as(data.get("album"), dict, None)
     if alb:
-        changed = [str(c) for c in _as(alb.get("cambiadas"), list, [])]
-        missing = [str(c) for c in _as(alb.get("sin_sacar"), list, [])]
-        lines += ["", "Capturas del álbum: %s sacadas; cambiaron: %s; sin sacar: %s" % (
-            alb.get("sacadas", "?"), ", ".join(changed) or "ninguna", ", ".join(missing) or "ninguna"),
+        def names(key):
+            return ", ".join(str(c) for c in _as(alb.get(key), list, [])) or "ninguna"
+        lines += ["", "Capturas del álbum: %s sacadas; cambiaron: %s; sin aprobada para comparar: %s; sin sacar: %s; "
+                      "nuevas: %s" % (alb.get("sacadas", "?"), names("cambiadas"), names("sin_aprobada"),
+                                      names("sin_sacar"), names("otras")),
                   "    (en %s)" % alb.get("carpeta", "?")]
     off = sorted(str(k) for k in _as(data.get("fallas"), dict, {}))
     lines += ["", "Quedó apagado (o con aviso): %s" % (", ".join(off) if off else "nada")]
@@ -798,7 +808,7 @@ def start_with_gui(ask=True, tests=None, tests_dir=None):
         box.setWindowTitle("Probar FreeWorks con esta versión de FreeCAD")
         box.setIcon(QtWidgets.QMessageBox.Icon.Question)
         box.setText("Se prueban todas las funciones de FreeWorks en un FreeCAD aparte, que no se ve; usted puede "
-                    "seguir trabajando. Tarda unos 15 minutos y usa cerca de 1 GB más de memoria.\n\nAl terminar, "
+                    "seguir trabajando. Tarda unos 20 minutos y usa cerca de 1 GB más de memoria.\n\nAl terminar, "
                     "una sola ventana dice qué funciona y qué no, y lo que no funciona queda apagado.")
         yes = box.addButton(cc.TEST_MODE_BUTTON, QtWidgets.QMessageBox.ButtonRole.AcceptRole)
         box.addButton("Cancelar", QtWidgets.QMessageBox.ButtonRole.RejectRole)
@@ -912,10 +922,12 @@ def show_result(data, path=""):
     minutes = round((data.get("segundos") or 0) / 60.0)
     alb = data.get("album") if isinstance(data.get("album"), dict) else None
     if alb and not data.get("sin_resultado"):
-        changed = len(alb.get("cambiadas") or [])
-        text += ("  Pantallas: ninguna cambió respecto de las aprobadas." if not changed else
-                 "  Pantallas: %d se ven distintas de las aprobadas (Ver capturas; no se apaga nada por eso)."
-                 % changed)
+        try:
+            from swui.fork import album
+
+            text += "  " + album.frase(alb)
+        except Exception:
+            pass
     head = QtWidgets.QLabel(text + ("  Tardó %d min." % minutes if minutes else "  Tardó menos de 1 min."))
     head.setWordWrap(True)
     lay.addWidget(head)

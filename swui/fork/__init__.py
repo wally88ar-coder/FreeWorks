@@ -33,10 +33,14 @@ def install(workbench=None):
         from swui.fork import modo_prueba  # las funciones que prueba el modo de prueba (paso 4)
 
         modo_prueba.install()
-        from swui.fork import album  # el álbum de referencia (paso 5): su comando del menú
-        album.install()
     except Exception:
         FreeCAD.Console.PrintError("[SWUI fork] Compatibilidad con FreeCAD:\n%s\n" % traceback.format_exc())
+    try:
+        from swui.fork import album  # el álbum de referencia (fase 6, paso 5): su comando del menú
+
+        album.install()
+    except Exception:
+        FreeCAD.Console.PrintError("[SWUI fork] Álbum de referencia:\n%s\n" % traceback.format_exc())
     try:
         # sin el aviso "Referencia" de FreeCAD: antes que panel_guard (corre después de que
         # este cancela el panel abierto) y antes de que se arme la cinta

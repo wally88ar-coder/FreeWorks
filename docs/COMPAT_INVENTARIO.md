@@ -193,3 +193,54 @@ Sobre `b001051`. Arreglos en `9b4d189`, con su caso en `prueba_modo_prueba_revis
 Además, un **agente atacante** (sin ver el código, solo qué tiene que pasar) escribió `prueba_modo_prueba_atacante`:
 encontró que el resumen y lo guardado se caían con datos mal armados (arreglado: aceptan datos rotos sin apagar nada
 al azar).
+
+## Paso 5 (7/12): álbum de referencia (capturas propias mientras haya SolidWorks)
+
+Plan aprobado por el usuario el 6/12 ("Así está ok").
+
+**Qué tiene que pasar** (escrito antes de programar): al abrir el álbum se ve, por pantalla, SolidWorks y FreeWorks
+con la misma pieza y el mismo paso; en 26.3 el modo de prueba muestra tres columnas y marca las que cambiaron, en
+1.1.4 ninguna; el modo de prueba tarda a lo sumo 3 minutos más y nunca toca la configuración del usuario.
+
+**Qué es:**
+- `swui/fork/album.py`: la lista de 32 pantallas (`PANTALLAS`: clave, sección, título, cómo sacar la de SolidWorks),
+  la página (`armar_pagina`), el resumen para el modo de prueba (`resumen`, `frase`) y el menú FreeWorks > Álbum de
+  referencia (SolidWorks y FreeWorks)...
+- FreeWorks aprobada: `tools/fork/pruebas/capturas/aprobadas/` (las aprueba el usuario; 16 nuevas pendientes, #165).
+- SolidWorks: `D:\FreeWorks-referencias\SolidWorks\<clave>.png` (fuera del repositorio: son pantallas de Dassault;
+  la preferencia `Mod/SWUI/Album > CarpetaSW` cambia la carpeta). `D:\FreeWorks-referencias\captura_pantalla.ps1
+  <clave>` guarda la pantalla sin la barra de tareas.
+- Modo de prueba: `prueba_ventana_capturas` al final de la lista, sin reintento, sin chequeos (no apaga nada); deja
+  las fotos y `album.json` en `<datos de FreeCAD>/FreeWorks/album/<versión>/`; la ventana del resultado dice cuántas
+  cambiaron (y cuántas no se pudieron comparar) y tiene **Ver capturas**.
+- Un solo umbral: una pantalla "cambió" si difiere más del 0,02 % de lo comparado (sin la vista 3D ni la barra de
+  estado), el mismo que hace fallar la batería.
+
+**Resultados:**
+- 1.1.4, batería: las 16 aprobadas de antes dan 0,00 % salvo `panel_extruir`: según lo que se abrió antes, el cuadro de
+  Extruir sale más angosto (corta "Hasta profundidad especificada") o más ancho (se lee entero). Con el orden de la
+  prueba sale ancho siempre (3 corridas): la aprobada vieja se sacó y la nueva espera aprobación con las demás (#165).
+- 26.3 (mesa, código antes de la revisión): saca las 32 en 2 min 45 s (22 min la prueba entera). Se ve a simple vista
+  lo que cambió: menús del clic derecho nativos (#151), Aceptar/Cancelar en el croquis (#152), caja "Mensajes del
+  solucionador" en la Relación de posición, un texto nuevo en inglés en Revolución ("Project selected axis to profile
+  plane", #154), nombres de restricciones "1-Coincidente". La vista 3D se ve bien en el escritorio oculto.
+- Lo encontró el álbum en 1.1.4: **#166**, título de Revolución y Revolución de corte en inglés (arreglado, con
+  `prueba_ventana_revolucion_textos`).
+
+**Revisión (agente que no lo escribió) y atacante:**
+
+| # | Hallazgo | Arreglo |
+|---|---|---|
+| 1 | "Ninguna cambió" sin haber comparado (sin aprobada, sin sacar) | `album.frase` y la página nombran las sin comparar |
+| 2 | Los chequeos corridos dentro de las capturas podían apagar funciones | Las capturas no reciben `FW_CHEQUEOS` ni se juntan |
+| 3 | Umbral del álbum (0,1 %) distinto del de la batería (0,02 %) | Uno solo, 0,02 % |
+| 4 | Un problema con la carpeta del álbum abortaba toda la prueba; se borraba al empezar | Se prepara recién antes de las capturas, con su propio manejo |
+| 5 | `album.json` a medio escribir si se corta | Se escribe a un temporal y se reemplaza |
+| 6 | Una falla fuera de cada pantalla cortaba todas | La cinta y la preparación de los paneles, cada una por separado |
+| 7 | Enlaces `file://` rotos con `#`, `%` o rutas de red (también el atacante) | `pathlib.Path.as_uri()` |
+| 8 | Escala de Windows distinta de 100 %: todo "cambió el 100 %" sin explicar | Nota "otro tamaño... ¿escala de Windows?" |
+| 9 | Una pestaña nueva o renombrada en otra versión no se veía | Sección "Pantallas que no están en el álbum" |
+| menores | ".." como versión salía de la carpeta (también el atacante); Infinity como fracción; destino en carpeta que no existe; menú sin protección | Corregidos |
+
+Pruebas: `prueba_album`, `prueba_album_atacante` (agente atacante, sin ver el código), `prueba_ventana_capturas`,
+`prueba_ventana_revolucion_textos`.

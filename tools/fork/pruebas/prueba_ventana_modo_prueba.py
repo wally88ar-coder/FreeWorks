@@ -182,7 +182,7 @@ def prueba():
                 QtCore.QTimer.singleShot(200, responder)
         QtCore.QTimer.singleShot(300, responder)
         assert mp.start_with_gui(ask=True, tests=["prueba_safe_ops"], tests_dir=carpeta) is None
-        assert vistos and "15 minutos" in vistos[0] and "memoria" in vistos[0], vistos
+        assert vistos and "20 minutos" in vistos[0] and "memoria" in vistos[0], vistos
         assert not mp.running()
 
         # 5) el botón del aviso de versión

@@ -5,9 +5,16 @@ Neueste Version oben. / Newest version first.
 ## Unveröffentlicht / Unreleased
 
 **Fork (wally88ar-coder, español)**
+- **Álbum de referencia (fase 6, paso 5, 07/12):** **FreeWorks > Álbum de referencia (SolidWorks y FreeWorks)...**
+  abre una página con 32 pantallas principales de FreeWorks (cinta, árbol, croquis, paneles de pieza, chapa,
+  ensamblaje, soldadas, Ecuaciones, Propiedades físicas, Medir), cada una al lado de la misma en SolidWorks 2018 (las de
+  SolidWorks quedan en una carpeta de la PC, no en el repositorio). El modo de prueba saca las mismas pantallas con la
+  versión de FreeCAD que prueba (unos 3 minutos más) y el resultado tiene **Ver capturas**: tres columnas y marcadas
+  las que cambiaron. Las capturas no apagan nada: el aspecto lo juzga una persona.
+- **Revolución (07/12, #166):** el título del panel de Revolución y de Revolución de corte queda en castellano.
 - **Modo de prueba (fase 6, paso 4, 06/12):** con una versión de FreeCAD no probada, el aviso de versión ofrece
   "Probar ahora" (también en **FreeWorks > Probar FreeWorks con esta versión...**). Prueba las funciones de FreeWorks
-  en un FreeCAD aparte que no se ve (un escritorio de Windows oculto): se puede seguir trabajando. Tarda unos 15
+  en un FreeCAD aparte que no se ve (un escritorio de Windows oculto): se puede seguir trabajando. Tarda unos 20
   minutos; el avance y el botón Cancelar van en la barra de estado. Al terminar, una sola ventana dice qué funciona y
   qué no; lo que no funciona queda apagado con esa versión (queda lo de FreeCAD) hasta probar de nuevo o "Prender todo
   de nuevo", y el informe queda en un archivo. Una prueba que falla se repite una vez antes de apagar nada; si no se
