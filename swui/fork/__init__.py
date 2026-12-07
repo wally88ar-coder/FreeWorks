@@ -33,6 +33,8 @@ def install(workbench=None):
         from swui.fork import modo_prueba  # las funciones que prueba el modo de prueba (paso 4)
 
         modo_prueba.install()
+        from swui.fork import album  # el álbum de referencia (paso 5): su comando del menú
+        album.install()
     except Exception:
         FreeCAD.Console.PrintError("[SWUI fork] Compatibilidad con FreeCAD:\n%s\n" % traceback.format_exc())
     try:

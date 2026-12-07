@@ -10,7 +10,8 @@ apagado con esa versión (compat_check.store_test_results), hasta probar de nuev
 
 Cómo prueba: corre, de a una, pruebas de la batería (tools/fork/pruebas: las rápidas sin ventana y una lista corta
 con ventana, sin las de medidas al azar, que necesitan Hypothesis) y un recorrido de todos los chequeos
-(prueba_ventana_modo_chequeos). Cada prueba en su propio FreeCAD, con COPIA de la configuración (-u / -s), en un
+(prueba_ventana_modo_chequeos). Al final saca las capturas del álbum de referencia (prueba_ventana_capturas, fase 6,
+paso 5) en la carpeta de esa versión: no apagan nada (el aspecto lo juzga una persona con "Ver capturas"). Cada prueba en su propio FreeCAD, con COPIA de la configuración (-u / -s), en un
 escritorio de Windows aparte que no se ve: no saca el foco ni el teclado al usuario (sonda r_foco, 6/12). Los
 FreeCAD de prueba van en un "Job" de Windows que los corta si se cierra el FreeCAD del usuario.
 
@@ -36,6 +37,7 @@ ADDON = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__
 TESTS_DIR = os.path.join(ADDON, "tools", "fork", "pruebas")
 LAUNCHER = os.path.join(TESTS_DIR, "_lanzar.py")
 CHECKS_TEST = "prueba_ventana_modo_chequeos"  # recorre todos los chequeos y anota el resultado de cada uno
+ALBUM_TEST = "prueba_ventana_capturas"  # las capturas del álbum (paso 5): la última, sin reintento, no apaga nada
 # segundos por prueba, los mismos que la batería (correr.py; normalmente tardan 1 a 10 y 25 a 90); una prueba puede
 # pedir más con TIEMPO_MAXIMO = N, y CONOCIDO_TIEMPO = "#N" dice que un corte por tiempo es un cuelgue ya registrado
 RAPID_TIMEOUT, WINDOW_TIMEOUT = 240, 600
@@ -148,7 +150,7 @@ def test_list():
     for _key, _label, _fallback, tests in _FAMILIES:
         names += [t for t in tests if t not in names]
     names.sort(key=lambda n: (n != CHECKS_TEST, is_window_test(n), n))
-    return names
+    return names + [ALBUM_TEST]
 
 
 # --- Dónde está FreeCAD y su configuración ----------------------------------------------------------------------
@@ -423,6 +425,14 @@ class Run:
         self.started = None
         self.data = None
         self.checks_seen = False  # el recorrido de los chequeos (CHECKS_TEST) dejó su archivo
+        self.album_dir = None  # dónde quedan las capturas del álbum de esta versión (si se sacan)
+        if ALBUM_TEST in self.tests:
+            try:
+                from swui.fork import album
+
+                self.album_dir = album.carpeta_version()
+            except Exception:
+                self.album_dir = None
 
     # -- control --
     def start(self):
@@ -448,6 +458,9 @@ class Run:
         try:
             clean_old_folders()
             self.tmp = tempfile.mkdtemp(prefix="freeworks_modo_prueba_")
+            if self.album_dir:  # las capturas de la corrida anterior con esta versión ya no valen
+                shutil.rmtree(self.album_dir, ignore_errors=True)
+                os.makedirs(self.album_dir, exist_ok=True)
             launcher = _Windows() if sys.platform == "win32" else _Plain()
             total = len(self.tests)
             for i, name in enumerate(self.tests):
@@ -455,7 +468,8 @@ class Run:
                     break
                 self.events.put(("empieza", i, total, name))
                 res = self._try(launcher, name)
-                if not (res.get("ok") or res.get("conocido") or res.get("sin_probar") or self.cancelled):
+                if not (res.get("ok") or res.get("conocido") or res.get("sin_probar") or self.cancelled
+                        or name == ALBUM_TEST):
                     # otra vez, por las dudas (la PC cargada, un cuelgue suelto): solo una falla que se repite apaga
                     first = res
                     res = self._try(launcher, name)
@@ -473,8 +487,17 @@ class Run:
                 launcher.close()
             if self.tmp:
                 shutil.rmtree(self.tmp, ignore_errors=True)
+            album_info = None
+            if self.album_dir and not self.cancelled:
+                try:
+                    from swui.fork import album
+
+                    album_info = album.resumen(self.album_dir)
+                except Exception:
+                    album_info = None
             self.data = summarize(self.results, self.checks, cancelled=self.cancelled,
-                                  seconds=time.time() - (self.started or time.time()), checks_seen=self.checks_seen)
+                                  seconds=time.time() - (self.started or time.time()), checks_seen=self.checks_seen,
+                                  album=album_info)
             self.done = True
             self.events.put(("fin", self.data))
 
@@ -506,8 +529,10 @@ class Run:
         env = dict(os.environ)
         env.update({"FW_RESULTADO": result, "FW_PRUEBA": path, "FW_CHEQUEOS": checks, "FREECAD_USER_TEMP": temp,
                     "TEMP": temp, "TMP": temp, "PYTHONIOENCODING": "utf-8", cc.TEST_CHILD_ENV: "1"})
-        for k in ("FW_COBERTURA", "FW_HORA_TOPE"):
+        for k in ("FW_COBERTURA", "FW_HORA_TOPE", "FW_ALBUM_SALIDA"):
             env.pop(k, None)
+        if name == ALBUM_TEST and self.album_dir:
+            env["FW_ALBUM_SALIDA"] = self.album_dir
         launcher_py = os.path.join(self.tests_dir, "_lanzar.py")
         args = [exe, "-u", cfg_user, "-s", cfg_system, launcher_py]
         limit, known_hang = test_limits(path)
@@ -601,12 +626,13 @@ def _first_line(error):
     return lines[-1][:300] if lines else ""
 
 
-def summarize(results, checks=None, cancelled=False, seconds=0.0, checks_seen=None):
+def summarize(results, checks=None, cancelled=False, seconds=0.0, checks_seen=None, album=None):
     """Datos del resultado: {"version", "fecha", "segundos", "cancelada", "sin_resultado", "funciones": [{clave,
     nombre, estado, en_su_lugar, pruebas: [[nombre, estado, error]]}], "chequeos": {clave: [estado, motivo, detalle]},
     "fallas": {clave: [motivo, detalle]}} (fallas: lo que queda apagado). sin_resultado: no se pudo probar (no corrió
     ninguna prueba o falló el modo de prueba mismo): no se guarda ni se apaga nada. checks_seen: el recorrido de los
-    chequeos dejó su archivo (None: no se sabe; se mira solo si corrió)."""
+    chequeos dejó su archivo (None: no se sabe; se mira solo si corrió). album: album.resumen() de las capturas de
+    esta versión, o None (no apagan nada)."""
     results = results if isinstance(results, dict) else {}
     checks = clean_checks(checks)
     funcs, fallas = [], {}
@@ -646,7 +672,7 @@ def summarize(results, checks=None, cancelled=False, seconds=0.0, checks_seen=No
         seconds = 0
     return {"version": cc.freecad_version(), "fecha": time.strftime("%d/%m/%Y %H:%M"), "segundos": seconds,
             "cancelada": bool(cancelled), "sin_resultado": bool(no_result), "funciones": funcs, "chequeos": checks, "chequeos_corridos": ran_checks,
-            "fallas": fallas,
+            "fallas": fallas, "album": album if isinstance(album, dict) else None,
             "pruebas": {str(n): {"ok": bool(r.get("ok")), "segundos": r.get("segundos"),
                                  "sin_probar": bool(r.get("sin_probar")), "conocido": str(r.get("conocido") or ""),
                                  "reintentada": bool(r.get("reintentada")), "error": _first_line(r.get("error"))}
@@ -704,6 +730,13 @@ def summary_text(data):
         lines.append("[%s] %s (%s): %s" % (v[0], e["label"] if e else k, k, v[1]))
     if not data.get("chequeos_corridos"):
         lines.append("(el recorrido de los chequeos no corrió)")
+    alb = _as(data.get("album"), dict, None)
+    if alb:
+        changed = [str(c) for c in _as(alb.get("cambiadas"), list, [])]
+        missing = [str(c) for c in _as(alb.get("sin_sacar"), list, [])]
+        lines += ["", "Capturas del álbum: %s sacadas; cambiaron: %s; sin sacar: %s" % (
+            alb.get("sacadas", "?"), ", ".join(changed) or "ninguna", ", ".join(missing) or "ninguna"),
+                  "    (en %s)" % alb.get("carpeta", "?")]
     off = sorted(str(k) for k in _as(data.get("fallas"), dict, {}))
     lines += ["", "Quedó apagado (o con aviso): %s" % (", ".join(off) if off else "nada")]
     lines += ["", "Pruebas:"]
@@ -877,6 +910,12 @@ def show_result(data, path=""):
         text = ("No funciona bien: %d. Lo que se puede apagar quedó apagado (queda lo de FreeCAD); lo demás dice "
                 "qué hacer." % len(data.get("fallas") or {}))
     minutes = round((data.get("segundos") or 0) / 60.0)
+    alb = data.get("album") if isinstance(data.get("album"), dict) else None
+    if alb and not data.get("sin_resultado"):
+        changed = len(alb.get("cambiadas") or [])
+        text += ("  Pantallas: ninguna cambió respecto de las aprobadas." if not changed else
+                 "  Pantallas: %d se ven distintas de las aprobadas (Ver capturas; no se apaga nada por eso)."
+                 % changed)
     head = QtWidgets.QLabel(text + ("  Tardó %d min." % minutes if minutes else "  Tardó menos de 1 min."))
     head.setWordWrap(True)
     lay.addWidget(head)
@@ -924,6 +963,22 @@ def show_result(data, path=""):
     again.setObjectName("SWUI_ModoPruebaPrender")
     close = QtWidgets.QPushButton("Cerrar")
     row.addWidget(copy)
+    if alb and os.path.isdir(str(alb.get("carpeta") or "")):
+        pics = QtWidgets.QPushButton("Ver capturas")
+        pics.setObjectName("SWUI_ModoPruebaCapturas")
+        pics.setToolTip("Abre una página con cada pantalla en SolidWorks 2018, la aprobada de FreeWorks y cómo se ve "
+                        "con esta versión de FreeCAD.")
+
+        def do_pictures():
+            try:
+                from swui.fork import album
+
+                album.abrir(album.armar_pagina(version_dir=alb["carpeta"], version=str(data.get("version", ""))))
+            except Exception:
+                FreeCAD.Console.PrintError("[FreeWorks] Álbum de capturas:\n%s\n" % traceback.format_exc())
+
+        pics.clicked.connect(do_pictures)
+        row.addWidget(pics)
     row.addWidget(again)
     row.addStretch(1)
     row.addWidget(close)

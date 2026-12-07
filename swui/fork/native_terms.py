@@ -136,6 +136,11 @@ HEADERS = {
     # FreeCAD traduce Pocket como "vaciado"; en SW Vaciado es otra operación (Shell)
     "Parámetros de vaciado": "Parámetros de corte",
     "Pocket parameters": "Parámetros de corte",
+    # #166 (lo vio el álbum de referencia, 6/12): FreeCAD 1.1.4 los deja en inglés
+    "Revolution Parameters": "Parámetros de revolución",
+    "Revolution parameters": "Parámetros de revolución",
+    "Groove Parameters": "Parámetros de revolución de corte",
+    "Groove parameters": "Parámetros de revolución de corte",
 }
 
 
