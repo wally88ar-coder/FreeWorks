@@ -1,5 +1,14 @@
 # Estado del fork
 
+**Fase 6 (chequeo de compatibilidad): CERRADA el 7/12.** El usuario dio por buenos los pasos 2 a 4 ("están ok") y
+el examen final en 26.3 se corrió con el código de hoy (`6d82e81`, sonda `r_modo_263_final` en la mesa, 22 min):
+igual que la corrida anterior, 11 pruebas fallan (se repiten en el segundo intento), 55 bien, y quedan apagadas o con
+aviso las mismas 12 funciones (ve #148 a #154, #156, #157, #158, #162 y #164; no ve #155 ni #161, como antes). El
+álbum saca las 32 y marca 31 como cambiadas: la revisión bajó el umbral de 0,1 % a 0,02 % (el de la batería), y
+con eso también cuenta la raya de 1 px que 26.3 cambió en la cinta (0,03-0,06 %). Se deja así (decidido con
+criterio, a confirmar por el usuario): en 26.3 todas cambian algo de verdad, y el álbum es para mirar, no apaga
+nada. Quedan abiertas, fuera de la fase: #167 (textos en inglés del croquis) y #168 (OpenCASCADE, caños redondos).
+
 **Fase 6, paso 5 (álbum de referencia): HECHO el 7/12 (lado FreeWorks, las 17 nuevas aprobadas por el usuario, y las 32 de SolidWorks sacadas por Claude con el mouse). Plan aprobado el 7/12 ("Así está ok").**
 - Qué quedó: `swui/fork/album.py` (lista de 32 pantallas, página del álbum, resumen) y FreeWorks > Álbum de referencia
   (SolidWorks y FreeWorks)... `prueba_ventana_capturas` saca las 32 (antes 16) y, dentro del modo de prueba, las guarda
@@ -44,7 +53,7 @@ Decidido con criterio (7/12, a confirmar por el usuario si quiere):
   prueba `prueba_soldada_tope_vertice_movido` CONOCIDO y la prueba al azar compara los caños redondos con
   tolerancia más ancha, que igual ve el #2).
 
-**Fase 6, paso 4 (modo de prueba): HECHO el 6/12 (falta que lo revise el usuario). Plan aprobado el 6/12 ("Dale así").**
+**Fase 6, paso 4 (modo de prueba): HECHO el 6/12 (revisado por el usuario el 7/12: "están ok"). Plan aprobado el 6/12 ("Dale así").**
 - Qué quedó: `swui/fork/modo_prueba.py`; "Probar ahora" en el aviso de versión y FreeWorks > Probar FreeWorks con esta
   versión... Detalle, revisión y resultados en `docs/COMPAT_INVENTARIO.md` > Paso 4.
 - Probado: 1.1.4 todo "funciona" en 14 min sin sacar el foco; 26.3 detecta 11 de los 13 errores conocidos (no ve #155
@@ -72,7 +81,7 @@ Decidido con criterio (6/12, a confirmar por el usuario si quiere):
 - Lo que no funciona se apaga si la función se puede apagar sola (queda lo de FreeCAD); si no se puede (por ejemplo
   las esquinas de soldadas), el resultado lo dice con qué evitar. El resultado se guarda por versión de FreeCAD.
 
-**Fase 6, paso 3 HECHO el 6/12 (falta que lo revise el usuario; el paso 4, modo de prueba, NO se empezó).**
+**Fase 6, paso 3 HECHO el 6/12 (revisado por el usuario el 7/12; el paso 4, modo de prueba, NO se empezó).**
 - Qué quedó: la deuda de la vigía bajó de 130 usos a 0. Cada enganche a lo interno de FreeCAD tiene su chequeo
   (12 nuevos o ampliados: textos de paneles, vista 3D, ensamblaje, banco al editar, chapa, caja de medida, hoja de
   plano, paneles de planos, comandos de la cinta y menús, árbol e informe, navegación SW) o está, a propósito,
@@ -117,7 +126,7 @@ sigue trabajando; al terminar, una sola ventana con qué anda y qué no, y lo qu
 probar por la memoria (7,4 GB) y el tiempo (5 a 15 min, sin medir). Límite: prueba lo que la batería sabe probar.
 Orden: paso 3 primero (cada función con su chequeo) y después este modo (= el diagnóstico del paso 4).
 
-**Fase 6, paso 2 HECHO el 5/12 (falta que lo revise el usuario; el paso 3 NO se empezó).**
+**Fase 6, paso 2 HECHO el 5/12 (revisado por el usuario el 7/12; el paso 3 NO se empezó).**
 - Qué quedó: `swui/fork/fc_internals.py` (módulo único: panel de Tareas, botones del panel, árbol, vista, ancla del
   clic derecho), `swui/fork/compat_check.py` (marco: registro, chequeo al arrancar y al primer uso, aviso una vez
   por versión, informe en FreeWorks > Compatibilidad con FreeCAD..., aviso de versión no probada), y los chequeos

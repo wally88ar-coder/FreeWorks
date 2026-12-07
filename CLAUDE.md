@@ -119,8 +119,8 @@ sobre la marcha); fases 1 a 4: todas las pruebas del checklist hechas con mouse 
 casi todas comparadas con SW; el usuario probó redondeo y girar cara) y todas las decisiones
 tomadas; quedan solo las que necesitan algo del usuario (un STEP suyo, una pieza suya, abrir el
 Brida base de punta a punta; CypCut no lo usa) y el Dobladillo abierto (Claude). Repositorio en
-GitHub: wally88ar-coder/FreeWorks (todo subido). Fase 6 (chequeo de compatibilidad) acordada,
-sin empezar.
+GitHub: wally88ar-coder/FreeWorks (todo subido). Fase 6 (chequeo de compatibilidad) CERRADA el
+2026-12-07 (pasos 2 a 4 revisados por el usuario, examen final en 26.3 hecho).
 Hecho además fuera de las fases: barra de menús como SW 2018 (2026-11-01, `swui/fork/menus_sw.py`;
 maqueta, decisiones y pruebas en `docs/ESTADO.md`; croquis vacío que se borra al cerrarlo,
 `swui/fork/empty_sketch.py`); configuraciones estilo SW en piezas, chapa (DXF de todas) y
@@ -154,7 +154,7 @@ castellano, coma decimal; ver "Falta" en `docs/ESTADO.md`.
    al cambiar una pieza): relaciones SW, matriz y
    simetría de componentes, taladro/corte de ensamblaje, geometría de referencia. Plan y checklist
    en la sección Fase 5 del documento de checklists (enlace en `docs/ESTADO.md`).
-6. Chequeo de compatibilidad (fase aparte, decidido por el usuario 2026-10-31; plan ampliado y
+6. Chequeo de compatibilidad — CERRADA el 2026-12-07 (fase aparte, decidido por el usuario 2026-10-31; plan ampliado y
    aprobado 2026-12-05 con lo aprendido de 26.3; detalle en `docs/ESTADO.md` > Decisiones):
    aviso de versión de FreeCAD no probada, chequeo rápido al arrancar Y al primer uso (cada función
    que depende de algo interno de FreeCAD registra su chequeo; si falla, se apaga sola, queda lo

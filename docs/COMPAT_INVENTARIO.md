@@ -194,6 +194,9 @@ Además, un **agente atacante** (sin ver el código, solo qué tiene que pasar) 
 encontró que el resumen y lo guardado se caían con datos mal armados (arreglado: aceptan datos rotos sin apagar nada
 al azar).
 
+**Examen final (7/12, código `6d82e81`, sonda `r_modo_263_final`):** 22 min; las mismas 11 fallas (repetidas) y 12
+funciones apagadas o con aviso que la corrida anterior; 55 bien. Fase 6 cerrada.
+
 ## Paso 5 (7/12): álbum de referencia (capturas propias mientras haya SolidWorks)
 
 Plan aprobado por el usuario el 6/12 ("Así está ok").
