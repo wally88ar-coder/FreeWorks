@@ -1,5 +1,38 @@
 # Estado del fork
 
+**Planos: inventario verificado en SW 2018 y en FreeCAD 1.1.4 (7/12, sin programar nada).** Pedido del usuario:
+recorrer SW 2018 con el mouse y corregir el documento "Planos de SW 2018: inventario de funciones para elegir"
+(enlace en "Checklists compartidos"). Lo que el usuario eligió en "¿La querés?" y sus comentarios no se tocaron
+(no había nada marcado por él todavía, salvo lo pre-marcado No).
+- Verificado en SW 2018 (piezas de prueba de `C:/SW-AI-Bridge/trabajos/album_referencia/`: caja con agujero, chapa
+  en U nueva `PlanosChapaU.SLDPRT`, ensamblaje caja + eje): plano con 3 vistas, sección, detalle, chapa desplegada
+  (pone sola "HACIA ARRIBA 90° R 2"), nota, globo y cota; hoja 2 con vista y sección de ensamblaje (Alcance de
+  sección) y panel de lista de materiales. Cintas Ver diseño, Anotación (y sus desplegables), Croquis, Calcular y
+  Formato de hoja; menús Insertar (Vista de dibujo, Anotaciones, Tablas) y Herramientas (Alinear vista de dibujo,
+  Alinear, Cotas); clic derecho en vista, sección, detalle, arista, círculo, hoja, rótulo, cota, línea de
+  referencia, nota, globo, vista desplegada y componente; árbol (hoja, formato, vista, componente); paneles de
+  vista, sección, detalle, cota (Valor / Líneas indicativas / Otro, Acotación automática), nota, globo y lista de
+  materiales; Propiedades de hoja (con Parámetros de zona) y Propiedades de documento. 49 capturas en
+  `D:/FreeWorks-referencias/SolidWorks/planos/` (fuera del repositorio: son pantallas de Dassault).
+- Correcciones de nombres: la pestaña es "Ver diseño" (no "Diseño de vista"), Paleta de visualización, Vista de
+  rotura, Sección parcial, Media sección (pestaña de Vista de sección), Anotación de taladro, Centro de círculo,
+  Símbolo de espiga, Copiar formato, Área rayada/Rellenar, Acotación automática (pestaña del panel Cota), Campos de
+  bloque de título. Tachado (no existe así en SW 2018): cota en cadena como botón, estilo de visualización /
+  configuración / escala en el clic derecho de la vista, seleccionar cadena en una arista, doble clic y clic derecho
+  para editar el rótulo, exportar e imprimir desde el fondo.
+- Verificado en FreeCAD 1.1.4 por guion (copia de la configuración, sin mouse): TechDraw usa la coma de Windows
+  ("27 ± 0,1"); tiene tolerancias (sobre/bajo medida, ±, libres, ajuste agujero/eje), cota de longitud de arco
+  (extensión), marcas de centro automáticas en la vista (de fábrica no se imprimen: `PrintCenterMarks` apagado),
+  Mover vista a otra hoja (y el árbol acepta soltarla); la sección tiene un solo rayado para todo el corte (no por
+  pieza). La vista explosionada solo se vio en el código (TechDraw pide `getExplodedShape`), sin probar.
+- Sin verificar en SW: salida (PDF, DXF, imprimir), vista de rotura y recorte, aristas tangentes de una pieza con
+  redondeos, vista explosionada (el ensamblaje de prueba no tenía), cota de diámetro, Zoom/Trasladar/Girar,
+  desplegable Bloques, arrastrar vistas entre hojas. En FreeCAD siguen "a verificar" los demás renglones que lo dicen.
+- Hallazgos para la próxima vez: arrastrar desde la Paleta de visualización de SW con el mouse colgó SW (Windows
+  lo cerró, sin pérdida): usar Vista del modelo. El ensamblaje de prueba `AlbumEnsamblaje.SLDASM` se abre vacío
+  (22 KB): se le insertaron la caja y el eje en memoria, sin guardar. SW quedó como estaba (todo cerrado sin
+  guardar).
+
 **Fase 6 (chequeo de compatibilidad): CERRADA el 7/12.** El usuario dio por buenos los pasos 2 a 4 ("están ok") y
 el examen final en 26.3 se corrió con el código de hoy (`6d82e81`, sonda `r_modo_263_final` en la mesa, 22 min):
 igual que la corrida anterior, 11 pruebas fallan (se repiten en el segundo intento), 55 bien, y quedan apagadas o con
@@ -2301,9 +2334,11 @@ Pendiente aparte: README propio en castellano (el Addon Manager muestra el del o
   documento, salida, lo que SW hace solo), con columna "Hoy" (Ya está / Parecido / No hay) y
   "¿La querés?" (Sí / No / Más adelante) que llena el usuario. Pre-marcado No: lo que ya dijo que no
   usa (tablas/notas de plegado, BOM con globos, tolerancias geométricas) y eDrawings. Cinta,
-  paneles y clic derecho de SW salen de memoria: a verificar en SW 2018 con el mouse antes de
-  programar. Reemplaza la tabla de diferencias del plan del 30/10; las etapas se rehacen con lo
-  que marque. Planos sigue siendo área sin reglas de calidad (avisado): se arman con el plan.
+  paneles y clic derecho de SW: **verificados con el mouse en SW 2018 el 7/12** (detalle arriba,
+  en "Planos: inventario verificado"); lo que no existe así en SW quedó tachado con comentario y
+  hay 43 filas nuevas ("Nueva (07/12)", sin elegir). Reemplaza la tabla de diferencias del plan
+  del 30/10; las etapas se rehacen con lo que marque. Planos sigue siendo área sin reglas de
+  calidad (avisado): se arman con el plan.
 - Simulación (análisis, 2026-10-30): "Simulación estilo SW: cómo llevar FEM de FreeCAD al fork"
   (https://claude.ai/artifact/7DSbVCfT2vjP1oiYfw9Mcd). Pestaña Simulación sobre FEM nativo
   (CalculiX y Gmsh ya vienen con 1.1.4), plan en etapas 0 a 5, decisiones pendientes del usuario.
