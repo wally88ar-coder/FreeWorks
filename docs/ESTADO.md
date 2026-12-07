@@ -1,6 +1,6 @@
 # Estado del fork
 
-**Fase 6, paso 5 (álbum de referencia): HECHO del lado FreeWorks el 7/12; faltan las capturas de SW (las 17 nuevas de FreeWorks, aprobadas por el usuario el 7/12). Plan aprobado el 7/12 ("Así está ok").**
+**Fase 6, paso 5 (álbum de referencia): HECHO el 7/12 (lado FreeWorks, las 17 nuevas aprobadas por el usuario, y las 32 de SolidWorks sacadas por Claude con el mouse). Plan aprobado el 7/12 ("Así está ok").**
 - Qué quedó: `swui/fork/album.py` (lista de 32 pantallas, página del álbum, resumen) y FreeWorks > Álbum de referencia
   (SolidWorks y FreeWorks)... `prueba_ventana_capturas` saca las 32 (antes 16) y, dentro del modo de prueba, las guarda
   en `<datos de FreeCAD>/FreeWorks/album/<versión>/`; el resultado del modo de prueba dice cuántas cambiaron y tiene el
@@ -11,14 +11,26 @@
   Aceptar/Cancelar (#152), Revolución con un texto en inglés (#154), el panel de relaciones con otra caja y las
   pestañas de la cinta. Pruebas: `prueba_album`, `prueba_album_atacante` (agente atacante), `prueba_ventana_capturas`,
   `prueba_ventana_modo_prueba`. Revisión por un agente que no lo escribió: 9 hallazgos y menores, todos arreglados.
-- Sin probar: la página con capturas de SW de verdad (todavía no hay); el examen de 26.3 con el código ya revisado.
-- Falta: las 32 de SolidWorks (las 17 nuevas de FreeWorks las aprobó el usuario el 7/12: #165 cerrada): las saca Claude manejando SW con el mouse, pero hace falta que el usuario autorice SW
-  (sldworks.exe) desde la app de Claude en la PC (por Control remoto no se puede aprobar).
+- Capturas de SW (7/12): las 32 en `D:/FreeWorks-referencias/SolidWorks/` (fuera del repositorio), sacadas por Claude
+  manejando SW 2018 con el mouse sobre piezas armadas para eso (caja 40x30x20 con agujero, eje escalonado de
+  revolución en acero, chapa en U de 2 mm, marco de 600x400, ensamblaje caja + eje; guardadas en
+  `C:/SW-AI-Bridge/trabajos/album_referencia/`). El guion `D:/FreeWorks-referencias/captura_pantalla.ps1 <clave>
+  [-Dialogo]` copia la ventana de SW aunque otra la tape (con -Dialogo suma menús y diálogos). Probado: la página
+  del álbum armada con `album.armar_pagina` tiene las 32 de SW y las 32 aprobadas, sin huecos (mirada pareja por
+  pareja). SW quedó como estaba (pestañas Chapa y Piezas soldadas ocultas de nuevo, documentos cerrados sin guardar).
+- Sin probar: el examen de 26.3 con el código ya revisado.
+- Pendiente del usuario: copiar `D:/FreeWorks-referencias` a un pendrive (las de SW no están en GitHub y sin SW no
+  se pueden volver a sacar).
 Qué tiene que pasar, escrito ANTES de programar:
 - El álbum muestra, para cada pantalla, SW y FreeWorks con la misma pieza y el mismo paso.
 - En 26.3 marca las pantallas que cambiaron; en 1.1.4 ninguna.
 - Suma como mucho 3 min al modo de prueba y nunca toca la configuración del usuario.
 Decidido con criterio (7/12, a confirmar por el usuario si quiere):
+- SW 2018 no tiene pestaña Ver en la cinta: `cinta_05_Ver` es el menú Ver abierto; `cinta_02_Evaluar` es la pestaña
+  Calcular (la que equivale en SW 2018). Las pantallas de SW muestran la ventana entera; las de FreeWorks a veces
+  solo el panel: se comparan a ojo, no por píxeles (el umbral es solo entre versiones de FreeWorks).
+- Desplegar (chapa) queda gris en SW si la cinta no se refresca; en una chapa nueva funcionó desde el botón "»" de
+  la cinta (con la ventana de Claude encima, el botón queda tapado).
 - Las capturas de SW NO van al repositorio (son pantallas de Dassault): van a `D:/FreeWorks-referencias/SolidWorks/`
   (se puede cambiar en la preferencia Mod/SWUI/Album > CarpetaSW). Conviene una copia en un pendrive.
 - Un solo umbral para "cambió" (0,02 % de los píxeles), el mismo de la prueba de capturas.

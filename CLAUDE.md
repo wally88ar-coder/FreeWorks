@@ -179,8 +179,9 @@ castellano, coma decimal; ver "Falta" en `docs/ESTADO.md`.
    #164. Una prueba que se suma a esa lista (`_FAMILIES`) no usa Hypothesis ni mide tiempos.
    Paso 5 HECHO del lado FreeWorks el 7/12 (`swui/fork/album.py`): álbum de 32 pantallas SW / FreeWorks aprobada /
    esta versión; el modo de prueba las saca (al final, sin apagar nada) y marca las que cambiaron. Las capturas de SW
-   van FUERA del repositorio (`D:/FreeWorks-referencias/SolidWorks/<clave>.png`). Falta: sacar las de SW (necesita
-   que el usuario autorice sldworks.exe en la PC); las 17 nuevas de FreeWorks, aprobadas el 7/12.
+   van FUERA del repositorio (`D:/FreeWorks-referencias/SolidWorks/<clave>.png`). Paso 5 HECHO el 7/12: las 17
+   nuevas de FreeWorks aprobadas y las 32 de SW sacadas por Claude con el mouse (falta que el usuario las copie a un
+   pendrive).
 
 ## Forma de trabajo
 - Antes de tocar algo grande, explicar el plan al usuario en lenguaje simple (no es programador).
