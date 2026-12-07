@@ -2293,6 +2293,17 @@ Pendiente aparte: README propio en castellano (el Addon Manager muestra el del o
   aviso arriba, y no se actualiza más.
 - Planos (análisis y plan por etapas, 2026-10-30): "Planos estilo SW 2018: análisis y plan"
   (https://claude.ai/artifact/VCs12zJs53dygn4xY7RtVD).
+- Planos, inventario para elegir (2026-12-07, pedido del usuario: "un raconto de las funciones de
+  planos de SW, y yo te digo cuáles quiero"): "Planos de SW 2018: inventario de funciones para
+  elegir" (https://claude.ai/artifact/Qz1cva7RJ5xJASvKybHvZa). ~160 funciones en 12 tablas (cinta
+  Diseño de vista y Anotación, croquis en la hoja, hoja y rótulo, panel de la vista, clic derecho en
+  vista / arista / fondo y rótulo / cotas y notas / árbol —pedido del usuario—, opciones de
+  documento, salida, lo que SW hace solo), con columna "Hoy" (Ya está / Parecido / No hay) y
+  "¿La querés?" (Sí / No / Más adelante) que llena el usuario. Pre-marcado No: lo que ya dijo que no
+  usa (tablas/notas de plegado, BOM con globos, tolerancias geométricas) y eDrawings. Cinta,
+  paneles y clic derecho de SW salen de memoria: a verificar en SW 2018 con el mouse antes de
+  programar. Reemplaza la tabla de diferencias del plan del 30/10; las etapas se rehacen con lo
+  que marque. Planos sigue siendo área sin reglas de calidad (avisado): se arman con el plan.
 - Simulación (análisis, 2026-10-30): "Simulación estilo SW: cómo llevar FEM de FreeCAD al fork"
   (https://claude.ai/artifact/7DSbVCfT2vjP1oiYfw9Mcd). Pestaña Simulación sobre FEM nativo
   (CalculiX y Gmsh ya vienen con 1.1.4), plan en etapas 0 a 5, decisiones pendientes del usuario.
