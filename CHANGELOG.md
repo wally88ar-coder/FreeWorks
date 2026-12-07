@@ -10,7 +10,8 @@ Neueste Version oben. / Newest version first.
   ensamblaje, soldadas, Ecuaciones, Propiedades físicas, Medir), cada una al lado de la misma en SolidWorks 2018 (las de
   SolidWorks quedan en una carpeta de la PC, no en el repositorio). El modo de prueba saca las mismas pantallas con la
   versión de FreeCAD que prueba (unos 3 minutos más) y el resultado tiene **Ver capturas**: tres columnas y marcadas
-  las que cambiaron. Las capturas no apagan nada: el aspecto lo juzga una persona.
+  las que cambiaron (más del 0,1 % de la pantalla: una raya de 1 píxel no cuenta). Las capturas no apagan nada: el
+  aspecto lo juzga una persona.
 - **Revolución (07/12, #166):** el título del panel de Revolución y de Revolución de corte queda en castellano.
 - **Modo de prueba (fase 6, paso 4, 06/12):** con una versión de FreeCAD no probada, el aviso de versión ofrece
   "Probar ahora" (también en **FreeWorks > Probar FreeWorks con esta versión...**). Prueba las funciones de FreeWorks

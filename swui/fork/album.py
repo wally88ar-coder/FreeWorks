@@ -31,10 +31,11 @@ import FreeCAD
 ADDON = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PARAM = "User parameter:BaseApp/Preferences/Mod/SWUI/Album"
 DATOS = "album.json"
-# parte de la pantalla (sin la vista 3D ni la barra de estado) que tiene que cambiar para marcarla: la misma que hace
-# fallar la batería (prueba_ventana_capturas.TOLERANCIA; revisión del 7/12): en 1.1.4, entre dos corridas, 0,00 %;
-# un texto cambiado en un panel, 0,11 %
-UMBRAL = 0.0002
+# parte de la pantalla (sin la vista 3D ni la barra de estado) que tiene que cambiar para marcarla: 0,1 %, elegido por
+# el usuario el 7/12. Más ancho que el de la batería (prueba_ventana_capturas.TOLERANCIA, 0,02 %) a propósito: en 26.3
+# una raya de 1 píxel en la cinta (0,03-0,06 %) marcaba 31 de 32 pantallas. En 1.1.4, entre dos corridas, 0,00 %; un
+# texto cambiado en un panel, 0,11 % (se sigue marcando)
+UMBRAL = 0.001
 
 # (clave, sección, título, cómo se saca la de SolidWorks: la misma pieza y el mismo paso que la de FreeWorks)
 PIEZA = "pieza: prisma de 40 x 30 x 20 mm con un agujero pasante de Ø6 a (10, 5) del centro"

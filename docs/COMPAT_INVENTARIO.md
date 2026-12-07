@@ -216,8 +216,9 @@ con la misma pieza y el mismo paso; en 26.3 el modo de prueba muestra tres colum
 - Modo de prueba: `prueba_ventana_capturas` al final de la lista, sin reintento, sin chequeos (no apaga nada); deja
   las fotos y `album.json` en `<datos de FreeCAD>/FreeWorks/album/<versión>/`; la ventana del resultado dice cuántas
   cambiaron (y cuántas no se pudieron comparar) y tiene **Ver capturas**.
-- Un solo umbral: una pantalla "cambió" si difiere más del 0,02 % de lo comparado (sin la vista 3D ni la barra de
-  estado), el mismo que hace fallar la batería.
+- Umbral: una pantalla "cambió" si difiere más del 0,1 % de lo comparado, sin la vista 3D ni la barra de estado
+  (elegido por el usuario el 7/12; con el 0,02 % de la batería, en 26.3 marcaba 31 de 32 por una raya de 1 px en la
+  cinta; con 0,1 %, 21). La batería sigue fallando con 0,02 %.
 
 **Resultados:**
 - 1.1.4, batería: las 16 aprobadas de antes dan 0,00 % salvo `panel_extruir`: según lo que se abrió antes, el cuadro de
@@ -236,7 +237,7 @@ con la misma pieza y el mismo paso; en 26.3 el modo de prueba muestra tres colum
 |---|---|---|
 | 1 | "Ninguna cambió" sin haber comparado (sin aprobada, sin sacar) | `album.frase` y la página nombran las sin comparar |
 | 2 | Los chequeos corridos dentro de las capturas podían apagar funciones | Las capturas no reciben `FW_CHEQUEOS` ni se juntan |
-| 3 | Umbral del álbum (0,1 %) distinto del de la batería (0,02 %) | Uno solo, 0,02 % |
+| 3 | Umbral del álbum (0,1 %) distinto del de la batería (0,02 %) | Uno solo, 0,02 %; el 7/12 el usuario volvió el álbum a 0,1 % |
 | 4 | Un problema con la carpeta del álbum abortaba toda la prueba; se borraba al empezar | Se prepara recién antes de las capturas, con su propio manejo |
 | 5 | `album.json` a medio escribir si se corta | Se escribe a un temporal y se reemplaza |
 | 6 | Una falla fuera de cada pantalla cortaba todas | La cinta y la preparación de los paneles, cada una por separado |

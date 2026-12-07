@@ -111,7 +111,7 @@ def prueba():
     claves = list(al.CLAVES)
     assert len(claves) >= 4, "el álbum tiene menos de 4 pantallas: la prueba necesita al menos 4 (%r)" % claves
     assert [p[0] for p in al.PANTALLAS] == claves
-    assert al.DATOS == "album.json" and abs(al.UMBRAL - 0.0002) < 1e-12  # el mismo de la batería (revisión del 7/12)
+    assert al.DATOS == "album.json" and abs(al.UMBRAL - 0.001) < 1e-12  # 0,1 %: lo eligió el usuario el 7/12
 
     raiz = tempfile.mkdtemp(prefix="fw_atacante_album_")
     base_creada = []

@@ -4,10 +4,10 @@
 el examen final en 26.3 se corrió con el código de hoy (`6d82e81`, sonda `r_modo_263_final` en la mesa, 22 min):
 igual que la corrida anterior, 11 pruebas fallan (se repiten en el segundo intento), 55 bien, y quedan apagadas o con
 aviso las mismas 12 funciones (ve #148 a #154, #156, #157, #158, #162 y #164; no ve #155 ni #161, como antes). El
-álbum saca las 32 y marca 31 como cambiadas: la revisión bajó el umbral de 0,1 % a 0,02 % (el de la batería), y
-con eso también cuenta la raya de 1 px que 26.3 cambió en la cinta (0,03-0,06 %). Se deja así (decidido con
-criterio, a confirmar por el usuario): en 26.3 todas cambian algo de verdad, y el álbum es para mirar, no apaga
-nada. Quedan abiertas, fuera de la fase: #167 (textos en inglés del croquis) y #168 (OpenCASCADE, caños redondos).
+álbum saca las 32; con el umbral de 0,02 % (el de la batería) marcaba 31 como cambiadas, porque contaba la raya de
+1 px que 26.3 cambió en la cinta (0,03-0,06 %). **El usuario eligió 0,1 % para el álbum (7/12)**: con los mismos
+datos de 26.3 marca 21 (paneles y menús: el panel izquierdo es más angosto); la batería sigue con 0,02 %. Prueba:
+`prueba_album` (números reales de 26.3) y `prueba_album_atacante`. Quedan abiertas, fuera de la fase: #167 (textos en inglés del croquis) y #168 (OpenCASCADE, caños redondos).
 
 **Fase 6, paso 5 (álbum de referencia): HECHO el 7/12 (lado FreeWorks, las 17 nuevas aprobadas por el usuario, y las 32 de SolidWorks sacadas por Claude con el mouse). Plan aprobado el 7/12 ("Así está ok").**
 - Qué quedó: `swui/fork/album.py` (lista de 32 pantallas, página del álbum, resumen) y FreeWorks > Álbum de referencia
@@ -42,7 +42,8 @@ Decidido con criterio (7/12, a confirmar por el usuario si quiere):
   la cinta (con la ventana de Claude encima, el botón queda tapado).
 - Las capturas de SW NO van al repositorio (son pantallas de Dassault): van a `D:/FreeWorks-referencias/SolidWorks/`
   (se puede cambiar en la preferencia Mod/SWUI/Album > CarpetaSW). Conviene una copia en un pendrive.
-- Un solo umbral para "cambió" (0,02 % de los píxeles), el mismo de la prueba de capturas.
+- Umbral para "cambió" en el álbum: 0,1 % de los píxeles (elegido por el usuario el 7/12; la prueba de capturas
+  de la batería sigue con 0,02 %).
 - El álbum nunca apaga funciones: solo muestra. Por eso su prueba no manda chequeos al modo de prueba.
 - La captura aprobada de Extruir se sacó para aprobarla de nuevo: con el orden nuevo de las pantallas el panel
   queda 0,97 % distinto (la vieja está guardada aparte, por si se quiere comparar).

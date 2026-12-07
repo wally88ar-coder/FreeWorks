@@ -35,7 +35,8 @@ NUEVAS = os.path.join(AQUI, "capturas", "nuevas")
 SALIDA = os.environ.get("FW_ALBUM_SALIDA", "")  # modo de prueba: guardar todo para el álbum, sin fallar
 ANCHO, ALTO = 1366, 705  # la ventana de FreeCAD maximizada en la pantalla del usuario (1366 x 768)
 # fracción de los píxeles comparados que puede cambiar: sin cambios da 0,00 % (dos corridas, 09/11); un texto de un
-# panel cambiado da 0,11 % (Redondeo). La misma con la que el álbum marca "cambió" (revisión del 7/12)
+# panel cambiado da 0,11 % (Redondeo). El álbum marca "cambió" con una más ancha (album.UMBRAL, 0,1 %, elegida por el
+# usuario el 7/12): la batería sigue estricta
 TOLERANCIA = 0.0002
 DIFERENTE = 40      # cuánto tiene que cambiar un píxel (0-255 por canal) para contar
 V = FreeCAD.Vector

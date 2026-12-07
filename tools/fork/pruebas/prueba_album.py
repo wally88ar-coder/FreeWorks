@@ -72,6 +72,10 @@ def prueba():
                  claves[3]: {"fraccion": album.UMBRAL / 2, "error": ""}}
         with open(os.path.join(ver, album.DATOS), "w", encoding="utf-8") as fh:
             json.dump(datos, fh)
+        # números reales de 26.3 (7/12): la raya de 1 px en la cinta (0,034-0,06 %) no cuenta; un panel más angosto
+        # (0,9-8,7 %) y un texto cambiado (0,11 %) sí (umbral 0,1 %, elegido por el usuario)
+        for f, marca in ((0.000339, False), (0.000596, False), (0.0011, True), (0.008652, True), (1.0, True)):
+            assert album.cambio({"fraccion": f, "error": ""}) is marca, "fracción %r: cambió tendría que ser %r" % (f, marca)
         res = album.resumen(ver)
         assert res["sacadas"] == 3, res
         assert res["cambiadas"] == [claves[1]], "cambiadas: %r" % res["cambiadas"]
