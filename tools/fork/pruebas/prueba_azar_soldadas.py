@@ -193,10 +193,13 @@ def _sigue(esquina):
                         w.apply_corner(c2, "tope", cuerpos2[idx[estado[1].Name]])
                 doc2.recompute()
             try:
+                # caño redondo: el recorte contra otro del mismo diámetro es inestable en OpenCASCADE
+                # (#168, decenas de mm³); la tolerancia ancha igual ve el #2 (esquinas corridas mm)
+                rel, dist = (3e-3, 0.2) if tipo == "Caño redondo" else (1e-5, 0.01)
                 for a, b in zip(cuerpos, cuerpos2):
                     va, vb = a.Shape.Volume, b.Shape.Volume
                     ca, cb = _cdm(a.Shape), _cdm(b.Shape)
-                    assert cerca(va, vb, rel=1e-5, absoluto=0.5) and (ca - cb).Length < 0.01, \
+                    assert cerca(va, vb, rel=rel, absoluto=0.5) and (ca - cb).Length < dist, \
                         "%s: %s no quedó como armado de cero (volumen %.1f vs %.1f, centro corrido %.2f mm)" % (
                             que, a.Label, va, vb, (ca - cb).Length)
             finally:

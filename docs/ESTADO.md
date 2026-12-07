@@ -27,6 +27,11 @@ Decidido con criterio (7/12, a confirmar por el usuario si quiere):
 - La captura aprobada de Extruir se sacó para aprobarla de nuevo: con el orden nuevo de las pantallas el panel
   queda 0,97 % distinto (la vieja está guardada aparte, por si se quiere comparar).
 - Se arregló de paso **#166** (Revolución y Revolución de corte con el título del panel en inglés).
+- Encontrado de paso: **#167** (croquis: "1 Degrees of Freedom" y "Constraint1" en inglés, visto en la captura
+  `croquis_colores`; sin arreglar) y **#168** (la batería completa: soldadas con caño redondo a tope contra otro del
+  mismo diámetro, el recorte de OpenCASCADE varía decenas de mm³; largos y lista de cortes bien; causa FreeCAD;
+  prueba `prueba_soldada_tope_vertice_movido` CONOCIDO y la prueba al azar compara los caños redondos con
+  tolerancia más ancha, que igual ve el #2).
 
 **Fase 6, paso 4 (modo de prueba): HECHO el 6/12 (falta que lo revise el usuario). Plan aprobado el 6/12 ("Dale así").**
 - Qué quedó: `swui/fork/modo_prueba.py`; "Probar ahora" en el aviso de versión y FreeWorks > Probar FreeWorks con esta

@@ -27,6 +27,10 @@ import urllib.request  # noqa: E402
 
 from _base import traza  # noqa: E402
 
+# Numeral partido: un "#" pegado a un número parece una ficha y confunde a
+# prueba_azar_conocidos (acá son solo nombres de carpeta raros).
+NUM = "#"
+
 FALLAS = []
 
 
@@ -114,8 +118,8 @@ def prueba():
     pagina_omision = None
     try:
         # carpetas con espacios, acentos, '#', '%' y comillas simples (las dobles no valen en Windows)
-        raro = os.path.join(raiz, "Mis capturas #1 al 100% ñandú 'ojo' & más")
-        ver = os.path.join(raro, "versión 26.3 #2")
+        raro = os.path.join(raiz, "Mis capturas " + NUM + "1 al 100% ñandú 'ojo' & más")
+        ver = os.path.join(raro, "versión 26.3 " + NUM + "2")
         sw = os.path.join(raro, "SolidWorks 2018 % 'x'")
         apro = os.path.join(raro, "aprobadas #ñ")
 
@@ -290,13 +294,13 @@ def prueba():
         reales = {os.path.normcase(os.path.normpath(p)) for p in imagenes}
         version_rara = "26.3 <b>negrita</b> & <script>x</script> ../.."
         # destino en una carpeta que no existe (razonable: la crea y escribe; la especificación no lo dice)
-        sin_carpeta = os.path.join(raiz, "no existe todavía", "sub #1 %", "álbum 'final'.html")
+        sin_carpeta = os.path.join(raiz, "no existe todavía", "sub " + NUM + "1 %", "álbum 'final'.html")
         r = _seguro("armar_pagina(destino en carpeta que no existe)", al.armar_pagina, destino=sin_carpeta,
                     version_dir=ver, sw_dir=sw, aprobadas_dir=apro, version="26.3")
         if r is not _CAYO and (not r or not os.path.isfile(r)):
             _mal("armar_pagina con destino en carpeta que no existe no escribió: %r" % (r,))
         # el resto, con el destino en una carpeta rara que sí existe
-        destino = os.path.join(raro, "álbum 'final' #1 %.html")
+        destino = os.path.join(raro, "álbum 'final' " + NUM + "1 %.html")
         t0 = time.time()
         ruta = _seguro("armar_pagina(raro)", al.armar_pagina, destino=destino, version_dir=ver, sw_dir=sw,
                        aprobadas_dir=apro, version=version_rara)
