@@ -1,6 +1,6 @@
 # Estado del fork
 
-**Planos: inventario verificado en SW 2018 y en FreeCAD 1.1.4 (7/12, sin programar nada).** Pedido del usuario:
+**Planos: inventario verificado en SW 2018 y en FreeCAD 1.1.4 (7/12 y 8/12, sin programar nada).** Pedido del usuario:
 recorrer SW 2018 con el mouse y corregir el documento "Planos de SW 2018: inventario de funciones para elegir"
 (enlace en "Checklists compartidos"). Lo que el usuario eligió en "¿La querés?" y sus comentarios no se tocaron
 (no había nada marcado por él todavía, salvo lo pre-marcado No).
@@ -25,9 +25,26 @@ recorrer SW 2018 con el mouse y corregir el documento "Planos de SW 2018: invent
   (extensión), marcas de centro automáticas en la vista (de fábrica no se imprimen: `PrintCenterMarks` apagado),
   Mover vista a otra hoja (y el árbol acepta soltarla); la sección tiene un solo rayado para todo el corte (no por
   pieza). La vista explosionada solo se vio en el código (TechDraw pide `getExplodedShape`), sin probar.
-- Sin verificar en SW: salida (PDF, DXF, imprimir), vista de rotura y recorte, aristas tangentes de una pieza con
-  redondeos, vista explosionada (el ensamblaje de prueba no tenía), cota de diámetro, Zoom/Trasladar/Girar,
-  desplegable Bloques, arrastrar vistas entre hojas. En FreeCAD siguen "a verificar" los demás renglones que lo dicen.
+- Completado el 8/12 (pedido del usuario, con el mouse en SW 2018; piezas `pruebas-fork/piloto-redondeo.SLDPRT`,
+  `album_referencia/AlbumCaja.SLDPRT` y el conjunto `fase5_real/Conjunto.SLDASM`, todo cerrado sin guardar):
+  salida (Guardar como PDF con sus Opciones, DXF/DWG con sus Opciones —versión, escala 1:1, hojas múltiples,
+  asignación de capas—, imagen; Imprimir, Configurar página, Grosor de línea, Vista preliminar; el PDF y el DXF se
+  generaron en la carpeta temporal, DXF R2000 con líneas, arcos y textos), vista de rotura (panel con 5 estilos,
+  clic derecho de la vista: Deshacer rotura de vista; de la línea: cambiar estilo), vista recortada (contorno
+  dibujado + Recortar vista; clic derecho Recortar vista > Editar / Eliminar recorte), aristas tangentes de una pieza
+  con redondeo (de fábrica visibles), vista explosionada (explosión hecha en memoria; en Vista del modelo la casilla
+  "Mostrar en estado explosionado..." viene tildada; clic derecho: Visualizar en estado no explosionado), cota de
+  diámetro (Ø6.00; Opciones de visualización: radio, lineal, paréntesis, inspección; panel Líneas indicativas) y
+  arrastrar una vista en el árbol a otra hoja ("Mover a Hoja2", funciona con la hoja de la vista activa). Documento
+  corregido (comentarios "verificado 08/12", nombres exactos "Deshacer rotura de vista", "Recortar vista > Editar
+  recorte / Eliminar recorte", "Visualizar como cota de radio / lineal") y 2 filas nuevas "Nueva (08/12)": estilo de
+  la línea de rotura desde su clic derecho y Visualizar en estado no explosionado. 23 capturas más (34 a 54b, 72 en total) en la
+  misma carpeta de fuera del repositorio.
+- Sigue sin verificar en SW: Zoom/Trasladar/Girar, desplegable Bloques, Pegar, panel de la vista desplegada, PDF de un
+  plano con varias hojas y la asignación de capas del DXF. En FreeCAD siguen "a verificar" los renglones que lo dicen
+  (lo del 8/12 se miró solo en SW).
+- Hallazgo del 8/12: los botones de la cinta de SW que quedan debajo de la ventana de Claude (a la derecha) no
+  reciben el clic aunque la ventana no se vea: usar el menú (Insertar > Vista explosionada).
 - Hallazgos para la próxima vez: arrastrar desde la Paleta de visualización de SW con el mouse colgó SW (Windows
   lo cerró, sin pérdida): usar Vista del modelo. El ensamblaje de prueba `AlbumEnsamblaje.SLDASM` se abre vacío
   (22 KB): se le insertaron la caja y el eje en memoria, sin guardar. SW quedó como estaba (todo cerrado sin
