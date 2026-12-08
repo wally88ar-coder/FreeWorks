@@ -1,6 +1,6 @@
 # Estado del fork
 
-**Planos: inventario verificado en SW 2018 y en FreeCAD 1.1.4 (7/12 y 8/12, sin programar nada).** Pedido del usuario:
+**Planos: inventario verificado en SW 2018 y en FreeCAD 1.1.4 (7/12 y 8/12, sin programar nada; completo salvo la vista explosionada en FreeCAD).** Pedido del usuario:
 recorrer SW 2018 con el mouse y corregir el documento "Planos de SW 2018: inventario de funciones para elegir"
 (enlace en "Checklists compartidos"). Lo que el usuario eligió en "¿La querés?" y sus comentarios no se tocaron
 (no había nada marcado por él todavía, salvo lo pre-marcado No).
@@ -40,9 +40,23 @@ recorrer SW 2018 con el mouse y corregir el documento "Planos de SW 2018: invent
   recorte / Eliminar recorte", "Visualizar como cota de radio / lineal") y 2 filas nuevas "Nueva (08/12)": estilo de
   la línea de rotura desde su clic derecho y Visualizar en estado no explosionado. 23 capturas más (34 a 54b, 72 en total) en la
   misma carpeta de fuera del repositorio.
-- Sigue sin verificar en SW: Zoom/Trasladar/Girar, desplegable Bloques, Pegar, panel de la vista desplegada, PDF de un
-  plano con varias hojas y la asignación de capas del DXF. En FreeCAD siguen "a verificar" los renglones que lo dicen
-  (lo del 8/12 se miró solo en SW).
+- Segunda tanda del 8/12 (pedido del usuario). En SW 2018, con el mouse: PDF de un plano de dos hojas (diálogo
+  "Seleccione las hojas a exportar", sale un PDF de 2 páginas), asignación de capas del DXF (diálogo con Definir capas,
+  Asignar entidades —32 tipos de entidad— y Asignar colores; la opción quedó apagada otra vez), submenú
+  Zoom/Trasladar/Girar (ahí está Girar vista), menú Bloque por Herramientas (el desplegable de la cinta no se pudo
+  abrir), Pegar (copiando la vista desde el árbol; desde la hoja avisa que no se puede copiar) y el panel de la vista
+  desplegada (Notas de pliegue, ángulo e Invertir vista). 10 capturas más (55 a 63, 82 archivos en total). En SW ya
+  no queda nada sin verificar del inventario.
+  En FreeCAD 1.1.4, por guion con copia de la configuración (sin mouse): todos los renglones "a verificar" de la
+  columna Hoy, salvo la vista explosionada en el plano. Resultados que importan: las vistas siguen a una pieza en otro
+  archivo (al abrir el plano se abre la pieza y toma el cambio; el plano se tiene que guardar antes de poner la
+  vista); si la pieza cambia de carpeta la vista queda vacía sin aviso; ocultar un componente lo saca de la vista;
+  la tecla F ajusta la hoja; el croquis de la hoja acepta las herramientas de croquis de FreeWorks; no hay tolerancia
+  geométrica, cota dual, cotas angulares en cadena, vista simétrica, convertir vista a croquis ni opciones por tipo
+  de cota. Documento: columna Hoy de ~40 renglones, comentarios de SW y 2 filas nuevas "Nueva (08/12)" (ángulo /
+  Invertir vista de la chapa desplegada; elegir hojas al exportar el PDF). Sin tocar "¿La querés?".
+  Encontrado de paso: el chequeo de compatibilidad "Planos" avisa en falso en 1.1.4 si una hoja se crea por guion
+  sin abrir su ventana (ficha #169, gravedad baja, solo aviso).
 - Hallazgo del 8/12: los botones de la cinta de SW que quedan debajo de la ventana de Claude (a la derecha) no
   reciben el clic aunque la ventana no se vea: usar el menú (Insertar > Vista explosionada).
 - Hallazgos para la próxima vez: arrastrar desde la Paleta de visualización de SW con el mouse colgó SW (Windows
