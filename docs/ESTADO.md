@@ -1,5 +1,16 @@
 # Estado del fork
 
+**IA desde el chat de la app de Claude (Proyectos): relevo hecho (08/12), falta que el usuario lo conecte.** Pedido
+del usuario: "quiero usar FreeWorks comandado desde un proyecto de Claude (no Claude Code) para diseñar una máquina".
+Respuesta dada: hoy no está listo para una máquina entera (la IA de FreeWorks no tiene ficha de intención, croquis
+atados a referencias, soldadas, tornillería ni planos, que sí tiene el puente de SW); primero conectarlo al chat
+(elegido por el usuario). Hecho: `swui/fork/ia/puertas/relevo_chat.py` (pasamanos stdio -> puente HTTP; detalle en
+NOTAS_TECNICAS "IA desde el chat") y el bloque para `claude_desktop_config.json` en FreeWorks > IA > Conectar la IA.
+Probado: `check_ia_relevo` en la prueba de carga y FreeCAD de prueba real (34 herramientas, estado, captura).
+**Sin probar:** con la app de Claude de verdad (el usuario pega el bloque y reinicia la app); corte de herramientas
+largas en la app; aviso `list_changed`. Próximo posible: plan de herramientas de oficio para máquinas (ficha,
+croquis referenciados, soldadas, guardar en la carpeta del conjunto), para aprobar.
+
 **Planos: inventario verificado en SW 2018 y en FreeCAD 1.1.4 (7/12 y 8/12, sin programar nada; completo salvo la vista explosionada en FreeCAD).** Pedido del usuario:
 recorrer SW 2018 con el mouse y corregir el documento "Planos de SW 2018: inventario de funciones para elegir"
 (enlace en "Checklists compartidos"). Lo que el usuario eligió en "¿La querés?" y sus comentarios no se tocaron

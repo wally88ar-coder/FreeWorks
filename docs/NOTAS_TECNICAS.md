@@ -906,6 +906,31 @@ borrados y un solo FreeCAD, cero errores. Un FreeCAD que inunda el informe así 
     final de `activate` (agregar, eliminar y cambiar el nombre pasan por ahí). Fuera de un
     Cuerpo, FreeCAD 1.1.4 respeta `ShowInTree` (dentro no: ver `tree_overlay.hide_unlisted`).
 
+## IA desde el chat de la app de Claude: el relevo (2026-12-08)
+- El chat de la app (conversaciones y Proyectos, no Claude Code) solo arranca servidores MCP por stdio
+  desde `claude_desktop_config.json` (Configuración > Desarrollador > Editar configuración; la carpeta
+  `%APPDATA%\Claude` de la app MSIX no se ve desde Claude ni desde Bash/PowerShell: la edita el usuario).
+  Sus "conectores personalizados" de la web van por la nube de Anthropic y no llegan a 127.0.0.1.
+- `swui/fork/ia/puertas/relevo_chat.py`: pasamanos stdio -> HTTP al puente. Lo arranca la app con
+  `<FreeCAD>/bin/python.exe -I relevo_chat.py --url <url del puente> --clave <clave.txt>` (bloque en
+  FreeWorks > IA > Conectar la IA, `menu.chat_entry()` / `chat_block()`). No importa FreeCAD ni `swui`
+  (el `__init__` de `swui.fork` importa FreeCAD): carga `terceros/mcp_protocol.py` por ruta.
+  - Un hilo por mensaje (un pedido largo no frena un ping); salida con candado; la clave se lee en cada pedido.
+  - Era 2026-07-28: copia a los encabezados `MCP-Protocol-Version`, `Mcp-Method` y `Mcp-Name` lo que dice
+    el cuerpo (el puente rechaza si faltan). Era anterior: pasa el mensaje tal cual (el puente no tiene sesión,
+    así que cerrar y reabrir FreeCAD no rompe nada).
+  - Puente caído: `initialize`, `tools/list` y `server/discover` salen de `FreeWorks-IA/relevo_cache.json`
+    (última respuesta buena); sin copia, saludo mínimo con el aviso en `instructions` y lista vacía, y un hilo
+    mira cada 10 s (`FREEWORKS_RELEVO_SONDEO`) si el puente volvió para mandar
+    `notifications/tools/list_changed` (por eso el relevo agrega `listChanged: true` al saludo). El resto:
+    error JSON-RPC en castellano ("abra FreeCAD y tilde el Puente IA"); 401 -> "rechazó la clave".
+  - Prueba: `tools/test_load.py` `check_ia_relevo` (servidor HTTP real con una herramienta "eco", sin FreeCAD).
+    En FreeCAD real (08/12, FreeCAD de prueba con puerto 47199): 34 herramientas, `estado` y `captura`
+    (imagen) bien, ~1 s en total.
+  - Sin probar: la app de Claude de verdad (hay que reiniciarla, lo hace el usuario); si la app corta las
+    herramientas largas (el puente de SW vio un corte a los 60 s; acá hay herramientas con tope de 120-180 s:
+    insertar componente, matrices de componentes, DXF); si la app hace caso a `list_changed`.
+
 ## IA, etapa 0: el puente (2026-11-01)
 Plan y decisiones: documento "IA en FreeWorks: análisis y plan" (enlace en `docs/ESTADO.md`).
 - Estructura `swui/fork/ia/`: `terceros/` (copiado) -> `nucleo/` -> `herramientas/` -> `puertas/`;

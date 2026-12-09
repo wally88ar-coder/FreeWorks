@@ -5716,6 +5716,207 @@ def check_ia():
     return ok
 
 
+def check_ia_relevo():
+    """fork: el relevo del chat de la app de Claude (puertas/relevo_chat.py) pasa los mensajes al
+    puente de verdad (servidor HTTP con clave, sin FreeCAD) y, con el puente caído, contesta con la
+    copia guardada y el aviso en castellano; cuando el puente aparece, avisa que cambió la lista."""
+    import json
+    import queue
+    import shutil
+    import socket
+    import subprocess
+    import tempfile
+    import threading
+    import time
+
+    ok = True
+    relay = os.path.join(ADDON, "swui", "fork", "ia", "puertas", "relevo_chat.py")
+    tmp = tempfile.mkdtemp(prefix="relevo_")
+    key = os.path.join(tmp, "clave.txt")
+    with open(key, "w", encoding="ascii") as fh:
+        fh.write("clave")
+    procs, servers = [], []
+
+    def fail(text):
+        nonlocal ok
+        print("  FEHLER: IA relevo: %s" % text)
+        ok = False
+
+    try:
+        from swui.fork.ia.terceros import mcp_http, mcp_protocol, mcp_server
+        from swui.fork.ia.terceros.registry import ToolDefinition, ToolParam, ToolRegistry, ToolResult
+
+        reg = ToolRegistry()
+        reg.register(ToolDefinition("eco", "Devuelve el texto", [ToolParam("texto", "string", "Texto")],
+                                    lambda texto: ToolResult(True, "eco: " + texto)))
+
+        def start_server(port):
+            t = mcp_http.HTTPServerTransport(port=port, auth_token="clave")
+            t.bind()
+            threading.Thread(target=t.serve, args=(mcp_server.MCPServer(reg).handle,), daemon=True).start()
+            servers.append(t)
+            return t, t._httpd.server_address[1]
+
+        def start_relay(port):
+            # con un proxy puesto (PC de un amigo): el relevo igual tiene que ir directo a 127.0.0.1
+            env = dict(os.environ, FREEWORKS_RELEVO_SONDEO="0.3", HTTP_PROXY="http://127.0.0.1:9",
+                       http_proxy="http://127.0.0.1:9", NO_PROXY="")
+            p = subprocess.Popen([sys.executable, "-I", relay, "--url", "http://127.0.0.1:%d/mcp" % port,
+                                  "--clave", key], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                 stderr=subprocess.PIPE, env=env)
+            procs.append(p)
+            out = queue.Queue()
+
+            def reader():
+                for line in p.stdout:
+                    out.put(json.loads(line.decode("utf-8")))
+
+            threading.Thread(target=reader, daemon=True).start()
+            return p, out
+
+        def send(p, msg):
+            p.stdin.write((json.dumps(msg) + "\n").encode("utf-8"))
+            p.stdin.flush()
+
+        def wait(out, pred, secs=15):
+            end = time.time() + secs
+            while time.time() < end:
+                try:
+                    m = out.get(timeout=max(0.05, end - time.time()))
+                except queue.Empty:
+                    break
+                if pred(m):
+                    return m
+            return None
+
+        def ask(p, out, msg):
+            send(p, msg)
+            return wait(out, lambda m: m.get("id") == msg["id"])
+
+        server, port = start_server(0)
+        p, out = start_relay(port)
+        init = ask(p, out, {"jsonrpc": "2.0", "id": 1, "method": "initialize",
+                            "params": {"protocolVersion": "2025-06-18", "capabilities": {},
+                                       "clientInfo": {"name": "prueba", "version": "0"}}})
+        send(p, {"jsonrpc": "2.0", "method": "notifications/initialized"})
+        tools = ask(p, out, {"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
+        call = ask(p, out, {"jsonrpc": "2.0", "id": "tres", "method": "tools/call",
+                            "params": {"name": "eco", "arguments": {"texto": "hola ñandú"}}})
+        if (not init or init["result"]["serverInfo"]["name"] != "FreeWorks"
+                or init["result"]["capabilities"]["tools"].get("listChanged") is not True):
+            fail("saludo: %s" % init)
+        if not tools or [t["name"] for t in tools["result"]["tools"]] != ["eco"]:
+            fail("lista: %s" % tools)
+        if not call or call["result"]["content"][0]["text"] != "eco: hola ñandú":
+            fail("llamada: %s" % call)
+        modern_v = mcp_protocol.MODERN_VERSIONS[0] if mcp_protocol.MODERN_VERSIONS else None
+        if modern_v:  # 2026-07-28: el relevo copia el cuerpo a los encabezados que pide el puente
+            meta = {mcp_protocol.META_PROTOCOL_VERSION: modern_v,
+                    mcp_protocol.META_CLIENT_INFO: {"name": "prueba", "version": "0"}}
+            mcall = ask(p, out, {"jsonrpc": "2.0", "id": 4, "method": "tools/call",
+                                 "params": {"name": "eco", "arguments": {"texto": "moderno"}, "_meta": meta}})
+            if not mcall or "error" in mcall or mcall["result"]["content"][0]["text"] != "eco: moderno":
+                fail("llamada moderna: %s" % mcall)
+        with open(key, "w", encoding="ascii") as fh:  # clave cambiada a mano: aviso en castellano
+            fh.write("otra")
+        bad = ask(p, out, {"jsonrpc": "2.0", "id": 5, "method": "tools/call",
+                           "params": {"name": "eco", "arguments": {"texto": "x"}}})
+        if not bad or "rechazó la clave" not in bad.get("error", {}).get("message", ""):
+            fail("clave mala: %s" % bad)
+        bad_init = ask(p, out, {"jsonrpc": "2.0", "id": 51, "method": "initialize",
+                                "params": {"protocolVersion": "2025-11-25", "capabilities": {}}})
+        if not bad_init or "rechazó la clave" not in bad_init.get("result", {}).get("instructions", ""):
+            fail("saludo con clave mala (tiene que ser saludo, no error): %s" % bad_init)
+        with open(key, "w", encoding="ascii") as fh:
+            fh.write("clave")
+        server.stop()  # FreeCAD cerrado: copia guardada y aviso, sin colgarse
+        t0 = time.time()
+        tools2 = ask(p, out, {"jsonrpc": "2.0", "id": 6, "method": "tools/list"})
+        down = ask(p, out, {"jsonrpc": "2.0", "id": 7, "method": "tools/call",
+                            "params": {"name": "eco", "arguments": {"texto": "x"}}})
+        if not tools2 or [t["name"] for t in tools2["result"]["tools"]] != ["eco"]:
+            fail("lista guardada con el puente caído: %s" % tools2)
+        if not down or "Puente IA" not in down.get("error", {}).get("message", ""):
+            fail("aviso con el puente caído: %s" % down)
+        if time.time() - t0 > 10:
+            fail("con el puente caído tardó %.1f s" % (time.time() - t0))
+        server, _ = start_server(port)  # FreeCAD abierto de nuevo: sigue sin reiniciar el relevo
+        again = ask(p, out, {"jsonrpc": "2.0", "id": 8, "method": "tools/call",
+                             "params": {"name": "eco", "arguments": {"texto": "volvió"}}})
+        if not again or again["result"]["content"][0]["text"] != "eco: volvió":
+            fail("después de reabrir: %s" % again)
+        server.stop()
+        p.stdin.close()
+        p.wait(10)
+        err = p.stderr.read().decode("utf-8", "replace").strip()
+        if err:
+            fail("el relevo escribió errores: %s" % err[-500:])
+
+        # Primera vez, sin copia guardada y con el puente apagado: saludo mínimo, lista vacía y
+        # aviso de lista cambiada cuando el puente aparece
+        os.remove(os.path.join(tmp, "relevo_cache.json"))
+        s = socket.socket()
+        s.bind(("127.0.0.1", 0))
+        free = s.getsockname()[1]
+        s.close()
+        p, out = start_relay(free)
+        init = ask(p, out, {"jsonrpc": "2.0", "id": 1, "method": "initialize",
+                            "params": {"protocolVersion": "2025-06-18", "capabilities": {}}})
+        empty = ask(p, out, {"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
+        if not init or "Puente IA" not in init["result"].get("instructions", ""):
+            fail("saludo sin puente: %s" % init)
+        if not empty or empty["result"]["tools"] != []:
+            fail("lista sin puente: %s" % empty)
+        if modern_v:  # 2026-07-28 sin puente: lista vacía con su forma, no error
+            mempty = ask(p, out, {"jsonrpc": "2.0", "id": 21, "method": "tools/list", "params": {"_meta": {
+                mcp_protocol.META_PROTOCOL_VERSION: modern_v,
+                mcp_protocol.META_CLIENT_INFO: {"name": "prueba", "version": "0"}}}})
+            if (not mempty or mempty.get("result", {}).get("tools") != []
+                    or mempty["result"].get("resultType") != "complete"):
+                fail("lista moderna sin puente: %s" % mempty)
+        server, _ = start_server(free)
+        changed = wait(out, lambda m: m.get("method") == "notifications/tools/list_changed", secs=10)
+        if not changed:
+            fail("no avisó que el puente apareció")
+        tools3 = ask(p, out, {"jsonrpc": "2.0", "id": 3, "method": "tools/list"})
+        if not tools3 or [t["name"] for t in tools3["result"]["tools"]] != ["eco"]:
+            fail("lista después de aparecer: %s" % tools3)
+        p.stdin.close()
+        p.wait(10)
+        err = p.stderr.read().decode("utf-8", "replace").strip()
+        if err:
+            fail("el relevo escribió errores: %s" % err[-500:])
+
+        # Entrada cerrada con pedidos en curso (un guion que le pasa todo de una): contesta todo
+        lines = "".join(json.dumps(m) + "\n" for m in (
+            {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18"}},
+            {"jsonrpc": "2.0", "id": 2, "method": "tools/list"}))
+        server.stop()
+        r = subprocess.run([sys.executable, "-I", relay, "--url", "http://127.0.0.1:%d/mcp" % free, "--clave", key],
+                           input=lines.encode(), capture_output=True, timeout=60)
+        got = sorted(json.loads(x)["id"] for x in r.stdout.decode().splitlines() if x.strip())
+        if got != [1, 2]:
+            fail("con la entrada cerrada contestó %s (se esperaba [1, 2])" % got)
+    except Exception:
+        import traceback
+
+        fail(traceback.format_exc())
+    finally:
+        for p in procs:
+            if p.poll() is None:
+                p.kill()
+        for t in servers:
+            try:
+                t.stop()
+            except Exception:
+                pass
+        shutil.rmtree(tmp, ignore_errors=True)
+    if ok:
+        print("  IA relevo: fork: el chat de la app llega al puente (anterior y 2026-07-28), clave mala y")
+        print("             puente caído avisan en castellano, copia guardada, avisa cuando el puente aparece")
+    return ok
+
+
 # --- Hauptteil -------------------------------------------------------
 
 print("Add-on:", ADDON)
@@ -5725,6 +5926,7 @@ results = {
     "ein Namensraum": run(split_namespace=False),
     "package.xml": check_manifest(),
     "IA (fork)": check_ia(),
+    "IA relevo del chat (fork)": check_ia_relevo(),
 }
 
 print("\n" + "=" * 62)

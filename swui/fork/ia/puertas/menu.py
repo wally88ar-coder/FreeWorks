@@ -5,7 +5,7 @@
 FreeWorks > IA:
 - "Puente IA" (se tilda): prende o apaga el servidor. Apagado al arrancar FreeCAD (privacidad).
 - "Conectar la IA...": cómo conectar Claude Code (una sola vez por PC), con la clave para copiar
-  y un botón para cambiarla.
+  y un botón para cambiarla; y el bloque para el chat de la app de Claude (relevo_chat.py).
 """
 
 import FreeCAD
@@ -78,6 +78,28 @@ class _Bridge:
             turn_off()
 
 
+def chat_entry():
+    """La entrada "freeworks" para claude_desktop_config.json (chat de la app de Claude): arranca el
+    relevo (puertas/relevo_chat.py) con el Python que trae FreeCAD. Sin la clave: el relevo la lee
+    del archivo en cada pedido."""
+    import os
+
+    from swui.fork.ia.nucleo import config
+
+    python = os.path.normpath(os.path.join(FreeCAD.getHomePath(), "bin", "python.exe"))
+    relay = os.path.join(os.path.dirname(os.path.abspath(__file__)), "relevo_chat.py")
+    key = os.path.join(config.data_dir(), "clave.txt")
+    return {"command": python, "args": ["-I", relay, "--url", config.url(), "--clave", key]}
+
+
+def chat_block():
+    """El texto para pegar adentro de "mcpServers"."""
+    import json
+
+    text = json.dumps({"freeworks": chat_entry()}, indent=2, ensure_ascii=False)
+    return text.strip()[1:-1].strip("\n")  # sin las llaves de afuera: se pega dentro de mcpServers
+
+
 class _ConnectDialog(QtWidgets.QDialog):
     def __init__(self):
         super().__init__(FreeCADGui.getMainWindow())
@@ -112,6 +134,26 @@ class _ConnectDialog(QtWidgets.QDialog):
             "clave, hay que volver a pegar la línea (antes, <i>claude mcp remove freeworks</i>).")
         outro.setWordWrap(True)
         lay.addWidget(outro)
+        chat = QtWidgets.QLabel(
+            "<hr><b>Chat de la app de Claude (Proyectos y conversaciones)</b><br>"
+            "Una sola vez por PC: en la app, Configuración &gt; Desarrollador &gt; Editar configuración, "
+            "abra <i>claude_desktop_config.json</i> y pegue este bloque adentro de "
+            "<i>\"mcpServers\"</i> (si ya hay otro servidor, sepárelos con una coma; si el archivo no tiene "
+            "<i>\"mcpServers\"</i>, rodee el bloque con <i>{ \"mcpServers\": {</i> ... <i>} }</i>). Después "
+            "salga de la app (ícono junto al reloj &gt; Salir) y vuelva a abrirla. No lleva la clave: "
+            "si la cambia, el chat sigue funcionando sin tocar nada.")
+        chat.setWordWrap(True)
+        lay.addWidget(chat)
+        self.chat_text = QtWidgets.QPlainTextEdit()
+        self.chat_text.setReadOnly(True)
+        self.chat_text.setMaximumHeight(110)
+        lay.addWidget(self.chat_text)
+        row2 = QtWidgets.QHBoxLayout()
+        copy2 = QtWidgets.QPushButton("Copiar el bloque")
+        copy2.clicked.connect(self._copy_chat)
+        row2.addWidget(copy2)
+        row2.addStretch(1)
+        lay.addLayout(row2)
         ok = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.StandardButton.Close)
         ok.rejected.connect(self.reject)
         lay.addWidget(ok)
@@ -121,17 +163,23 @@ class _ConnectDialog(QtWidgets.QDialog):
         from swui.fork.ia.nucleo import config
 
         self.line.setText(config.claude_command())
+        self.chat_text.setPlainText(chat_block())
 
     def _copy(self):
         QtWidgets.QApplication.clipboard().setText(self.line.text())
         FreeCADGui.getMainWindow().statusBar().showMessage("Línea copiada", 4000)
+
+    def _copy_chat(self):
+        QtWidgets.QApplication.clipboard().setText(self.chat_text.toPlainText())
+        FreeCADGui.getMainWindow().statusBar().showMessage("Bloque copiado", 4000)
 
     def _renew(self):
         from swui.fork.ia.nucleo import config, puente
 
         answer = QtWidgets.QMessageBox.question(
             self, "Cambiar la clave",
-            "La clave vieja deja de servir y hay que volver a conectar la IA. ¿Cambiarla?")
+            "La clave vieja deja de servir y hay que volver a pegar la línea de Claude Code (el chat de la "
+            "app no necesita nada). ¿Cambiarla?")
         if answer != QtWidgets.QMessageBox.StandardButton.Yes:
             return
         config.new_token()

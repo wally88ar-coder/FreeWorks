@@ -5,6 +5,12 @@ Neueste Version oben. / Newest version first.
 ## Unveröffentlicht / Unreleased
 
 **Fork (wally88ar-coder, español)**
+- **IA desde el chat de la app de Claude (08/12):** **FreeWorks > IA > Conectar la IA...** trae ahora, además de la
+  línea para Claude Code, un bloque para pegar una sola vez en la configuración de la app de Claude (Configuración >
+  Desarrollador > Editar configuración). Con eso, las conversaciones y los Proyectos del chat usan las mismas
+  herramientas de FreeWorks que Claude Code. El bloque no lleva la clave. Con FreeCAD cerrado o el Puente IA apagado,
+  el chat no se rompe: cada herramienta avisa en castellano que hay que abrir FreeCAD y tildar el puente, y al
+  reabrir FreeCAD sigue funcionando sin reiniciar la app.
 - **Álbum de referencia (fase 6, paso 5, 07/12):** **FreeWorks > Álbum de referencia (SolidWorks y FreeWorks)...**
   abre una página con 32 pantallas principales de FreeWorks (cinta, árbol, croquis, paneles de pieza, chapa,
   ensamblaje, soldadas, Ecuaciones, Propiedades físicas, Medir), cada una al lado de la misma en SolidWorks 2018 (las de
